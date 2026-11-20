@@ -28,12 +28,17 @@ export default function WorkOrdersListPage() {
   return (
     <DashboardLayout>
       <div className="space-y-4 md:space-y-6">
-        {/* Header */}
-        <div className="apple-glass rounded-2xl p-4 md:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        {/* Header with macOS Traffic Lights & VisionOS Glass */}
+        <div className="neo-glass-card p-4 md:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <div className="flex items-center gap-1.5 text-xs font-bold text-blue-600 mb-0.5">
-              <FileDown className="h-3.5 w-3.5" />
-              <span>Government Inward</span>
+            <div className="flex items-center gap-1.5 mb-1">
+              <span className="macos-dot macos-dot-red" />
+              <span className="macos-dot macos-dot-yellow" />
+              <span className="macos-dot macos-dot-green" />
+              <span className="text-xs font-bold text-blue-600 ml-1.5 flex items-center gap-1">
+                <FileDown className="h-3.5 w-3.5" />
+                <span>Government Inward</span>
+              </span>
             </div>
             <h1 className="text-lg md:text-xl font-bold text-slate-900 tracking-tight">Work Orders</h1>
             <p className="text-xs text-slate-500">Government releases & creative mappings</p>
@@ -41,7 +46,7 @@ export default function WorkOrdersListPage() {
 
           <Link
             href="/work-orders/new"
-            className="apple-button-primary inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold shadow-md transition-all self-start sm:self-auto cursor-pointer"
+            className="neo-btn-primary inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold shadow-md transition-all self-start sm:self-auto cursor-pointer"
           >
             <PlusCircle className="h-4 w-4" />
             <span>Intake New Work Order</span>
@@ -49,28 +54,28 @@ export default function WorkOrdersListPage() {
         </div>
 
         {/* Search */}
-        <div className="apple-glass rounded-2xl p-2.5 flex items-center gap-2">
+        <div className="neo-glass-card p-2 flex items-center gap-2">
           <Search className="h-4 w-4 text-slate-400 ml-2 shrink-0" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by WO number, department, or campaign subject..."
-            className="w-full text-xs outline-none bg-transparent placeholder-slate-400 font-medium"
+            className="w-full text-xs outline-none bg-transparent placeholder-slate-400 font-medium px-2 py-1"
           />
         </div>
 
-        {/* Desktop Table Container with Apple Depth */}
-        <div className="hidden md:block apple-depth-card overflow-hidden">
+        {/* Desktop Table Container with VisionOS Glass Card */}
+        <div className="hidden md:block neo-glass-card overflow-hidden">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50/70 border-b border-slate-100 text-slate-400 uppercase text-[10px] font-bold">
               <tr>
                 <th className="px-4 py-3">WO Number</th>
                 <th className="px-4 py-3">Department</th>
                 <th className="px-4 py-3">Subject</th>
-                <th className="px-4 py-3">Date</th>
+                <th className="px-4 py-3">Release Date</th>
                 <th className="px-4 py-3">Size</th>
-                <th className="px-4 py-3">ROs</th>
+                <th className="px-4 py-3">Agency ROs</th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3 text-right">Action</th>
               </tr>
@@ -111,7 +116,7 @@ export default function WorkOrdersListPage() {
                         href={`/work-orders/${wo.id}`}
                         className="text-xs font-bold text-blue-600 hover:text-blue-800"
                       >
-                        Manage →
+                        Manage ROs →
                       </Link>
                     </td>
                   </tr>
@@ -121,15 +126,15 @@ export default function WorkOrdersListPage() {
           </table>
         </div>
 
-        {/* Mobile View: Distinct Apple Depth Cards (Zero Horizontal Scroll!) */}
+        {/* Mobile View: Distinct VisionOS Glass Cards (Zero Horizontal Scroll!) */}
         <div className="md:hidden space-y-3">
           {loading ? (
-            <div className="apple-depth-card p-6 text-center text-slate-400 text-xs">Loading orders...</div>
+            <div className="neo-glass-card p-6 text-center text-slate-400 text-xs">Loading orders...</div>
           ) : filtered.length === 0 ? (
-            <div className="apple-depth-card p-6 text-center text-slate-400 text-xs">No orders found.</div>
+            <div className="neo-glass-card p-6 text-center text-slate-400 text-xs">No orders found.</div>
           ) : (
             filtered.map((wo) => (
-              <div key={wo.id} className="apple-depth-card p-4 space-y-2.5 text-xs">
+              <div key={wo.id} className="neo-glass-card p-4 space-y-2.5 text-xs">
                 <div className="flex items-center justify-between">
                   <Link href={`/work-orders/${wo.id}`} className="font-extrabold text-xs text-blue-600">
                     {wo.woNumber}

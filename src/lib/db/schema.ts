@@ -91,6 +91,8 @@ export const workOrders = sqliteTable('work_orders', {
   govtGrossBudget: real('govt_gross_budget').default(0.0),
   originalPdfUrl: text('original_pdf_url'),
   status: text('status').default('draft'), // draft, ro_generated, dispatched, proof_pending, billed, completed
+  govtInwardDiaryNumber: text('govt_inward_diary_number'), // DIPR/DAVP Inward Diary tracking key
+  govtInwardDiaryDate: text('govt_inward_diary_date'),
   notes: text('notes'),
   createdByUserId: integer('created_by_user_id'),
   createdAt: text('created_at').notNull(),
@@ -163,6 +165,8 @@ export const proofAndBilling = sqliteTable('proof_and_billing', {
   // Govt consolidated invoice linkage
   govtBillNumber: text('govt_bill_number'),
   govtBillDate: text('govt_bill_date'),
+  govtInwardDiaryNumber: text('govt_inward_diary_number'),
+  govtInwardDiaryDate: text('govt_inward_diary_date'),
   paymentStatus: text('payment_status').default('Pending'), // Pending, Verified, Billed_To_Govt, Govt_Paid
   objectionStatus: text('objection_status').default('None'), // None, Raised, Resolved
   objectionRemarks: text('objection_remarks'),

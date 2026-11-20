@@ -20,6 +20,8 @@ export async function GET() {
         p.newspaper_bill_amount as newspaperBillAmount,
         p.govt_bill_number as govtBillNumber,
         p.govt_bill_date as govtBillDate,
+        p.govt_inward_diary_number as govtInwardDiaryNumber,
+        p.govt_inward_diary_date as govtInwardDiaryDate,
         p.payment_status as paymentStatus,
         p.objection_status as objectionStatus,
         p.objection_remarks as objectionRemarks,
@@ -77,6 +79,8 @@ export async function POST(req: Request) {
       newspaperBillDate,
       newspaperBillAmount,
       govtBillNumber,
+      govtInwardDiaryNumber,
+      govtInwardDiaryDate,
       paymentStatus,
       objectionStatus,
       objectionRemarks
@@ -127,6 +131,14 @@ export async function POST(req: Request) {
       if (govtBillNumber !== undefined) {
         updates.push('govt_bill_number = ?');
         params.push(govtBillNumber);
+      }
+      if (govtInwardDiaryNumber !== undefined) {
+        updates.push('govt_inward_diary_number = ?');
+        params.push(govtInwardDiaryNumber);
+      }
+      if (govtInwardDiaryDate !== undefined) {
+        updates.push('govt_inward_diary_date = ?');
+        params.push(govtInwardDiaryDate);
       }
       if (paymentStatus !== undefined) {
         updates.push('payment_status = ?');

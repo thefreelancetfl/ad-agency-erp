@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import DashboardLayout from '@/components/DashboardLayout';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Trash2, AlertCircle, FileDown, Plus } from 'lucide-react';
+import { ArrowLeft, Trash2, AlertCircle, FileDown, Plus, LayoutGrid, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 
 const STATES = [
@@ -69,6 +69,9 @@ export default function NewWorkOrderPage() {
   const width = Number(form.widthCm) || 0;
   const height = Number(form.heightCm) || 0;
   const totalArea = Math.round(width * height * 100) / 100;
+  // Standard broadsheet: 33cm width (8 columns ~ 4cm per col), 52cm height (1716 sq cm)
+  const broadsheetCols = Math.min(8, Math.max(1, Math.round(width / 4)));
+  const pageCoveragePct = Math.min(100, Math.round((totalArea / 1716) * 100));
 
   const handleAddCreative = () => {
     if (!newFileName.trim()) return;
@@ -131,8 +134,8 @@ export default function NewWorkOrderPage() {
 
   return (
     <DashboardLayout>
-      <div className="max-w-2xl mx-auto space-y-4">
-        {/* Navigation Breadcrumb */}
+      <div className="max-w-3xl mx-auto space-y-4">
+        {/* Navigation Breadcrumb & Stepper */}
         <div className="flex items-center justify-between">
           <Link
             href="/work-orders"
@@ -142,11 +145,11 @@ export default function NewWorkOrderPage() {
             <span>Back to Orders</span>
           </Link>
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold text-slate-500 bg-white px-2.5 py-1 rounded-full border border-slate-200/80 shadow-xs">
+            <span className="text-[10px] font-bold text-slate-500 bg-white/80 px-2.5 py-1 rounded-full border border-slate-200/80 shadow-xs">
               Step 1 of 2
             </span>
-            <span className="text-[10px] font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-200/80 shadow-xs">
-              Govt Intake
+            <span className="text-[10px] font-bold badge-3d-blue px-3 py-1 rounded-full">
+              Govt Sanction Intake
             </span>
           </div>
         </div>
@@ -159,14 +162,21 @@ export default function NewWorkOrderPage() {
             </div>
           )}
 
-          {/* Main Sanction Details Card with Apple Depth */}
-          <div className="apple-depth-card p-5 sm:p-6 space-y-4">
+          {/* Main Sanction Details Card with VisionOS Glass & macOS Traffic Lights */}
+          <div className="neo-glass-card p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
-                <h2 className="text-sm font-bold text-slate-900 tracking-tight">Order Details</h2>
-                <p className="text-[11px] text-slate-400">Sanction parameters from government letter</p>
+              <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5 mr-2">
+                  <span className="macos-dot macos-dot-red" />
+                  <span className="macos-dot macos-dot-yellow" />
+                  <span className="macos-dot macos-dot-green" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-bold text-slate-900 tracking-tight">Government Work Order Intake</h2>
+                  <p className="text-[11px] text-slate-400">Official DIPR / DAVP sanction parameters</p>
+                </div>
               </div>
-              <div className="h-7 w-7 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600">
+              <div className="h-8 w-8 rounded-xl badge-3d-blue flex items-center justify-center">
                 <FileDown className="h-4 w-4" />
               </div>
             </div>
@@ -181,7 +191,7 @@ export default function NewWorkOrderPage() {
                     setStateCode(e.target.value);
                     setDepartmentName(`${deptCode}, ${e.target.value} State`);
                   }}
-                  className="apple-input w-full p-2.5 text-xs font-semibold text-slate-800"
+                  className="neo-recessed-well w-full p-2.5 text-xs font-semibold text-slate-800"
                 >
                   {STATES.map((s) => (
                     <option key={s.code} value={s.code}>
@@ -196,7 +206,7 @@ export default function NewWorkOrderPage() {
                 <select
                   value={deptCode}
                   onChange={(e) => handleDeptSelect(e.target.value)}
-                  className="apple-input w-full p-2.5 text-xs font-semibold text-slate-800"
+                  className="neo-recessed-well w-full p-2.5 text-xs font-semibold text-slate-800"
                 >
                   {DEPARTMENTS.map((d) => (
                     <option key={d.code} value={d.code}>
@@ -211,7 +221,7 @@ export default function NewWorkOrderPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div>
                 <label className="block font-bold text-slate-900 mb-1">
-                  WO Number *
+                  Sanction WO Number *
                 </label>
                 <input
                   type="text"
@@ -219,18 +229,18 @@ export default function NewWorkOrderPage() {
                   value={woNumber}
                   onChange={(e) => setWoNumber(e.target.value)}
                   placeholder="e.g. DIPR/2026/5014"
-                  className="apple-input w-full p-2.5 text-xs font-bold text-blue-700 tracking-tight"
+                  className="neo-recessed-well w-full p-2.5 text-xs font-bold text-blue-700 tracking-tight"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Target Date *</label>
+                <label className="block font-semibold text-slate-700 mb-1">Target Date of Release *</label>
                 <input
                   type="date"
                   required
                   value={targetDate}
                   onChange={(e) => setTargetDate(e.target.value)}
-                  className="apple-input w-full p-2.5 text-xs font-semibold text-slate-800"
+                  className="neo-recessed-well w-full p-2.5 text-xs font-semibold text-slate-800"
                 />
               </div>
             </div>
@@ -243,66 +253,92 @@ export default function NewWorkOrderPage() {
                 required
                 value={departmentName}
                 onChange={(e) => setDepartmentName(e.target.value)}
-                className="apple-input w-full p-2.5 text-xs font-medium text-slate-800"
+                className="neo-recessed-well w-full p-2.5 text-xs font-medium text-slate-800"
               />
             </div>
 
             {/* Subject */}
             <div>
-              <label className="block font-semibold text-slate-700 mb-1 text-xs">Subject *</label>
+              <label className="block font-semibold text-slate-700 mb-1 text-xs">Campaign Subject *</label>
               <input
                 type="text"
                 required
                 value={form.subject}
                 onChange={(e) => setForm({ ...form, subject: e.target.value })}
-                className="apple-input w-full p-2.5 text-xs font-medium text-slate-800"
+                className="neo-recessed-well w-full p-2.5 text-xs font-medium text-slate-800"
                 placeholder="e.g. Public Welfare Campaign 2026"
               />
             </div>
 
-            {/* Dimensions */}
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">Width (cm) *</label>
-                <input
-                  type="number"
-                  step="0.5"
-                  required
-                  value={form.widthCm}
-                  onChange={(e) => setForm({ ...form, widthCm: e.target.value })}
-                  className="apple-input w-full p-2.5 text-xs font-bold text-slate-900"
-                />
+            {/* Dimensions and Live Broadsheet Simulation */}
+            <div className="space-y-3 pt-1">
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Width (cm) *</label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    required
+                    value={form.widthCm}
+                    onChange={(e) => setForm({ ...form, widthCm: e.target.value })}
+                    className="neo-recessed-well w-full p-2.5 text-xs font-bold text-slate-900"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Height (cm) *</label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    required
+                    value={form.heightCm}
+                    onChange={(e) => setForm({ ...form, heightCm: e.target.value })}
+                    className="neo-recessed-well w-full p-2.5 text-xs font-bold text-slate-900"
+                  />
+                </div>
               </div>
 
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">Height (cm) *</label>
-                <input
-                  type="number"
-                  step="0.5"
-                  required
-                  value={form.heightCm}
-                  onChange={(e) => setForm({ ...form, heightCm: e.target.value })}
-                  className="apple-input w-full p-2.5 text-xs font-bold text-slate-900"
-                />
-              </div>
-            </div>
+              {/* Interactive Newspaper Column & Area Simulator */}
+              <div className="p-3.5 rounded-2xl bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20 border border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+                <div className="flex items-center gap-3">
+                  <div className="h-12 w-10 rounded-lg bg-white border border-slate-300 shadow-inner flex flex-col p-1 relative overflow-hidden shrink-0">
+                    <div className="absolute top-0 inset-x-0 h-1.5 bg-slate-200/80 border-b border-slate-300" />
+                    {/* Simulated ad block */}
+                    <div
+                      className="bg-blue-600/85 rounded-xs mt-auto border border-blue-700 shadow-xs"
+                      style={{
+                        width: `${Math.min(100, Math.max(20, (width / 33) * 100))}%`,
+                        height: `${Math.min(100, Math.max(20, (height / 52) * 100))}%`,
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <div className="font-bold text-slate-900 text-xs">
+                      {broadsheetCols} Column Ad ({width} cm × {height} cm)
+                    </div>
+                    <div className="text-[10px] text-slate-500">
+                      Standard 8-col broadsheet layout • {pageCoveragePct}% of full page
+                    </div>
+                  </div>
+                </div>
 
-            {/* Computed Area Card */}
-            <div className="p-3 rounded-2xl bg-gradient-to-r from-slate-50 to-blue-50/40 border border-slate-200/80 flex items-center justify-between text-xs">
-              <span className="font-medium text-slate-500">Computed Area:</span>
-              <span className="font-extrabold text-sm text-slate-900">{totalArea} sq cm</span>
+                <div className="text-right shrink-0">
+                  <span className="text-[10px] text-slate-400 block font-semibold uppercase">Computed Area</span>
+                  <span className="text-base font-black text-blue-700">{totalArea} sq cm</span>
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* Creatives Card with Apple Depth */}
-          <div className="apple-depth-card p-5 sm:p-6 space-y-3">
+          {/* Creatives Card with VisionOS Glass */}
+          <div className="neo-glass-card p-5 sm:p-6 space-y-3">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <h3 className="text-sm font-bold text-slate-900 tracking-tight">Creative Artworks</h3>
                 <p className="text-[11px] text-slate-400">Attached files mapped to publication languages</p>
               </div>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200/60">
-                {creatives.length} Files
+              <span className="text-[10px] font-bold px-2.5 py-1 rounded-full badge-3d-purple">
+                {creatives.length} Files Linked
               </span>
             </div>
 
@@ -310,7 +346,7 @@ export default function NewWorkOrderPage() {
               {creatives.map((c, idx) => (
                 <div
                   key={idx}
-                  className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs hover:border-slate-300 transition-colors"
+                  className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50/80 border border-slate-100 text-xs hover:border-slate-300 transition-colors shadow-2xs"
                 >
                   <div className="flex items-center gap-2 truncate">
                     <span className="px-2 py-0.5 rounded-md font-bold text-[10px] bg-purple-100 text-purple-800 shrink-0">
@@ -331,11 +367,11 @@ export default function NewWorkOrderPage() {
             </div>
 
             {/* Add New Creative */}
-            <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-200/70 grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
+            <div className="p-3 rounded-xl bg-slate-50/80 border border-slate-200/70 grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
               <select
                 value={newLang}
                 onChange={(e) => setNewLang(e.target.value)}
-                className="apple-input p-2 bg-white text-xs font-semibold"
+                className="neo-recessed-well p-2 text-xs font-semibold"
               >
                 <option value="Hindi">Hindi</option>
                 <option value="English">English</option>
@@ -346,7 +382,7 @@ export default function NewWorkOrderPage() {
               <select
                 value={newType}
                 onChange={(e) => setNewType(e.target.value)}
-                className="apple-input p-2 bg-white text-xs font-semibold"
+                className="neo-recessed-well p-2 text-xs font-semibold"
               >
                 <option value="PDF">PDF</option>
                 <option value="CDR">CDR</option>
@@ -359,12 +395,12 @@ export default function NewWorkOrderPage() {
                   value={newFileName}
                   onChange={(e) => setNewFileName(e.target.value)}
                   placeholder="e.g. campaign_urdu.pdf"
-                  className="apple-input flex-1 p-2 bg-white text-xs font-medium"
+                  className="neo-recessed-well flex-1 p-2 text-xs font-medium"
                 />
                 <button
                   type="button"
                   onClick={handleAddCreative}
-                  className="px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold shrink-0 transition-transform active:scale-95 cursor-pointer inline-flex items-center gap-1"
+                  className="neo-btn-primary px-3 py-2 text-white rounded-xl text-xs font-bold shrink-0 cursor-pointer inline-flex items-center gap-1"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>Add</span>
@@ -384,7 +420,7 @@ export default function NewWorkOrderPage() {
             <button
               type="submit"
               disabled={loading}
-              className="apple-button-primary px-6 py-2.5 rounded-xl text-xs font-bold shadow-md disabled:opacity-50 cursor-pointer"
+              className="neo-btn-primary px-6 py-2.5 rounded-xl text-xs font-bold shadow-md disabled:opacity-50 cursor-pointer"
             >
               {loading ? 'Saving...' : 'Save & Issue ROs to Papers →'}
             </button>

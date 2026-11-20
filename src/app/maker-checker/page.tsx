@@ -10,6 +10,7 @@ import {
   Eye,
   X,
   Building,
+  AlertTriangle,
 } from 'lucide-react';
 
 export default function MakerCheckerPage() {
@@ -18,6 +19,7 @@ export default function MakerCheckerPage() {
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [dispatching, setDispatching] = useState(false);
   const [previewRo, setPreviewRo] = useState<any | null>(null);
+  const [confirmModalOpen, setConfirmModalOpen] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
 
   const fetchRos = async () => {
@@ -56,18 +58,12 @@ export default function MakerCheckerPage() {
     }
   };
 
-  const handleApproveAndDispatch = async () => {
-    if (selectedIds.length === 0) {
-      alert('Select at least one RO to dispatch.');
-      return;
-    }
-
-    if (!confirm(`Authorize dispatch for ${selectedIds.length} newspapers?`)) {
-      return;
-    }
+  const handleConfirmDispatch = async () => {
+    if (selectedIds.length === 0) return;
 
     setDispatching(true);
     setSuccessMsg('');
+    setConfirmModalOpen(false);
 
     try {
       const res = await fetch('/api/emails/dispatch', {
@@ -92,55 +88,62 @@ export default function MakerCheckerPage() {
     <DashboardLayout>
       <div className="space-y-4 md:space-y-6">
         {/* Header */}
-        <div className="apple-glass rounded-2xl p-4 md:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="neo-glass-card p-4 md:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <div className="flex items-center gap-1.5 text-xs font-bold text-blue-600 mb-0.5">
-              <ShieldCheck className="h-4 w-4" />
-              <span>Pre-Dispatch Approval Matrix</span>
+            <div className="flex items-center gap-2 mb-1">
+              <span className="badge-3d-purple px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider flex items-center gap-1">
+                <ShieldCheck className="h-3 w-3" />
+                Dual Authorization Gate
+              </span>
+              <span className="text-[11px] font-bold text-slate-500">Maker-Checker Policy</span>
             </div>
-            <h1 className="text-lg md:text-xl font-bold text-slate-900 tracking-tight">Maker-Checker Gate</h1>
-            <p className="text-xs text-slate-500">Verify RO numbers, recipient emails & creative attachments</p>
+            <h1 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight">
+              Pre-Dispatch Maker-Checker
+            </h1>
+            <p className="text-xs text-slate-500 font-medium">
+              Verify scheduled release date, media rates & creative artwork attachments before sending
+            </p>
           </div>
 
           <button
-            onClick={handleApproveAndDispatch}
+            onClick={() => setConfirmModalOpen(true)}
             disabled={dispatching || selectedIds.length === 0}
-            className="apple-button-primary inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold shadow-md disabled:opacity-50 transition cursor-pointer self-start sm:self-auto"
+            className="neo-btn-primary inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-extrabold shadow-md disabled:opacity-50 transition cursor-pointer self-start sm:self-auto"
           >
             <Send className="h-4 w-4" />
-            <span>{dispatching ? 'Sending Emails...' : `Approve & Dispatch (${selectedIds.length})`}</span>
+            <span>{dispatching ? 'Sending Emails...' : `Authorize & Dispatch (${selectedIds.length})`}</span>
           </button>
         </div>
 
         {successMsg && (
-          <div className="rounded-2xl bg-emerald-50/90 p-3.5 text-xs text-emerald-800 flex items-center gap-2 border border-emerald-200 shadow-sm">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-            <span className="font-medium">{successMsg}</span>
+          <div className="rounded-2xl bg-emerald-50/90 p-4 text-xs text-emerald-800 flex items-center gap-2.5 border border-emerald-200 shadow-sm animate-in fade-in duration-200">
+            <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
+            <span className="font-bold">{successMsg}</span>
           </div>
         )}
 
-        {/* Verification Matrix Card Container */}
+        {/* Verification Matrix Container (ref_9) */}
         <div className="space-y-3">
           <div className="flex items-center justify-between px-1">
             <button
               onClick={handleSelectAll}
-              className="font-bold text-xs text-blue-600 hover:text-blue-800 cursor-pointer"
+              className="font-extrabold text-xs text-blue-600 hover:text-blue-800 cursor-pointer"
             >
               {selectedIds.length === ros.length ? 'Deselect All' : 'Select All Newspapers'}
             </button>
-            <span className="text-xs text-slate-400 font-medium">({selectedIds.length} of {ros.length} selected)</span>
+            <span className="text-xs text-slate-400 font-bold">({selectedIds.length} of {ros.length} selected for dispatch)</span>
           </div>
 
           {/* Desktop Table View */}
-          <div className="hidden md:block apple-depth-card overflow-hidden">
+          <div className="hidden md:block neo-glass-card overflow-hidden">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50/70 border-b border-slate-100 text-slate-400 uppercase text-[10px] font-bold">
+              <thead className="bg-slate-50/70 border-b border-slate-100 text-slate-400 uppercase text-[10px] font-black">
                 <tr>
                   <th className="px-4 py-3 w-10 text-center">Verify</th>
                   <th className="px-4 py-3">Newspaper</th>
-                  <th className="px-4 py-3">Email Address</th>
+                  <th className="px-4 py-3">Booking Email</th>
                   <th className="px-4 py-3">RO #</th>
-                  <th className="px-4 py-3">Creative</th>
+                  <th className="px-4 py-3">Language</th>
                   <th className="px-4 py-3">Target Date</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3 text-right">Preview</th>
@@ -149,17 +152,17 @@ export default function MakerCheckerPage() {
               <tbody className="divide-y divide-slate-100">
                 {loading ? (
                   <tr>
-                    <td colSpan={8} className="px-4 py-8 text-center text-slate-400">Loading RO records...</td>
+                    <td colSpan={8} className="px-4 py-8 text-center text-slate-400 font-medium">Loading release orders...</td>
                   </tr>
                 ) : ros.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="px-4 py-8 text-center text-slate-400">No ROs found.</td>
+                    <td colSpan={8} className="px-4 py-8 text-center text-slate-400 font-medium">No release orders waiting for dispatch.</td>
                   </tr>
                 ) : (
                   ros.map((ro) => {
                     const isChecked = selectedIds.includes(ro.id);
                     return (
-                      <tr key={ro.id} className={isChecked ? 'bg-blue-50/30' : 'hover:bg-slate-50/50'}>
+                      <tr key={ro.id} className={isChecked ? 'bg-blue-50/30' : 'hover:bg-slate-50/50 transition-colors'}>
                         <td className="px-4 py-3 text-center">
                           <input
                             type="checkbox"
@@ -170,13 +173,13 @@ export default function MakerCheckerPage() {
                         </td>
                         <td className="px-4 py-3 font-bold text-slate-900">{ro.newspaperName}</td>
                         <td className="px-4 py-3 text-slate-600 font-mono text-[11px]">{ro.bookingEmail}</td>
-                        <td className="px-4 py-3 font-bold text-blue-600">{ro.roNumber}</td>
+                        <td className="px-4 py-3 font-extrabold text-blue-600">{ro.roNumber}</td>
                         <td className="px-4 py-3">
-                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200/60">
+                          <span className="badge-3d-purple px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase">
                             {ro.language || 'Hindi'}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-slate-800 font-semibold">{ro.targetDate}</td>
+                        <td className="px-4 py-3 text-slate-800 font-bold">{ro.targetDate}</td>
                         <td className="px-4 py-3">
                           <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
                             ro.emailStatus === 'Sent' 
@@ -202,12 +205,12 @@ export default function MakerCheckerPage() {
             </table>
           </div>
 
-          {/* Mobile Individual Depth Cards (Zero Horizontal Scroll!) */}
+          {/* Mobile Individual Depth Cards (ref_4, ref_8) */}
           <div className="md:hidden space-y-3">
             {loading ? (
-              <div className="apple-depth-card p-6 text-center text-slate-400 text-xs">Loading RO records...</div>
+              <div className="neo-glass-card p-6 text-center text-slate-400 text-xs font-medium">Loading release orders...</div>
             ) : ros.length === 0 ? (
-              <div className="apple-depth-card p-6 text-center text-slate-400 text-xs">No ROs found.</div>
+              <div className="neo-glass-card p-6 text-center text-slate-400 text-xs font-medium">No release orders waiting for dispatch.</div>
             ) : (
               ros.map((ro) => {
                 const isChecked = selectedIds.includes(ro.id);
@@ -215,7 +218,7 @@ export default function MakerCheckerPage() {
                   <div
                     key={ro.id}
                     onClick={() => handleToggleSelect(ro.id)}
-                    className={`apple-depth-card p-4 space-y-2 text-xs transition-all cursor-pointer ${
+                    className={`neo-glass-card p-4 space-y-2.5 text-xs transition-all cursor-pointer ${
                       isChecked ? 'ring-2 ring-blue-600 bg-blue-50/20' : ''
                     }`}
                   >
@@ -257,12 +260,63 @@ export default function MakerCheckerPage() {
           </div>
         </div>
 
+        {/* Custom Apple-Style Dispatch Confirmation Modal (Fix for Audit Finding #5) */}
+        {confirmModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+            <div className="neo-glass-card max-w-sm w-full p-5 space-y-4 shadow-2xl bg-white border border-white">
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                  <Send className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-sm text-slate-900">Authorize Email Dispatch</h3>
+                  <p className="text-[11px] text-slate-400 font-medium">Maker-Checker Final Clearance</p>
+                </div>
+              </div>
+
+              <p className="text-xs text-slate-600 leading-relaxed">
+                You are about to transmit official Release Orders and linked creative artwork PDFs to <strong>{selectedIds.length} newspapers</strong>.
+              </p>
+
+              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 text-xs space-y-1">
+                <div className="text-slate-500 text-[10px] uppercase font-bold">Selected Media Houses:</div>
+                <div className="font-bold text-slate-800 truncate">
+                  {ros.filter(r => selectedIds.includes(r.id)).map(r => r.newspaperName).slice(0, 3).join(', ')}
+                  {selectedIds.length > 3 ? ` + ${selectedIds.length - 3} more` : ''}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setConfirmModalOpen(false)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-50 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmDispatch}
+                  className="neo-btn-primary px-5 py-2 rounded-xl text-xs font-extrabold shadow-md cursor-pointer"
+                >
+                  Confirm & Dispatch Now
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Email Preview Modal */}
         {previewRo && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
-            <div className="apple-floating-card max-w-md w-full p-5 space-y-3.5">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+            <div className="neo-glass-card max-w-md w-full p-5 space-y-3.5 shadow-2xl bg-white border border-white">
               <div className="flex items-center justify-between border-b pb-2.5">
-                <span className="font-bold text-xs text-slate-900">Email Dispatch Preview</span>
+                <div className="flex items-center gap-2">
+                  <span className="macos-dot macos-dot-red" />
+                  <span className="macos-dot macos-dot-yellow" />
+                  <span className="macos-dot macos-dot-green" />
+                  <span className="font-extrabold text-xs text-slate-900 ml-1">Email Dispatch Preview</span>
+                </div>
                 <button onClick={() => setPreviewRo(null)} className="text-slate-400 hover:text-slate-600 cursor-pointer">
                   <X className="h-4 w-4" />
                 </button>

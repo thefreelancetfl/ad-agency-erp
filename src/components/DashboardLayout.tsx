@@ -54,7 +54,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
         />
 
-        <main className="flex-1 p-2 md:p-6 max-w-7xl w-full mx-auto pb-20 lg:pb-6 min-w-0">
+        <main className="flex-1 p-2.5 sm:p-4 md:p-6 max-w-7xl w-full mx-auto pb-32 lg:pb-8 min-w-0">
           {children}
         </main>
 

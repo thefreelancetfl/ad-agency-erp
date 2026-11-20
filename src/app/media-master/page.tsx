@@ -119,12 +119,17 @@ export default function MediaMasterPage() {
   return (
     <DashboardLayout>
       <div className="space-y-4 md:space-y-6">
-        {/* Header */}
-        <div className="apple-glass rounded-2xl p-4 md:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        {/* Header with macOS Traffic Lights */}
+        <div className="neo-glass-card p-4 md:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <div className="flex items-center gap-1.5 text-xs font-bold text-blue-600 mb-0.5">
-              <Building2 className="h-3.5 w-3.5" />
-              <span>Media Directory</span>
+            <div className="flex items-center gap-1.5 mb-1">
+              <span className="macos-dot macos-dot-red" />
+              <span className="macos-dot macos-dot-yellow" />
+              <span className="macos-dot macos-dot-green" />
+              <span className="text-xs font-bold text-blue-600 ml-1.5 flex items-center gap-1">
+                <Building2 className="h-3.5 w-3.5" />
+                <span>Media Directory</span>
+              </span>
             </div>
             <h1 className="text-lg md:text-xl font-bold text-slate-900 tracking-tight">Media Master & Rate Cards</h1>
             <p className="text-xs text-slate-500">Publications, DAVP rates & contact directory</p>
@@ -140,7 +145,7 @@ export default function MediaMasterPage() {
             </button>
             <button
               onClick={() => setIsAddOpen(true)}
-              className="apple-button-primary inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold shadow-md transition cursor-pointer"
+              className="neo-btn-primary inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold shadow-md transition cursor-pointer"
             >
               <PlusCircle className="h-3.5 w-3.5" />
               <span>Add Newspaper</span>
@@ -149,19 +154,19 @@ export default function MediaMasterPage() {
         </div>
 
         {/* Search */}
-        <div className="apple-glass rounded-2xl p-2.5 flex items-center gap-2">
+        <div className="neo-glass-card p-2 flex items-center gap-2">
           <Search className="h-4 w-4 text-slate-400 ml-2 shrink-0" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by publication name, DAVP code or edition..."
-            className="w-full text-xs outline-none bg-transparent placeholder-slate-400 font-medium"
+            className="w-full text-xs outline-none bg-transparent placeholder-slate-400 font-medium px-2 py-1"
           />
         </div>
 
         {/* Desktop Table View */}
-        <div className="hidden md:block apple-depth-card overflow-hidden">
+        <div className="hidden md:block neo-glass-card overflow-hidden">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50/70 border-b border-slate-100 text-slate-400 uppercase text-[10px] font-bold">
               <tr>
@@ -191,7 +196,7 @@ export default function MediaMasterPage() {
                     <td className="px-4 py-3 font-bold text-slate-900">{p.newspaperName}</td>
                     <td className="px-4 py-3 text-slate-700 font-medium">{p.edition}</td>
                     <td className="px-4 py-3">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
                         {p.language}
                       </span>
                     </td>
@@ -210,18 +215,18 @@ export default function MediaMasterPage() {
           </table>
         </div>
 
-        {/* Mobile View: Individual Apple Depth Cards */}
+        {/* Mobile View: Individual VisionOS Glass Cards */}
         <div className="md:hidden space-y-3">
           {loading ? (
-            <div className="apple-depth-card p-6 text-center text-slate-400 text-xs">Loading newspapers...</div>
+            <div className="neo-glass-card p-6 text-center text-slate-400 text-xs">Loading newspapers...</div>
           ) : filtered.length === 0 ? (
-            <div className="apple-depth-card p-6 text-center text-slate-400 text-xs">No newspapers found.</div>
+            <div className="neo-glass-card p-6 text-center text-slate-400 text-xs">No newspapers found.</div>
           ) : (
             filtered.map((p) => (
-              <div key={p.id} className="apple-depth-card p-4 space-y-2 text-xs">
+              <div key={p.id} className="neo-glass-card p-4 space-y-2 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="font-mono font-bold text-blue-600 text-xs">{p.davpCode}</span>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
                     {p.language}
                   </span>
                 </div>
@@ -241,9 +246,16 @@ export default function MediaMasterPage() {
         {/* Add Modal */}
         {isAddOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
-            <div className="apple-floating-card max-w-md w-full p-5 space-y-3.5 max-h-[90vh] overflow-y-auto">
+            <div className="neo-glass-card max-w-md w-full p-5 space-y-3.5 max-h-[90vh] overflow-y-auto">
               <div className="flex items-center justify-between border-b pb-2.5">
-                <span className="font-bold text-xs text-slate-900">Add New Newspaper</span>
+                <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <span className="macos-dot macos-dot-red" />
+                    <span className="macos-dot macos-dot-yellow" />
+                    <span className="macos-dot macos-dot-green" />
+                  </div>
+                  <span className="font-bold text-xs text-slate-900">Add New Newspaper</span>
+                </div>
                 <button onClick={() => setIsAddOpen(false)} className="text-slate-400 hover:text-slate-600 cursor-pointer">
                   <X className="h-4 w-4" />
                 </button>
@@ -258,10 +270,10 @@ export default function MediaMasterPage() {
                       required
                       value={form.newspaperName}
                       onChange={(e) => setForm({ ...form, newspaperName: e.target.value })}
-                      placeholder="e.g. Dainik Bhaskar"
-                      className="apple-input w-full p-2 font-medium"
+                      className="neo-recessed-well w-full p-2 font-medium"
                     />
                   </div>
+
                   <div>
                     <label className="block font-semibold text-slate-700 mb-1">DAVP Code *</label>
                     <input
@@ -269,8 +281,8 @@ export default function MediaMasterPage() {
                       required
                       value={form.davpCode}
                       onChange={(e) => setForm({ ...form, davpCode: e.target.value })}
-                      placeholder="MP001"
-                      className="apple-input w-full p-2 font-mono font-bold"
+                      placeholder="e.g. MP007"
+                      className="neo-recessed-well w-full p-2 font-mono font-bold"
                     />
                   </div>
                 </div>
@@ -283,49 +295,48 @@ export default function MediaMasterPage() {
                       required
                       value={form.edition}
                       onChange={(e) => setForm({ ...form, edition: e.target.value })}
-                      placeholder="Bhopal / Indore"
-                      className="apple-input w-full p-2"
+                      placeholder="e.g. Bhopal"
+                      className="neo-recessed-well w-full p-2"
                     />
                   </div>
+
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">Language *</label>
+                    <label className="block font-semibold text-slate-700 mb-1">Language</label>
                     <select
                       value={form.language}
                       onChange={(e) => setForm({ ...form, language: e.target.value })}
-                      className="apple-input w-full p-2 bg-white"
+                      className="neo-recessed-well w-full p-2 font-medium"
                     >
                       <option value="Hindi">Hindi</option>
                       <option value="English">English</option>
                       <option value="Urdu">Urdu</option>
+                      <option value="Other">Other</option>
                     </select>
                   </div>
                 </div>
 
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Official Booking Email *</label>
+                  <input
+                    type="email"
+                    required
+                    value={form.bookingEmail}
+                    onChange={(e) => setForm({ ...form, bookingEmail: e.target.value })}
+                    className="neo-recessed-well w-full p-2 font-mono"
+                  />
+                </div>
+
                 <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="block font-semibold text-slate-700 mb-1">Booking Email *</label>
-                    <input
-                      type="email"
-                      required
-                      value={form.bookingEmail}
-                      onChange={(e) => setForm({ ...form, bookingEmail: e.target.value })}
-                      placeholder="advt@newspaper.com"
-                      className="apple-input w-full p-2 font-mono text-[11px]"
-                    />
-                  </div>
                   <div>
                     <label className="block font-semibold text-slate-700 mb-1">Contact Phone</label>
                     <input
                       type="text"
                       value={form.contactNumber}
                       onChange={(e) => setForm({ ...form, contactNumber: e.target.value })}
-                      placeholder="+91 98260..."
-                      className="apple-input w-full p-2"
+                      className="neo-recessed-well w-full p-2"
                     />
                   </div>
-                </div>
 
-                <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className="block font-semibold text-slate-700 mb-1">Base Rate (₹/sq cm) *</label>
                     <input
@@ -333,21 +344,12 @@ export default function MediaMasterPage() {
                       required
                       value={form.baseRateSqCm}
                       onChange={(e) => setForm({ ...form, baseRateSqCm: Number(e.target.value) })}
-                      className="apple-input w-full p-2 font-bold"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-semibold text-slate-700 mb-1">Agency Discount (%)</label>
-                    <input
-                      type="number"
-                      value={form.defaultAgencyDiscountPct}
-                      onChange={(e) => setForm({ ...form, defaultAgencyDiscountPct: Number(e.target.value) })}
-                      className="apple-input w-full p-2 font-bold text-emerald-700"
+                      className="neo-recessed-well w-full p-2 font-bold"
                     />
                   </div>
                 </div>
 
-                <div className="flex justify-end gap-2 pt-2">
+                <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
                   <button
                     type="button"
                     onClick={() => setIsAddOpen(false)}
@@ -357,7 +359,7 @@ export default function MediaMasterPage() {
                   </button>
                   <button
                     type="submit"
-                    className="apple-button-primary px-4 py-2 rounded-xl text-xs font-bold shadow-xs cursor-pointer"
+                    className="neo-btn-primary px-4 py-2 text-xs font-bold shadow-xs cursor-pointer"
                   >
                     Save Newspaper
                   </button>
@@ -370,48 +372,57 @@ export default function MediaMasterPage() {
         {/* CSV Import Modal */}
         {isImportOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
-            <div className="apple-floating-card max-w-sm w-full p-5 space-y-3.5">
+            <div className="neo-glass-card max-w-md w-full p-5 space-y-3.5">
               <div className="flex items-center justify-between border-b pb-2.5">
-                <span className="font-bold text-xs text-slate-900">Import Newspapers (CSV)</span>
+                <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <span className="macos-dot macos-dot-red" />
+                    <span className="macos-dot macos-dot-yellow" />
+                    <span className="macos-dot macos-dot-green" />
+                  </div>
+                  <span className="font-bold text-xs text-slate-900">Bulk Import via CSV</span>
+                </div>
                 <button onClick={() => setIsImportOpen(false)} className="text-slate-400 hover:text-slate-600 cursor-pointer">
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
               <div className="space-y-3 text-xs">
+                <p className="text-slate-500 text-[11px]">
+                  Upload a standard DAVP rate sheet CSV with columns: newspaperName, davpCode, edition, language, bookingEmail, contactNumber, baseRateSqCm.
+                </p>
+
                 <input
                   type="file"
                   accept=".csv"
                   onChange={handleFileUpload}
-                  className="w-full text-xs text-slate-500 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer"
+                  className="neo-recessed-well w-full p-2 text-xs"
                 />
 
                 {importData.length > 0 && (
-                  <div className="p-2.5 bg-blue-50 text-blue-800 rounded-xl font-bold">
-                    Parsed {importData.length} records ready to import.
+                  <div className="p-3 bg-blue-50 text-blue-700 rounded-xl font-medium text-xs">
+                    Ready to import {importData.length} newspapers.
                   </div>
                 )}
 
                 {importStatus && (
-                  <div className="p-2.5 bg-slate-100 text-slate-800 rounded-xl font-medium">
-                    {importStatus}
-                  </div>
+                  <div className="text-xs font-bold text-slate-700">{importStatus}</div>
                 )}
 
-                <div className="flex justify-end gap-2 pt-2">
+                <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
                   <button
                     type="button"
                     onClick={() => setIsImportOpen(false)}
                     className="px-3.5 py-2 border border-slate-200 rounded-xl text-slate-600 font-medium hover:bg-slate-50 cursor-pointer"
                   >
-                    Close
+                    Cancel
                   </button>
                   <button
                     onClick={handleExecuteImport}
                     disabled={importData.length === 0}
-                    className="apple-button-primary px-4 py-2 rounded-xl text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50"
+                    className="neo-btn-primary px-4 py-2 text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50"
                   >
-                    Execute Import
+                    Import Records
                   </button>
                 </div>
               </div>

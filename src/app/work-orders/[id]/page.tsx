@@ -13,6 +13,7 @@ import {
   Layers,
   Calendar,
   Building,
+  Check,
 } from 'lucide-react';
 import { calculateRoFigures } from '@/lib/calculations';
 import { generateRoPdf } from '@/lib/pdfGenerator';
@@ -143,7 +144,7 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
       agencyAddress: agencySettings?.address || 'Plot 42, Press Complex, MP Nagar, Bhopal',
       agencyPhone: agencySettings?.phone || '+91 755 2468000',
       agencyEmail: agencySettings?.email || 'contact@nationalmedia.in',
-      agencyGst: agencySettings?.gstNumber || '23AAAAA0000A1Z5',
+      agencyGst: agencySettings?.gstNumber || '23AAACR1234F1Z9',
       roNumber: ro.roNumber,
       date: new Date().toLocaleDateString('en-GB'),
       newspaperName: ro.newspaperName || 'Dainik Bhaskar',
@@ -187,21 +188,28 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
   return (
     <DashboardLayout>
       <div className="space-y-4 md:space-y-6">
-        {/* Header */}
-        <div className="apple-glass rounded-2xl p-4 md:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        {/* Header with macOS Traffic Lights & VisionOS Glass */}
+        <div className="neo-glass-card p-4 md:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <Link
-              href="/work-orders"
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-slate-900 mb-1.5 transition-colors"
-            >
-              <ArrowLeft className="h-3 w-3" />
-              <span>Back to Govt Orders</span>
-            </Link>
+            <div className="flex items-center gap-2 mb-1.5">
+              <div className="flex items-center gap-1.5">
+                <span className="macos-dot macos-dot-red" />
+                <span className="macos-dot macos-dot-yellow" />
+                <span className="macos-dot macos-dot-green" />
+              </div>
+              <Link
+                href="/work-orders"
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-slate-900 transition-colors ml-1"
+              >
+                <ArrowLeft className="h-3 w-3" />
+                <span>Back to Orders</span>
+              </Link>
+            </div>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-slate-900 text-white shadow-xs">
+              <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full badge-3d-blue">
                 Govt Inward
               </span>
-              <h1 className="text-base md:text-lg font-bold text-slate-900 tracking-tight">{workOrder.woNumber}</h1>
+              <h1 className="text-base md:text-lg font-black text-slate-900 tracking-tight">{workOrder.woNumber}</h1>
               <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
                 {workOrder.status}
               </span>
@@ -213,7 +221,7 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
             {runOrders.length > 0 && (
               <Link
                 href="/maker-checker"
-                className="apple-button-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold shadow-md cursor-pointer"
+                className="neo-btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold shadow-md cursor-pointer"
               >
                 <Send className="h-3.5 w-3.5" />
                 <span>RO Dispatch Screen ({runOrders.length})</span>
@@ -229,23 +237,23 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
           </div>
         )}
 
-        {/* Specs Pill Grid with Apple Depth */}
+        {/* Specs Pill Grid with Tactile Neumorphic Wells & 3D Badges */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="apple-depth-card p-3.5">
+          <div className="neo-glass-card p-3.5">
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Subject</span>
             <div className="text-xs font-bold text-slate-900 truncate mt-1">{workOrder.subject}</div>
           </div>
-          <div className="apple-depth-card p-3.5">
+          <div className="neo-glass-card p-3.5">
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Target Date</span>
             <div className="text-xs font-extrabold text-red-600 mt-1">{workOrder.targetDate}</div>
           </div>
-          <div className="apple-depth-card p-3.5">
+          <div className="neo-glass-card p-3.5">
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Dimensions</span>
             <div className="text-xs font-extrabold text-slate-900 mt-1">{workOrder.widthCm}×{workOrder.heightCm} cm ({workOrder.totalSizeSqCm} sq cm)</div>
           </div>
-          <div className="apple-depth-card p-3.5">
+          <div className="neo-glass-card p-3.5">
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Creatives</span>
-            <div className="text-xs font-extrabold text-purple-700 mt-1">{creatives.length} Files Linked</div>
+            <div className="text-xs font-extrabold text-purple-700 mt-1">{creatives.length} Files Attached</div>
           </div>
         </div>
 
@@ -256,11 +264,11 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
               <h2 className="text-sm font-bold text-slate-900 tracking-tight">
                 Agency Release Orders (RO) Issued to Newspapers ({runOrders.length})
               </h2>
-              <span className="text-xs text-slate-500">Official Letterhead Orders</span>
+              <span className="text-xs text-slate-500 font-medium">Official DAVP Empanelled Letterhead</span>
             </div>
 
             {/* Desktop Table View */}
-            <div className="hidden md:block apple-depth-card overflow-hidden">
+            <div className="hidden md:block neo-glass-card overflow-hidden">
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50/70 border-b border-slate-100 text-slate-400 uppercase text-[10px] font-bold">
                   <tr>
@@ -269,7 +277,7 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
                     <th className="px-4 py-3">Gross (₹)</th>
                     <th className="px-4 py-3">Agency Net (₹)</th>
                     <th className="px-4 py-3">Email Status</th>
-                    <th className="px-4 py-3 text-right">PDF</th>
+                    <th className="px-4 py-3 text-right">Official PDF</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -303,10 +311,10 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
               </table>
             </div>
 
-            {/* Mobile View: Distinct Apple Depth Cards */}
+            {/* Mobile View: Distinct VisionOS Glass Cards */}
             <div className="md:hidden space-y-2.5">
               {runOrders.map((ro) => (
-                <div key={ro.id} className="apple-depth-card p-3.5 flex items-center justify-between text-xs">
+                <div key={ro.id} className="neo-glass-card p-3.5 flex items-center justify-between text-xs">
                   <div>
                     <div className="font-extrabold text-xs text-blue-600">{ro.roNumber}</div>
                     <div className="text-slate-900 font-bold mt-0.5">{ro.newspaperName}</div>
@@ -325,17 +333,17 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
           </div>
         )}
 
-        {/* Newspaper Selector & Rate Calculator with Depth */}
-        <div className="apple-depth-card p-4 md:p-5 space-y-3">
+        {/* Newspaper Selector & Rate Calculator with VisionOS Glass */}
+        <div className="neo-glass-card p-4 md:p-5 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-100 gap-2">
             <div>
               <h2 className="text-sm font-bold text-slate-900 tracking-tight">Select Newspapers to Issue ROs</h2>
-              <p className="text-[11px] text-slate-400">Configure DAVP base rates, premiums & agency 15% discount</p>
+              <p className="text-[11px] text-slate-400">Configure DAVP base rates, premiums & 15% agency commission</p>
             </div>
             <button
               onClick={handleGenerateRos}
               disabled={generating}
-              className="apple-button-primary px-4 py-2 rounded-xl text-xs font-bold shadow-md disabled:opacity-50 cursor-pointer self-start sm:self-auto"
+              className="neo-btn-primary px-4 py-2 text-xs font-bold shadow-md disabled:opacity-50 cursor-pointer self-start sm:self-auto"
             >
               {generating ? 'Processing...' : 'Issue Agency ROs to Papers'}
             </button>
@@ -376,7 +384,7 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
                   });
 
                   return (
-                    <tr key={paper.id} className={conf.selected ? 'bg-blue-50/30' : 'hover:bg-slate-50/40'}>
+                    <tr key={paper.id} className={conf.selected ? 'bg-blue-50/40' : 'hover:bg-slate-50/40'}>
                       <td className="px-3 py-2.5 text-center">
                         <input
                           type="checkbox"
@@ -393,7 +401,7 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
                         <select
                           value={conf.position}
                           onChange={(e) => handleConfigChange(paper.id, 'position', e.target.value)}
-                          className="apple-input text-[11px] p-1.5 bg-white font-medium"
+                          className="neo-recessed-well text-[11px] p-1.5 font-medium"
                         >
                           <option value="Any / Inside Page">Inside Page</option>
                           <option value="Front Page">Front (+50%)</option>
@@ -405,7 +413,7 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
                         <select
                           value={conf.printType}
                           onChange={(e) => handleConfigChange(paper.id, 'printType', e.target.value)}
-                          className="apple-input text-[11px] p-1.5 bg-white font-medium"
+                          className="neo-recessed-well text-[11px] p-1.5 font-medium"
                         >
                           <option value="Color">Color (+25%)</option>
                           <option value="B&W">B&W</option>
@@ -446,8 +454,8 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
                 <div
                   key={paper.id}
                   onClick={() => handleToggleSelect(paper.id)}
-                  className={`apple-depth-card p-3.5 space-y-2 text-xs transition-all cursor-pointer ${
-                    conf.selected ? 'ring-2 ring-blue-600 bg-blue-50/20' : ''
+                  className={`neo-glass-card p-3.5 space-y-2 text-xs transition-all cursor-pointer ${
+                    conf.selected ? 'ring-2 ring-blue-600 bg-blue-50/30' : ''
                   }`}
                 >
                   <div className="flex items-center justify-between">
@@ -469,7 +477,7 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
                     <select
                       value={conf.position}
                       onChange={(e) => handleConfigChange(paper.id, 'position', e.target.value)}
-                      className="apple-input text-[11px] p-1.5 bg-white font-medium"
+                      className="neo-recessed-well text-[11px] p-1.5 font-medium"
                     >
                       <option value="Any / Inside Page">Inside Page</option>
                       <option value="Front Page">Front (+50%)</option>
@@ -480,7 +488,7 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
                     <select
                       value={conf.printType}
                       onChange={(e) => handleConfigChange(paper.id, 'printType', e.target.value)}
-                      className="apple-input text-[11px] p-1.5 bg-white font-medium"
+                      className="neo-recessed-well text-[11px] p-1.5 font-medium"
                     >
                       <option value="Color">Color (+25%)</option>
                       <option value="B&W">B&W</option>

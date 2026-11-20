@@ -5,6 +5,10 @@ import DashboardLayout from '@/components/DashboardLayout';
 import {
   Save,
   CheckCircle2,
+  Building,
+  CreditCard,
+  Lock,
+  Mail,
 } from 'lucide-react';
 
 export default function SettingsPage() {
@@ -77,167 +81,174 @@ export default function SettingsPage() {
 
   return (
     <DashboardLayout>
-      <div className="max-w-2xl mx-auto space-y-4">
-        {/* Header */}
-        <div className="apple-glass rounded-2xl p-4 flex items-center justify-between">
+      <div className="max-w-3xl mx-auto space-y-4">
+        {/* Header with macOS Traffic Lights */}
+        <div className="neo-glass-card p-4 md:p-5 flex items-center justify-between">
           <div>
-            <h1 className="text-lg font-bold text-slate-900 tracking-tight">Agency Settings</h1>
+            <div className="flex items-center gap-1.5 mb-1">
+              <span className="macos-dot macos-dot-red" />
+              <span className="macos-dot macos-dot-yellow" />
+              <span className="macos-dot macos-dot-green" />
+            </div>
+            <h1 className="text-lg font-bold text-slate-900 tracking-tight">Agency Master Settings</h1>
             <p className="text-xs text-slate-500">Letterhead, banking & module toggles</p>
           </div>
 
           <button
             onClick={handleSave}
             disabled={saving}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs disabled:opacity-50"
+            className="neo-btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold shadow-xs disabled:opacity-50 cursor-pointer"
           >
             <Save className="h-3.5 w-3.5" />
-            {saving ? 'Saving...' : 'Save'}
+            {saving ? 'Saving...' : 'Save Settings'}
           </button>
         </div>
 
         {msg && (
-          <div className="rounded-xl bg-emerald-50 p-3 text-xs text-emerald-800 flex items-center gap-2 border border-emerald-200">
+          <div className="rounded-2xl bg-emerald-50/90 p-3.5 text-xs text-emerald-800 flex items-center gap-2 border border-emerald-200 shadow-sm">
             <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-            <span>{msg}</span>
+            <span className="font-medium">{msg}</span>
           </div>
         )}
 
         <form onSubmit={handleSave} className="space-y-4">
-          {/* Letterhead */}
-          <div className="apple-glass rounded-2xl p-4 space-y-3">
-            <h2 className="text-xs font-bold text-slate-900 border-b border-slate-100 pb-2">
-              Letterhead & Agency Profile
-            </h2>
+          {/* Letterhead & Profile */}
+          <div className="neo-glass-card p-5 space-y-3">
+            <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5">
+              <Building className="h-4 w-4 text-blue-600" />
+              <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+                Letterhead & Agency Profile
+              </h2>
+            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div className="sm:col-span-2">
-                <label className="block font-medium text-slate-600 mb-1">Agency Name *</label>
+                <label className="block font-semibold text-slate-700 mb-1">Agency Legal Name *</label>
                 <input
                   type="text"
                   required
                   value={form.agencyName}
                   onChange={(e) => setForm({ ...form, agencyName: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 p-2 font-semibold"
+                  className="neo-recessed-well w-full p-2.5 font-bold text-slate-900"
                 />
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block font-medium text-slate-600 mb-1">Tagline</label>
+                <label className="block font-semibold text-slate-700 mb-1">Official Tagline</label>
                 <input
                   type="text"
                   value={form.tagline}
                   onChange={(e) => setForm({ ...form, tagline: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 p-2"
+                  className="neo-recessed-well w-full p-2.5"
                 />
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block font-medium text-slate-600 mb-1">Address *</label>
+                <label className="block font-semibold text-slate-700 mb-1">Registered Address *</label>
                 <textarea
                   rows={2}
                   required
                   value={form.address}
                   onChange={(e) => setForm({ ...form, address: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 p-2"
+                  className="neo-recessed-well w-full p-2.5"
                 />
               </div>
 
               <div>
-                <label className="block font-medium text-slate-600 mb-1">Phone</label>
+                <label className="block font-semibold text-slate-700 mb-1">Contact Phone</label>
                 <input
                   type="text"
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 p-2"
+                  className="neo-recessed-well w-full p-2.5 font-medium"
                 />
               </div>
 
               <div>
-                <label className="block font-medium text-slate-600 mb-1">Email</label>
+                <label className="block font-semibold text-slate-700 mb-1">Official Email</label>
                 <input
                   type="email"
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 p-2"
-                />
-              </div>
-
-              <div>
-                <label className="block font-medium text-slate-600 mb-1">GSTIN</label>
-                <input
-                  type="text"
-                  value={form.gstNumber}
-                  onChange={(e) => setForm({ ...form, gstNumber: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 p-2 font-semibold text-blue-600"
-                />
-              </div>
-
-              <div>
-                <label className="block font-medium text-slate-600 mb-1">PAN</label>
-                <input
-                  type="text"
-                  value={form.panNumber}
-                  onChange={(e) => setForm({ ...form, panNumber: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 p-2"
+                  className="neo-recessed-well w-full p-2.5 font-mono"
                 />
               </div>
             </div>
           </div>
 
-          {/* Banking */}
-          <div className="apple-glass rounded-2xl p-4 space-y-3">
-            <h2 className="text-xs font-bold text-slate-900 border-b border-slate-100 pb-2">
-              Bank Account for Invoices
-            </h2>
+          {/* Banking & GST */}
+          <div className="neo-glass-card p-5 space-y-3">
+            <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5">
+              <CreditCard className="h-4 w-4 text-emerald-600" />
+              <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+                Bank Details (Printed on Invoices & RTGS)
+              </h2>
+            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div>
-                <label className="block font-medium text-slate-600 mb-1">Bank Name</label>
+                <label className="block font-semibold text-slate-700 mb-1">Bank Name</label>
                 <input
                   type="text"
                   value={form.bankName}
                   onChange={(e) => setForm({ ...form, bankName: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 p-2"
+                  className="neo-recessed-well w-full p-2.5 font-medium"
                 />
               </div>
 
               <div>
-                <label className="block font-medium text-slate-600 mb-1">A/C Number</label>
+                <label className="block font-semibold text-slate-700 mb-1">Bank Account Number</label>
                 <input
                   type="text"
                   value={form.bankAccountNo}
                   onChange={(e) => setForm({ ...form, bankAccountNo: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 p-2 font-semibold"
+                  className="neo-recessed-well w-full p-2.5 font-mono font-bold"
                 />
               </div>
 
               <div>
-                <label className="block font-medium text-slate-600 mb-1">IFSC Code</label>
+                <label className="block font-semibold text-slate-700 mb-1">RTGS / IFSC Code</label>
                 <input
                   type="text"
                   value={form.bankIfsc}
                   onChange={(e) => setForm({ ...form, bankIfsc: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 p-2 font-semibold"
+                  className="neo-recessed-well w-full p-2.5 font-mono font-bold"
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">GSTIN Number</label>
+                <input
+                  type="text"
+                  value={form.gstNumber}
+                  onChange={(e) => setForm({ ...form, gstNumber: e.target.value })}
+                  className="neo-recessed-well w-full p-2.5 font-mono font-bold"
                 />
               </div>
             </div>
           </div>
 
-          {/* Toggle */}
-          <div className="apple-glass rounded-2xl p-4 flex items-center justify-between">
-            <div>
-              <span className="text-xs font-bold text-slate-900 block">Liaison Expenses Module</span>
-              <span className="text-[11px] text-slate-500">Enable confidential financial ledger for Super Admin</span>
+          {/* Confidential Ledger Settings */}
+          <div className="neo-glass-card p-5 space-y-3">
+            <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5">
+              <Lock className="h-4 w-4 text-purple-600" />
+              <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+                Confidential Ledger & Encryption
+              </h2>
             </div>
 
-            <input
-              type="checkbox"
-              checked={form.enableConfidentialExpenses === 1}
-              onChange={(e) =>
-                setForm({ ...form, enableConfidentialExpenses: e.target.checked ? 1 : 0 })
-              }
-              className="h-4 w-4 rounded text-blue-600 cursor-pointer"
-            />
+            <div className="flex items-center justify-between text-xs">
+              <div>
+                <div className="font-bold text-slate-900">Enable Confidential Expenses Module</div>
+                <div className="text-[11px] text-slate-500">AES-256 encrypted ledger accessible only to Super Admin</div>
+              </div>
+              <input
+                type="checkbox"
+                checked={form.enableConfidentialExpenses === 1}
+                onChange={(e) => setForm({ ...form, enableConfidentialExpenses: e.target.checked ? 1 : 0 })}
+                className="h-4 w-4 text-blue-600 rounded cursor-pointer"
+              />
+            </div>
           </div>
         </form>
       </div>

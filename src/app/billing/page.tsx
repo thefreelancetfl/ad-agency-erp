@@ -14,6 +14,8 @@ import {
   FileDown,
   Building,
   Check,
+  Percent,
+  BookmarkCheck,
 } from 'lucide-react';
 import { generateGovtBillPdf } from '@/lib/govtBillGenerator';
 
@@ -23,6 +25,12 @@ export default function BillingPage() {
   const [billingRecords, setBillingRecords] = useState<any[]>([]);
   const [agencySettings, setAgencySettings] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+
+  // Inward Diary tracking state
+  const [diaryNumber, setDiaryNumber] = useState('DIPR/INW/2026/8421');
+  const [diaryDate, setDiaryDate] = useState(new Date().toISOString().split('T')[0]);
+  const [savingDiary, setSavingDiary] = useState(false);
+  const [diarySavedMsg, setDiarySavedMsg] = useState('');
 
   // Objection Modal
   const [activeObjectionRecord, setActiveObjectionRecord] = useState<any | null>(null);
@@ -41,8 +49,14 @@ export default function BillingPage() {
       if (wos.length > 0 && selectedWoId === null) {
         setSelectedWoId(wos[0].id);
       }
-      setBillingRecords(billRes.billingRecords || []);
+      const records = billRes.billingRecords || [];
+      setBillingRecords(records);
       setAgencySettings(setRes?.settings || null);
+
+      if (records.length > 0 && records[0].govtInwardDiaryNumber) {
+        setDiaryNumber(records[0].govtInwardDiaryNumber);
+        if (records[0].govtInwardDiaryDate) setDiaryDate(records[0].govtInwardDiaryDate);
+      }
     } catch (err) {
       console.error(err);
     } finally {
@@ -60,9 +74,40 @@ export default function BillingPage() {
 
   // Financials for this specific Work Order
   const totalGross = activeRecords.reduce((acc, r) => acc + (r.grossAmount || 0), 0);
+  const totalDiscount = activeRecords.reduce((acc, r) => acc + (r.discountAmount || 0), 0);
+  const totalNewspaperPayout = activeRecords.reduce((acc, r) => acc + (r.netPayable || 0), 0);
   const gstAmount = Math.round(totalGross * 0.05 * 100) / 100;
   const grandTotal = Math.round((totalGross + gstAmount) * 100) / 100;
   const fullNewspapersReceivedCount = activeRecords.filter((r) => r.isFullNewspaperReceived).length;
+
+  const handleSaveDiary = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (activeRecords.length === 0) return;
+    setSavingDiary(true);
+    setDiarySavedMsg('');
+
+    try {
+      // Update the records with the official Inward Diary details
+      for (const record of activeRecords) {
+        await fetch('/api/billing', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: record.id,
+            govtInwardDiaryNumber: diaryNumber,
+            govtInwardDiaryDate: diaryDate,
+            paymentStatus: 'Billed_To_Govt',
+          }),
+        });
+      }
+      setDiarySavedMsg('Government Inward Diary Number & Date recorded.');
+      fetchData();
+    } catch (err: any) {
+      alert(err.message);
+    } finally {
+      setSavingDiary(false);
+    }
+  };
 
   // Generate Official Government Invoice for this Work Order
   const handleGenerateInvoicePdf = () => {
@@ -129,19 +174,28 @@ export default function BillingPage() {
   return (
     <DashboardLayout>
       <div className="space-y-4 md:space-y-6">
-        {/* Header */}
-        <div className="apple-glass rounded-2xl p-4 md:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        {/* Header with macOS Traffic Lights */}
+        <div className="neo-glass-card p-4 md:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h1 className="text-lg md:text-xl font-bold text-slate-900 tracking-tight">Billing & Reconciliation</h1>
-            <p className="text-xs text-slate-500">Government invoices (5% GST), proof matching & objections</p>
+            <div className="flex items-center gap-1.5 mb-1">
+              <span className="macos-dot macos-dot-red" />
+              <span className="macos-dot macos-dot-yellow" />
+              <span className="macos-dot macos-dot-green" />
+              <span className="text-xs font-bold text-blue-600 ml-1.5 flex items-center gap-1">
+                <Receipt className="h-3.5 w-3.5" />
+                <span>Financial Reconciliation</span>
+              </span>
+            </div>
+            <h1 className="text-lg md:text-xl font-bold text-slate-900 tracking-tight">Billing & Government Invoicing</h1>
+            <p className="text-xs text-slate-500">Government invoices (5% GST), proof matching & diary tracking</p>
           </div>
-          <span className="text-xs font-bold px-3 py-1 bg-purple-50 text-purple-700 rounded-full border border-purple-200 shadow-xs self-start sm:self-auto">
+          <span className="text-xs font-bold px-3 py-1.5 badge-3d-blue rounded-full shadow-xs self-start sm:self-auto">
             Order-Based Billing
           </span>
         </div>
 
-        {/* Work Order Selector Card with Depth */}
-        <div className="apple-depth-card p-4 md:p-5 space-y-3">
+        {/* Work Order Selector Card with VisionOS Glass */}
+        <div className="neo-glass-card p-4 md:p-5 space-y-3">
           <div className="flex items-center justify-between">
             <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider">
               Select Government Work Order to Bill
@@ -155,7 +209,7 @@ export default function BillingPage() {
             <select
               value={selectedWoId || ''}
               onChange={(e) => setSelectedWoId(Number(e.target.value))}
-              className="apple-input w-full p-2.5 text-xs font-bold text-blue-700 bg-white"
+              className="neo-recessed-well w-full p-2.5 text-xs font-bold text-blue-700"
             >
               {workOrders.map((wo) => (
                 <option key={wo.id} value={wo.id}>
@@ -183,14 +237,14 @@ export default function BillingPage() {
           </div>
         </div>
 
-        {/* Invoice Summary Card for Selected Work Order */}
+        {/* Invoice Summary Card with Tactile Dark Gradient & 3D Badges */}
         {activeWo && (
-          <div className="apple-floating-card p-5 md:p-6 bg-gradient-to-br from-slate-900 via-slate-850 to-slate-800 text-white space-y-4">
+          <div className="neo-glass-card p-5 md:p-6 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-850 text-white space-y-4 border-slate-700 shadow-xl">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-700/80 pb-4">
               <div>
                 <div className="flex items-center gap-2">
                   <span className="text-blue-400 text-xs font-extrabold uppercase tracking-wider">{activeWo.woNumber}</span>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">
+                  <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full badge-3d-blue">
                     {activeRecords.length} ROs
                   </span>
                 </div>
@@ -204,25 +258,30 @@ export default function BillingPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-3 text-xs pt-1">
+            {/* Financial Breakdown Grid */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs pt-1">
               <div className="bg-white/5 p-3 rounded-xl border border-white/10">
-                <span className="text-slate-400 block text-[10px] uppercase font-semibold">Subtotal (DAVP Gross)</span>
+                <span className="text-slate-400 block text-[10px] uppercase font-semibold">DAVP Gross Bill</span>
                 <span className="font-extrabold text-sm text-white mt-0.5 block">₹{totalGross.toLocaleString('en-IN')}</span>
               </div>
               <div className="bg-white/5 p-3 rounded-xl border border-white/10">
-                <span className="text-slate-400 block text-[10px] uppercase font-semibold">GST @ 5%</span>
-                <span className="font-extrabold text-sm text-slate-200 mt-0.5 block">₹{gstAmount.toLocaleString('en-IN')}</span>
+                <span className="text-slate-400 block text-[10px] uppercase font-semibold">INS 15% Commission</span>
+                <span className="font-extrabold text-sm text-emerald-400 mt-0.5 block">+₹{totalDiscount.toLocaleString('en-IN')}</span>
               </div>
               <div className="bg-white/5 p-3 rounded-xl border border-white/10">
-                <span className="text-slate-400 block text-[10px] uppercase font-semibold">Physical Hardcopies</span>
-                <span className="font-extrabold text-sm text-emerald-400 mt-0.5 block">{fullNewspapersReceivedCount} / {activeRecords.length} Ready</span>
+                <span className="text-slate-400 block text-[10px] uppercase font-semibold">Publications Net</span>
+                <span className="font-extrabold text-sm text-slate-200 mt-0.5 block">₹{totalNewspaperPayout.toLocaleString('en-IN')}</span>
+              </div>
+              <div className="bg-white/5 p-3 rounded-xl border border-white/10">
+                <span className="text-slate-400 block text-[10px] uppercase font-semibold">Physical Vouchers</span>
+                <span className="font-extrabold text-sm text-purple-300 mt-0.5 block">{fullNewspapersReceivedCount} / {activeRecords.length} Ready</span>
               </div>
             </div>
 
             <button
               onClick={handleGenerateInvoicePdf}
               disabled={activeRecords.length === 0}
-              className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-blue-900/30 transition-all active:scale-[0.99] cursor-pointer disabled:opacity-50"
+              className="w-full py-3 px-4 rounded-xl neo-btn-glow text-white font-bold text-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               <Download className="h-4 w-4" />
               <span>Generate Official Government Invoice PDF for {activeWo.woNumber}</span>
@@ -230,17 +289,72 @@ export default function BillingPage() {
           </div>
         )}
 
+        {/* Official Government Inward Diary Tracking Section */}
+        <div className="neo-glass-card p-4 md:p-5 space-y-3">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <div className="flex items-center gap-2">
+              <BookmarkCheck className="h-4 w-4 text-blue-600" />
+              <div>
+                <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+                  Government Inward Diary Number & Date (आवक डायरी पंजी)
+                </h3>
+                <p className="text-[11px] text-slate-400">
+                  Assigned by DIPR / DAVP dispatch window upon physical receipt of bill & newspaper vouchers
+                </p>
+              </div>
+            </div>
+            {diarySavedMsg && (
+              <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
+                {diarySavedMsg}
+              </span>
+            )}
+          </div>
+
+          <form onSubmit={handleSaveDiary} className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs items-end">
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Inward Diary Number *</label>
+              <input
+                type="text"
+                required
+                value={diaryNumber}
+                onChange={(e) => setDiaryNumber(e.target.value)}
+                placeholder="e.g. DIPR/INW/2026/8421"
+                className="neo-recessed-well w-full p-2.5 font-bold text-blue-700"
+              />
+            </div>
+
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Inward Date *</label>
+              <input
+                type="date"
+                required
+                value={diaryDate}
+                onChange={(e) => setDiaryDate(e.target.value)}
+                className="neo-recessed-well w-full p-2.5 font-semibold text-slate-800"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={savingDiary || activeRecords.length === 0}
+              className="neo-btn-primary p-2.5 text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50"
+            >
+              {savingDiary ? 'Recording...' : 'Update Inward Diary No.'}
+            </button>
+          </form>
+        </div>
+
         {/* Newspaper Releases Section */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold text-slate-900 tracking-tight">
               Newspaper Releases for {activeWo?.woNumber || 'Selected Order'} ({activeRecords.length})
             </h2>
-            <span className="text-xs text-slate-500">DAVP Verified</span>
+            <span className="text-xs text-slate-500 font-medium">DAVP Sanction Verified</span>
           </div>
 
-          {/* Desktop Table View with Card Container */}
-          <div className="hidden md:block apple-depth-card overflow-hidden">
+          {/* Desktop Table View with VisionOS Glass */}
+          <div className="hidden md:block neo-glass-card overflow-hidden">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50/70 border-b border-slate-100 text-slate-400 uppercase text-[10px] font-bold">
                 <tr>
@@ -321,12 +435,12 @@ export default function BillingPage() {
           {/* Mobile Individual Depth Cards (Zero Horizontal Scroll!) */}
           <div className="md:hidden space-y-3">
             {loading ? (
-              <div className="apple-depth-card p-6 text-center text-slate-400 text-xs">Loading...</div>
+              <div className="neo-glass-card p-6 text-center text-slate-400 text-xs">Loading...</div>
             ) : activeRecords.length === 0 ? (
-              <div className="apple-depth-card p-6 text-center text-slate-400 text-xs">No releases found for this order.</div>
+              <div className="neo-glass-card p-6 text-center text-slate-400 text-xs">No releases found for this order.</div>
             ) : (
               activeRecords.map((b) => (
-                <div key={b.id} className="apple-depth-card p-4 space-y-2.5 text-xs">
+                <div key={b.id} className="neo-glass-card p-4 space-y-2.5 text-xs">
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-xs text-blue-600">{b.roNumber}</span>
                     <span className="font-extrabold text-sm text-slate-900">Gross: ₹{b.grossAmount?.toLocaleString('en-IN')}</span>
@@ -382,9 +496,16 @@ export default function BillingPage() {
         {/* Objection Modal */}
         {activeObjectionRecord && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
-            <div className="apple-floating-card max-w-sm w-full p-5 space-y-3.5">
+            <div className="neo-glass-card max-w-sm w-full p-5 space-y-3.5">
               <div className="flex items-center justify-between border-b pb-2.5">
-                <span className="font-bold text-xs text-slate-900">Department Objection</span>
+                <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <span className="macos-dot macos-dot-red" />
+                    <span className="macos-dot macos-dot-yellow" />
+                    <span className="macos-dot macos-dot-green" />
+                  </div>
+                  <span className="font-bold text-xs text-slate-900">Department Objection</span>
+                </div>
                 <button onClick={() => setActiveObjectionRecord(null)} className="text-slate-400 hover:text-slate-600 cursor-pointer">
                   <X className="h-4 w-4" />
                 </button>
@@ -396,7 +517,7 @@ export default function BillingPage() {
                   <select
                     value={objectionStatus}
                     onChange={(e) => setObjectionStatus(e.target.value)}
-                    className="apple-input w-full p-2 bg-white text-xs font-semibold"
+                    className="neo-recessed-well w-full p-2 text-xs font-semibold"
                   >
                     <option value="Raised">Objection Raised</option>
                     <option value="Resolved">Resolved</option>
@@ -412,7 +533,7 @@ export default function BillingPage() {
                     value={objectionRemarks}
                     onChange={(e) => setObjectionRemarks(e.target.value)}
                     placeholder="e.g. Blurry date in voucher, re-scan requested"
-                    className="apple-input w-full p-2 text-xs"
+                    className="neo-recessed-well w-full p-2 text-xs"
                   />
                 </div>
 
@@ -426,7 +547,7 @@ export default function BillingPage() {
                   </button>
                   <button
                     type="submit"
-                    className="apple-button-primary px-4 py-2 rounded-xl text-xs font-bold shadow-xs cursor-pointer"
+                    className="neo-btn-primary px-4 py-2 text-xs font-bold shadow-xs cursor-pointer"
                   >
                     Save
                   </button>
