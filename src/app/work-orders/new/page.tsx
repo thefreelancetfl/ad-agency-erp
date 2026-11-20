@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import DashboardLayout from '@/components/DashboardLayout';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Trash2, AlertCircle, Sparkles, Lock, Unlock } from 'lucide-react';
+import { ArrowLeft, Trash2, AlertCircle, FileDown, Layers, HelpCircle } from 'lucide-react';
 import Link from 'next/link';
 
 const STATES = [
@@ -15,18 +15,18 @@ const STATES = [
   { code: 'GJ', name: 'Gujarat' },
   { code: 'HR', name: 'Haryana' },
   { code: 'CG', name: 'Chhattisgarh' },
-  { code: 'CENTRAL', name: 'Central / Union' },
+  { code: 'CENTRAL', name: 'Central Govt' },
 ];
 
 const DEPARTMENTS = [
   { code: 'DIPR', name: 'Directorate of Information & Public Relations (DIPR)' },
   { code: 'HEALTH', name: 'Department of Public Health & Family Welfare' },
-  { code: 'EDU', name: 'Department of School & Higher Education' },
+  { code: 'EDUCATION', name: 'School & Higher Education Department' },
   { code: 'WCD', name: 'Women & Child Development Department' },
   { code: 'PWD', name: 'Public Works Department (PWD)' },
-  { code: 'AGRI', name: 'Department of Agriculture & Farmer Welfare' },
+  { code: 'AGRI', name: 'Department of Agriculture' },
   { code: 'TOURISM', name: 'State Tourism Development Corporation' },
-  { code: 'OTHER', name: 'Other State Department' },
+  { code: 'OTHER', name: 'Other Department' },
 ];
 
 export default function NewWorkOrderPage() {
@@ -34,22 +34,23 @@ export default function NewWorkOrderPage() {
 
   const [stateCode, setStateCode] = useState('MP');
   const [deptCode, setDeptCode] = useState('DIPR');
-  const [departmentName, setDepartmentName] = useState('Directorate of Information & Public Relations (DIPR)');
+  const [departmentName, setDepartmentName] = useState('Directorate of Information & Public Relations (DIPR), MP State');
+  
+  // Official Government Work Order Ref Number (Issued by the Department to the Agency)
+  const [woNumber, setWoNumber] = useState('DIPR/MP/2026/9104');
   const [targetDate, setTargetDate] = useState('2026-11-28');
-  const [isAutoWoNumber, setIsAutoWoNumber] = useState(true);
-  const [woNumber, setWoNumber] = useState('');
 
   const [form, setForm] = useState({
     subject: 'Statewide Employment & Public Welfare Campaign',
     widthCm: '16',
     heightCm: '25',
     govtGrossBudget: '250000',
-    notes: 'Mandatory publication across all approved state editions.',
+    notes: 'Approved publication strictly on specified date with full hardcopy voucher submission.',
   });
 
   const [creatives, setCreatives] = useState([
-    { language: 'Hindi', fileType: 'PDF', fileName: 'creative_hindi.pdf', fileUrl: '/uploads/creatives/hindi.pdf' },
-    { language: 'English', fileType: 'PDF', fileName: 'creative_english.pdf', fileUrl: '/uploads/creatives/english.pdf' }
+    { language: 'Hindi', fileType: 'PDF', fileName: 'campaign_hindi.pdf', fileUrl: '/uploads/creatives/hindi.pdf' },
+    { language: 'English', fileType: 'PDF', fileName: 'campaign_english.pdf', fileUrl: '/uploads/creatives/english.pdf' }
   ]);
 
   const [newLang, setNewLang] = useState('Urdu');
@@ -58,21 +59,12 @@ export default function NewWorkOrderPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  // Dynamically auto-generate WO Number based on Date, Department & State: WO/{STATE}/{DEPT}/{YYYYMMDD}/{SERIAL}
-  useEffect(() => {
-    if (isAutoWoNumber) {
-      const dateClean = targetDate ? targetDate.replace(/-/g, '') : '20261128';
-      const serial = String(Math.floor(1 + Math.random() * 9)).padStart(2, '0');
-      const generated = `WO/${stateCode}/${deptCode}/${dateClean}/${serial}`;
-      setWoNumber(generated);
-    }
-  }, [stateCode, deptCode, targetDate, isAutoWoNumber]);
-
   const handleDeptSelect = (code: string) => {
     setDeptCode(code);
     const found = DEPARTMENTS.find((d) => d.code === code);
     if (found && code !== 'OTHER') {
-      setDepartmentName(found.name);
+      setDepartmentName(`${found.name}, ${stateCode} State`);
+      setWoNumber(`${code}/${stateCode}/2026/${Math.floor(1000 + Math.random() * 9000)}`);
     }
   };
 
@@ -100,6 +92,11 @@ export default function NewWorkOrderPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!woNumber.trim()) {
+      alert('Please enter the Government Work Order Number.');
+      return;
+    }
+
     setError('');
     setLoading(true);
 
@@ -108,7 +105,7 @@ export default function NewWorkOrderPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          woNumber,
+          woNumber: woNumber.trim(),
           stateCode,
           deptCode,
           departmentName,
@@ -124,7 +121,7 @@ export default function NewWorkOrderPage() {
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to save order');
+      if (!res.ok) throw new Error(data.error || 'Failed to intake work order');
 
       router.push(`/work-orders/${data.workOrderId}`);
     } catch (err: any) {
@@ -145,9 +142,20 @@ export default function NewWorkOrderPage() {
             <ArrowLeft className="h-3 w-3" />
             Orders
           </Link>
-          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-            Auto-Numbering Active
+          <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200">
+            Govt Intake (Inward)
           </span>
+        </div>
+
+        {/* Clear Domain Notice: WO vs RO */}
+        <div className="p-3 rounded-2xl bg-slate-900 text-white space-y-1 shadow-md">
+          <div className="flex items-center gap-2">
+            <FileDown className="h-4 w-4 text-blue-400" />
+            <h2 className="text-xs font-bold text-white">Govt Work Order Intake</h2>
+          </div>
+          <p className="text-[11px] text-slate-300">
+            Work Orders are issued <strong>BY the Government Department TO the Agency</strong>. On the next screen, the Agency generates individual <strong>Release Orders (RO)</strong> for each newspaper.
+          </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3">
@@ -158,19 +166,22 @@ export default function NewWorkOrderPage() {
             </div>
           )}
 
-          {/* Core Configuration */}
+          {/* Form Fields */}
           <div className="apple-glass rounded-2xl p-4 space-y-3">
-            <h2 className="text-xs font-bold text-slate-900 border-b border-slate-100 pb-1.5">
-              Work Order Setup
-            </h2>
+            <h3 className="text-xs font-bold text-slate-900 border-b border-slate-100 pb-1.5">
+              Government Sanction Details
+            </h3>
 
-            {/* State, Dept, Date Selectors that feed the auto generator */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+            {/* State and Department Selection */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
               <div>
-                <label className="block font-semibold text-slate-600 mb-0.5">State *</label>
+                <label className="block font-semibold text-slate-600 mb-0.5">Issuing State / Jurisdiction *</label>
                 <select
                   value={stateCode}
-                  onChange={(e) => setStateCode(e.target.value)}
+                  onChange={(e) => {
+                    setStateCode(e.target.value);
+                    setDepartmentName(`${deptCode}, ${e.target.value} State`);
+                  }}
                   className="w-full rounded-xl border border-slate-200 p-2 text-xs font-semibold bg-white"
                 >
                   {STATES.map((s) => (
@@ -182,7 +193,7 @@ export default function NewWorkOrderPage() {
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-600 mb-0.5">Department *</label>
+                <label className="block font-semibold text-slate-600 mb-0.5">Government Department *</label>
                 <select
                   value={deptCode}
                   onChange={(e) => handleDeptSelect(e.target.value)}
@@ -190,14 +201,34 @@ export default function NewWorkOrderPage() {
                 >
                   {DEPARTMENTS.map((d) => (
                     <option key={d.code} value={d.code}>
-                      {d.code}
+                      {d.name}
                     </option>
                   ))}
                 </select>
               </div>
+            </div>
+
+            {/* Official Government Work Order Ref Number */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <div>
+                <label className="block font-bold text-slate-800 mb-0.5">
+                  Govt Work Order / Letter Number *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={woNumber}
+                  onChange={(e) => setWoNumber(e.target.value)}
+                  placeholder="e.g. DIPR/MP/2026/8942"
+                  className="w-full rounded-xl border border-slate-300 p-2 text-xs font-bold text-blue-700 bg-white"
+                />
+                <span className="text-[10px] text-slate-400 block mt-0.5">
+                  Official reference number on department letter
+                </span>
+              </div>
 
               <div>
-                <label className="block font-semibold text-slate-600 mb-0.5">Release Date *</label>
+                <label className="block font-semibold text-slate-600 mb-0.5">Mandatory Publication Date *</label>
                 <input
                   type="date"
                   required
@@ -208,51 +239,8 @@ export default function NewWorkOrderPage() {
               </div>
             </div>
 
-            {/* Auto Generated Work Order Number Field */}
-            <div className="pt-1">
-              <div className="flex items-center justify-between mb-0.5">
-                <label className="text-[11px] font-bold text-blue-700 flex items-center gap-1">
-                  <Sparkles className="h-3 w-3" />
-                  Auto-Generated Work Order Number (Date/Dept/State)
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setIsAutoWoNumber(!isAutoWoNumber)}
-                  className="text-[10px] font-semibold text-slate-500 hover:text-slate-800 flex items-center gap-1"
-                >
-                  {isAutoWoNumber ? <Lock className="h-3 w-3" /> : <Unlock className="h-3 w-3" />}
-                  {isAutoWoNumber ? 'Locked (Auto)' : 'Manual Edit'}
-                </button>
-              </div>
-
-              <input
-                type="text"
-                required
-                readOnly={isAutoWoNumber}
-                value={woNumber}
-                onChange={(e) => setWoNumber(e.target.value)}
-                className={`w-full rounded-xl border p-2 text-xs font-bold tracking-wide ${
-                  isAutoWoNumber
-                    ? 'bg-blue-50/70 border-blue-200 text-blue-800'
-                    : 'bg-white border-slate-200 text-slate-900'
-                }`}
-              />
-            </div>
-
-            {/* Department full name */}
             <div>
-              <label className="block font-semibold text-slate-600 mb-0.5 text-xs">Official Department Name *</label>
-              <input
-                type="text"
-                required
-                value={departmentName}
-                onChange={(e) => setDepartmentName(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 p-2 text-xs bg-white"
-              />
-            </div>
-
-            <div>
-              <label className="block font-semibold text-slate-600 mb-0.5 text-xs">Advertisement Subject *</label>
+              <label className="block font-semibold text-slate-600 mb-0.5 text-xs">Campaign / Advertisement Subject *</label>
               <input
                 type="text"
                 required
@@ -290,16 +278,16 @@ export default function NewWorkOrderPage() {
             </div>
 
             <div className="bg-slate-50 p-2 rounded-xl text-xs flex items-center justify-between">
-              <span className="text-slate-500">Calculated Area:</span>
+              <span className="text-slate-500">Sanctioned Area:</span>
               <span className="font-bold text-slate-900">{totalArea} sq cm</span>
             </div>
           </div>
 
           {/* Creatives */}
           <div className="apple-glass rounded-2xl p-4 space-y-2">
-            <h2 className="text-xs font-bold text-slate-900 border-b border-slate-100 pb-1.5">
-              Creatives by Language
-            </h2>
+            <h3 className="text-xs font-bold text-slate-900 border-b border-slate-100 pb-1.5">
+              Sanctioned Creative Artworks
+            </h3>
 
             <div className="space-y-1">
               {creatives.map((c, idx) => (
@@ -343,7 +331,7 @@ export default function NewWorkOrderPage() {
                   type="text"
                   value={newFileName}
                   onChange={(e) => setNewFileName(e.target.value)}
-                  placeholder="e.g. welfare_urdu.pdf"
+                  placeholder="e.g. campaign_urdu.pdf"
                   className="w-full rounded-lg border border-slate-200 p-1.5 bg-white text-xs"
                 />
                 <button
@@ -369,7 +357,7 @@ export default function NewWorkOrderPage() {
               disabled={loading}
               className="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs disabled:opacity-50"
             >
-              {loading ? 'Creating...' : 'Create Order & Configure ROs →'}
+              {loading ? 'Intaking...' : 'Save Order & Issue ROs to Papers →'}
             </button>
           </div>
         </form>

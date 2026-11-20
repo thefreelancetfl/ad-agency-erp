@@ -191,9 +191,12 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
               className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-slate-900 mb-1"
             >
               <ArrowLeft className="h-3 w-3" />
-              Orders
+              Govt Orders
             </Link>
             <div className="flex items-center gap-2">
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-900 text-white">
+                Govt Intake
+              </span>
               <h1 className="text-base md:text-lg font-bold text-slate-900">{workOrder.woNumber}</h1>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700">
                 {workOrder.status}
@@ -206,10 +209,10 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
             {runOrders.length > 0 && (
               <Link
                 href="/maker-checker"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-semibold shadow-xs"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-xs"
               >
                 <Send className="h-3.5 w-3.5" />
-                <span>Dispatch Screen</span>
+                <span>RO Dispatch Screen</span>
               </Link>
             )}
           </div>
@@ -247,7 +250,7 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
           <div className="apple-glass rounded-2xl overflow-hidden">
             <div className="p-3.5 border-b border-slate-100 flex items-center justify-between">
               <span className="text-xs font-bold text-slate-800">
-                Generated Release Orders ({runOrders.length})
+                Agency Release Orders (RO) Issued to Newspapers ({runOrders.length})
               </span>
             </div>
 
@@ -316,13 +319,13 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
         {/* Newspaper Selector & Rate Calculator */}
         <div className="apple-glass rounded-2xl overflow-hidden space-y-2 p-3.5">
           <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-            <span className="text-xs font-bold text-slate-800">Select Newspapers to Generate ROs</span>
+            <span className="text-xs font-bold text-slate-800">Select Newspapers to Issue ROs</span>
             <button
               onClick={handleGenerateRos}
               disabled={generating}
               className="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs disabled:opacity-50"
             >
-              {generating ? 'Processing...' : 'Generate Selected ROs'}
+              {generating ? 'Processing...' : 'Issue Agency ROs to Papers'}
             </button>
           </div>
 
