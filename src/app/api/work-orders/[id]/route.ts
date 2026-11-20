@@ -13,7 +13,7 @@ export async function GET(
 
     const woList = await db.select().from(workOrders).where(eq(workOrders.id, woId)).limit(1);
     if (woList.length === 0) {
-      return NextResponse.json({ error: 'वर्क ऑर्डर नहीं मिला' }, { status: 404 });
+      return NextResponse.json({ error: 'Work order not found.' }, { status: 404 });
     }
 
     const wo = woList[0];
@@ -71,7 +71,7 @@ export async function PUT(
       ...body,
     }).where(eq(workOrders.id, woId));
 
-    return NextResponse.json({ success: true, message: 'वर्क ऑर्डर अपडेट हुआ' });
+    return NextResponse.json({ success: true, message: 'Work order updated successfully.' });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }

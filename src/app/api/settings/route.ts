@@ -18,7 +18,7 @@ export async function PUT(req: Request) {
   try {
     const user = await getCurrentUser();
     if (!user || user.role !== 'super_admin') {
-      return NextResponse.json({ error: 'अनधिकृत: केवल सुपर एडमिन ही सेटिंग्स बदल सकते हैं' }, { status: 403 });
+      return NextResponse.json({ error: 'Unauthorized: Only Super Admin can modify agency settings.' }, { status: 403 });
     }
 
     const body = await req.json();
@@ -38,7 +38,7 @@ export async function PUT(req: Request) {
         .where(eq(agencySettings.id, existing[0].id));
     }
 
-    return NextResponse.json({ success: true, message: 'सेटिंग्स सफलतापूर्वक अपडेट की गई' });
+    return NextResponse.json({ success: true, message: 'Settings updated successfully.' });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }

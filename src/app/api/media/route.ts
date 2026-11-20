@@ -35,7 +35,7 @@ export async function POST(req: Request) {
   try {
     const user = await getCurrentUser();
     if (!user || (user.role !== 'super_admin' && user.role !== 'operations_manager')) {
-      return NextResponse.json({ error: 'अनधिकृत एक्सेस' }, { status: 403 });
+      return NextResponse.json({ error: 'Unauthorized: Only Managers and Admins can add media.' }, { status: 403 });
     }
 
     const data = await req.json();
@@ -72,7 +72,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       success: true,
-      message: 'नया अखबार मास्टर डायरेक्टरी में जुड़ गया है',
+      message: 'New publication added to media directory successfully.',
       newspaperId: newPaperId,
     });
   } catch (error: any) {

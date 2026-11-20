@@ -99,229 +99,200 @@ export default function MediaMasterPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
 
-      setImportStatus(data.message);
-      setTimeout(() => {
-        setIsImportOpen(false);
-        setImportData([]);
-        setImportStatus('');
-        fetchNewspapers();
-      }, 1000);
+      alert(`Imported ${data.inserted} newspapers successfully.`);
+      setIsImportOpen(false);
+      setImportData([]);
+      setImportStatus('');
+      fetchNewspapers();
     } catch (err: any) {
-      setImportStatus('Error: ' + err.message);
+      setImportStatus(`Failed: ${err.message}`);
     }
-  };
-
-  const downloadSampleCsv = () => {
-    const csvContent =
-      'data:text/csv;charset=utf-8,' +
-      'newspaperName,davpCode,edition,district,language,bookingEmail,contactNumber,contactPerson,baseRateSqCm,defaultAgencyDiscountPct\n' +
-      'Dainik Bhaskar,MP001,Bhopal City,Bhopal,Hindi,advt.bhopal@dbcorp.in,+91 755 3988888,Dinesh Rathore,185,15\n' +
-      'Patrika,MP002,Indore Malwa,Indore,Hindi,booking.mp@patrika.com,+91 731 4001234,Manish Jain,140,15\n';
-
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', 'davp_rate_cards_sample.csv');
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
   };
 
   const filtered = newspapers.filter(
     (n) =>
-      n.newspaperName.toLowerCase().includes(search.toLowerCase()) ||
-      n.davpCode.toLowerCase().includes(search.toLowerCase()) ||
-      n.edition.toLowerCase().includes(search.toLowerCase())
+      n.newspaperName?.toLowerCase().includes(search.toLowerCase()) ||
+      n.davpCode?.toLowerCase().includes(search.toLowerCase()) ||
+      n.edition?.toLowerCase().includes(search.toLowerCase())
   );
 
   return (
     <DashboardLayout>
-      <div className="space-y-4">
+      <div className="space-y-4 md:space-y-6">
         {/* Header */}
-        <div className="apple-glass rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="apple-glass rounded-2xl p-4 md:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h1 className="text-lg font-bold text-slate-900 tracking-tight">Media Master</h1>
-            <p className="text-xs text-slate-500">Newspaper directory & DAVP rate cards</p>
+            <div className="flex items-center gap-1.5 text-xs font-bold text-blue-600 mb-0.5">
+              <Building2 className="h-3.5 w-3.5" />
+              <span>Media Directory</span>
+            </div>
+            <h1 className="text-lg md:text-xl font-bold text-slate-900 tracking-tight">Media Master & Rate Cards</h1>
+            <p className="text-xs text-slate-500">Publications, DAVP rates & contact directory</p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 self-start sm:self-auto">
             <button
               onClick={() => setIsImportOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold border border-slate-200"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-xs transition cursor-pointer"
             >
               <Upload className="h-3.5 w-3.5" />
               <span>Import CSV</span>
             </button>
             <button
               onClick={() => setIsAddOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold"
+              className="apple-button-primary inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold shadow-md transition cursor-pointer"
             >
               <PlusCircle className="h-3.5 w-3.5" />
-              <span>Add Paper</span>
+              <span>Add Newspaper</span>
             </button>
           </div>
         </div>
 
         {/* Search */}
-        <div className="apple-glass rounded-xl p-2.5 flex items-center gap-2">
-          <Search className="h-4 w-4 text-slate-400 ml-1.5 shrink-0" />
+        <div className="apple-glass rounded-2xl p-2.5 flex items-center gap-2">
+          <Search className="h-4 w-4 text-slate-400 ml-2 shrink-0" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search newspapers, DAVP code or edition..."
-            className="w-full text-xs outline-none bg-transparent placeholder-slate-400"
+            placeholder="Search by publication name, DAVP code or edition..."
+            className="w-full text-xs outline-none bg-transparent placeholder-slate-400 font-medium"
           />
         </div>
 
-        {/* Media List: Desktop Table + Mobile Cards */}
-        <div className="apple-glass rounded-2xl overflow-hidden">
-          {/* Desktop Table View */}
-          <div className="hidden md:block overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50/50 text-slate-400 uppercase text-[10px] font-bold">
+        {/* Desktop Table View */}
+        <div className="hidden md:block apple-depth-card overflow-hidden">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-50/70 border-b border-slate-100 text-slate-400 uppercase text-[10px] font-bold">
+              <tr>
+                <th className="px-4 py-3">DAVP Code</th>
+                <th className="px-4 py-3">Newspaper</th>
+                <th className="px-4 py-3">Edition</th>
+                <th className="px-4 py-3">Language</th>
+                <th className="px-4 py-3">Booking Email</th>
+                <th className="px-4 py-3">Phone</th>
+                <th className="px-4 py-3">Base Rate (₹)</th>
+                <th className="px-4 py-3">Discount</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {loading ? (
                 <tr>
-                  <th className="px-4 py-2.5">Code</th>
-                  <th className="px-4 py-2.5">Newspaper</th>
-                  <th className="px-4 py-2.5">Edition</th>
-                  <th className="px-4 py-2.5">Language</th>
-                  <th className="px-4 py-2.5">Booking Email</th>
-                  <th className="px-4 py-2.5">DAVP Rate</th>
-                  <th className="px-4 py-2.5">Discount %</th>
+                  <td colSpan={8} className="px-4 py-8 text-center text-slate-400">Loading newspapers...</td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {loading ? (
-                  <tr>
-                    <td colSpan={7} className="px-4 py-8 text-center text-slate-400 text-xs">Loading...</td>
+              ) : filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="px-4 py-8 text-center text-slate-400">No newspapers found.</td>
+                </tr>
+              ) : (
+                filtered.map((p) => (
+                  <tr key={p.id} className="hover:bg-slate-50/50 transition-colors">
+                    <td className="px-4 py-3 font-mono font-bold text-blue-600">{p.davpCode}</td>
+                    <td className="px-4 py-3 font-bold text-slate-900">{p.newspaperName}</td>
+                    <td className="px-4 py-3 text-slate-700 font-medium">{p.edition}</td>
+                    <td className="px-4 py-3">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700">
+                        {p.language}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-slate-600 font-mono text-[11px]">{p.bookingEmail}</td>
+                    <td className="px-4 py-3 text-slate-700 font-medium">{p.contactNumber || '—'}</td>
+                    <td className="px-4 py-3 font-bold text-slate-900">
+                      ₹{p.rateCard?.baseRateSqCm || 120} <span className="text-[10px] font-normal text-slate-400">/sq cm</span>
+                    </td>
+                    <td className="px-4 py-3 font-bold text-emerald-700">
+                      {p.defaultAgencyDiscountPct || 15}%
+                    </td>
                   </tr>
-                ) : filtered.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="px-4 py-8 text-center text-slate-400 text-xs">No media records found.</td>
-                  </tr>
-                ) : (
-                  filtered.map((p) => (
-                    <tr key={p.id} className="hover:bg-slate-50/50">
-                      <td className="px-4 py-3 font-semibold text-blue-600">{p.davpCode}</td>
-                      <td className="px-4 py-3 font-bold text-slate-900">{p.newspaperName}</td>
-                      <td className="px-4 py-3 text-slate-700">{p.edition}</td>
-                      <td className="px-4 py-3">
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-50 text-purple-700">
-                          {p.language}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-slate-600">{p.bookingEmail}</td>
-                      <td className="px-4 py-3 font-semibold text-slate-900">₹{p.rateCard?.baseRateSqCm || 100}/cm</td>
-                      <td className="px-4 py-3 font-semibold text-emerald-700">{p.defaultAgencyDiscountPct || 15}%</td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Mobile Card List (Zero Horizontal Scroll!) */}
-          <div className="md:hidden divide-y divide-slate-100">
-            {loading ? (
-              <div className="p-6 text-center text-slate-400 text-xs">Loading...</div>
-            ) : filtered.length === 0 ? (
-              <div className="p-6 text-center text-slate-400 text-xs">No media records found.</div>
-            ) : (
-              filtered.map((p) => (
-                <div key={p.id} className="p-3.5 space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-xs text-slate-900">{p.newspaperName}</span>
-                    <span className="font-bold text-xs text-blue-600">₹{p.rateCard?.baseRateSqCm || 100}/cm</span>
-                  </div>
-                  <div className="flex items-center justify-between text-[11px] text-slate-500">
-                    <span>{p.edition} ({p.language})</span>
-                    <span className="text-emerald-700 font-semibold">{p.defaultAgencyDiscountPct || 15}% Discount</span>
-                  </div>
-                  <div className="text-[11px] text-slate-400 truncate">{p.bookingEmail}</div>
-                </div>
-              ))
-            )}
-          </div>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
 
-        {/* Import Modal */}
-        {isImportOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
-            <div className="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-3">
-              <div className="flex items-center justify-between border-b pb-2">
-                <span className="font-bold text-xs text-slate-900">Import CSV</span>
-                <button onClick={() => setIsImportOpen(false)} className="text-slate-400 hover:text-slate-600">
-                  <X className="h-4 w-4" />
-                </button>
+        {/* Mobile View: Individual Apple Depth Cards */}
+        <div className="md:hidden space-y-3">
+          {loading ? (
+            <div className="apple-depth-card p-6 text-center text-slate-400 text-xs">Loading newspapers...</div>
+          ) : filtered.length === 0 ? (
+            <div className="apple-depth-card p-6 text-center text-slate-400 text-xs">No newspapers found.</div>
+          ) : (
+            filtered.map((p) => (
+              <div key={p.id} className="apple-depth-card p-4 space-y-2 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono font-bold text-blue-600 text-xs">{p.davpCode}</span>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700">
+                    {p.language}
+                  </span>
+                </div>
+
+                <div className="font-bold text-slate-900 text-sm">{p.newspaperName}</div>
+                <div className="text-[11px] text-slate-500 font-medium">{p.edition}</div>
+
+                <div className="flex items-center justify-between text-[11px] pt-2 border-t border-slate-100">
+                  <span className="text-slate-600 font-bold">₹{p.rateCard?.baseRateSqCm || 120}/sq cm</span>
+                  <span className="text-emerald-700 font-bold">{p.defaultAgencyDiscountPct || 15}% Commission</span>
+                </div>
               </div>
-
-              <button
-                onClick={downloadSampleCsv}
-                className="text-xs text-blue-600 font-medium hover:underline block"
-              >
-                Download sample template
-              </button>
-
-              <input
-                type="file"
-                accept=".csv"
-                onChange={handleFileUpload}
-                className="text-xs w-full file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-slate-100 file:text-xs"
-              />
-
-              {importData.length > 0 && (
-                <button
-                  onClick={handleExecuteImport}
-                  className="w-full py-2 bg-slate-900 text-white rounded-xl text-xs font-semibold"
-                >
-                  Import {importData.length} records
-                </button>
-              )}
-
-              {importStatus && <div className="text-xs font-medium text-emerald-600 text-center">{importStatus}</div>}
-            </div>
-          </div>
-        )}
+            ))
+          )}
+        </div>
 
         {/* Add Modal */}
         {isAddOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
-            <div className="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-3 max-h-[90vh] overflow-y-auto">
-              <div className="flex items-center justify-between border-b pb-2">
-                <span className="font-bold text-xs text-slate-900">Add Newspaper</span>
-                <button onClick={() => setIsAddOpen(false)} className="text-slate-400 hover:text-slate-600">
+            <div className="apple-floating-card max-w-md w-full p-5 space-y-3.5 max-h-[90vh] overflow-y-auto">
+              <div className="flex items-center justify-between border-b pb-2.5">
+                <span className="font-bold text-xs text-slate-900">Add New Newspaper</span>
+                <button onClick={() => setIsAddOpen(false)} className="text-slate-400 hover:text-slate-600 cursor-pointer">
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
-              <form onSubmit={handleCreatePaper} className="space-y-2.5 text-xs">
-                <div>
-                  <label className="block font-medium text-slate-600 mb-0.5">Name *</label>
-                  <input
-                    type="text"
-                    required
-                    value={form.newspaperName}
-                    onChange={(e) => setForm({ ...form, newspaperName: e.target.value })}
-                    className="w-full rounded-xl border border-slate-200 p-2"
-                  />
-                </div>
+              <form onSubmit={handleCreatePaper} className="space-y-3 text-xs">
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block font-medium text-slate-600 mb-0.5">DAVP Code *</label>
+                    <label className="block font-semibold text-slate-700 mb-1">Newspaper Name *</label>
+                    <input
+                      type="text"
+                      required
+                      value={form.newspaperName}
+                      onChange={(e) => setForm({ ...form, newspaperName: e.target.value })}
+                      placeholder="e.g. Dainik Bhaskar"
+                      className="apple-input w-full p-2 font-medium"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">DAVP Code *</label>
                     <input
                       type="text"
                       required
                       value={form.davpCode}
                       onChange={(e) => setForm({ ...form, davpCode: e.target.value })}
-                      className="w-full rounded-xl border border-slate-200 p-2"
+                      placeholder="MP001"
+                      className="apple-input w-full p-2 font-mono font-bold"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Edition *</label>
+                    <input
+                      type="text"
+                      required
+                      value={form.edition}
+                      onChange={(e) => setForm({ ...form, edition: e.target.value })}
+                      placeholder="Bhopal / Indore"
+                      className="apple-input w-full p-2"
                     />
                   </div>
                   <div>
-                    <label className="block font-medium text-slate-600 mb-0.5">Language</label>
+                    <label className="block font-semibold text-slate-700 mb-1">Language *</label>
                     <select
                       value={form.language}
                       onChange={(e) => setForm({ ...form, language: e.target.value })}
-                      className="w-full rounded-xl border border-slate-200 p-2 bg-white"
+                      className="apple-input w-full p-2 bg-white"
                     >
                       <option value="Hindi">Hindi</option>
                       <option value="English">English</option>
@@ -329,63 +300,121 @@ export default function MediaMasterPage() {
                     </select>
                   </div>
                 </div>
-                <div>
-                  <label className="block font-medium text-slate-600 mb-0.5">Edition *</label>
-                  <input
-                    type="text"
-                    required
-                    value={form.edition}
-                    onChange={(e) => setForm({ ...form, edition: e.target.value })}
-                    className="w-full rounded-xl border border-slate-200 p-2"
-                  />
-                </div>
-                <div>
-                  <label className="block font-medium text-slate-600 mb-0.5">Booking Email *</label>
-                  <input
-                    type="email"
-                    required
-                    value={form.bookingEmail}
-                    onChange={(e) => setForm({ ...form, bookingEmail: e.target.value })}
-                    className="w-full rounded-xl border border-slate-200 p-2"
-                  />
-                </div>
+
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block font-medium text-slate-600 mb-0.5">Base Rate (₹) *</label>
+                    <label className="block font-semibold text-slate-700 mb-1">Booking Email *</label>
+                    <input
+                      type="email"
+                      required
+                      value={form.bookingEmail}
+                      onChange={(e) => setForm({ ...form, bookingEmail: e.target.value })}
+                      placeholder="advt@newspaper.com"
+                      className="apple-input w-full p-2 font-mono text-[11px]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Contact Phone</label>
+                    <input
+                      type="text"
+                      value={form.contactNumber}
+                      onChange={(e) => setForm({ ...form, contactNumber: e.target.value })}
+                      placeholder="+91 98260..."
+                      className="apple-input w-full p-2"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Base Rate (₹/sq cm) *</label>
                     <input
                       type="number"
                       required
                       value={form.baseRateSqCm}
                       onChange={(e) => setForm({ ...form, baseRateSqCm: Number(e.target.value) })}
-                      className="w-full rounded-xl border border-slate-200 p-2 font-bold"
+                      className="apple-input w-full p-2 font-bold"
                     />
                   </div>
                   <div>
-                    <label className="block font-medium text-slate-600 mb-0.5">Agency Comm %</label>
+                    <label className="block font-semibold text-slate-700 mb-1">Agency Discount (%)</label>
                     <input
                       type="number"
                       value={form.defaultAgencyDiscountPct}
                       onChange={(e) => setForm({ ...form, defaultAgencyDiscountPct: Number(e.target.value) })}
-                      className="w-full rounded-xl border border-slate-200 p-2"
+                      className="apple-input w-full p-2 font-bold text-emerald-700"
                     />
                   </div>
                 </div>
+
                 <div className="flex justify-end gap-2 pt-2">
                   <button
                     type="button"
                     onClick={() => setIsAddOpen(false)}
-                    className="px-3 py-1.5 border rounded-xl text-slate-600"
+                    className="px-3.5 py-2 border border-slate-200 rounded-xl text-slate-600 font-medium hover:bg-slate-50 cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-1.5 bg-slate-900 text-white rounded-xl font-semibold"
+                    className="apple-button-primary px-4 py-2 rounded-xl text-xs font-bold shadow-xs cursor-pointer"
                   >
-                    Save
+                    Save Newspaper
                   </button>
                 </div>
               </form>
+            </div>
+          </div>
+        )}
+
+        {/* CSV Import Modal */}
+        {isImportOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
+            <div className="apple-floating-card max-w-sm w-full p-5 space-y-3.5">
+              <div className="flex items-center justify-between border-b pb-2.5">
+                <span className="font-bold text-xs text-slate-900">Import Newspapers (CSV)</span>
+                <button onClick={() => setIsImportOpen(false)} className="text-slate-400 hover:text-slate-600 cursor-pointer">
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="space-y-3 text-xs">
+                <input
+                  type="file"
+                  accept=".csv"
+                  onChange={handleFileUpload}
+                  className="w-full text-xs text-slate-500 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer"
+                />
+
+                {importData.length > 0 && (
+                  <div className="p-2.5 bg-blue-50 text-blue-800 rounded-xl font-bold">
+                    Parsed {importData.length} records ready to import.
+                  </div>
+                )}
+
+                {importStatus && (
+                  <div className="p-2.5 bg-slate-100 text-slate-800 rounded-xl font-medium">
+                    {importStatus}
+                  </div>
+                )}
+
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsImportOpen(false)}
+                    className="px-3.5 py-2 border border-slate-200 rounded-xl text-slate-600 font-medium hover:bg-slate-50 cursor-pointer"
+                  >
+                    Close
+                  </button>
+                  <button
+                    onClick={handleExecuteImport}
+                    disabled={importData.length === 0}
+                    className="apple-button-primary px-4 py-2 rounded-xl text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50"
+                  >
+                    Execute Import
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         )}

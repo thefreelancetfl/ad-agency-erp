@@ -17,12 +17,12 @@ export async function POST(req: Request) {
     const user = userList[0];
 
     if (!user || !user.isActive) {
-      return NextResponse.json({ error: 'अमान्य ईमेल या पासवर्ड (Invalid credentials)' }, { status: 401 });
+      return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 });
     }
 
     const isMatch = await bcrypt.compare(password, user.passwordHash);
     if (!isMatch) {
-      return NextResponse.json({ error: 'अमान्य ईमेल या पासवर्ड (Invalid credentials)' }, { status: 401 });
+      return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 });
     }
 
     const authUser = {
@@ -37,7 +37,7 @@ export async function POST(req: Request) {
     const response = NextResponse.json({
       success: true,
       user: authUser,
-      message: 'सफलतापूर्वक लॉगइन हुआ'
+      message: 'Logged in successfully'
     });
 
     response.cookies.set('auth_session', token, {

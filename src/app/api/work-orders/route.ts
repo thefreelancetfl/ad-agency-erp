@@ -38,7 +38,7 @@ export async function POST(req: Request) {
   try {
     const user = await getCurrentUser();
     if (!user || (user.role !== 'super_admin' && user.role !== 'operations_manager')) {
-      return NextResponse.json({ error: 'अनधिकृत एक्सेस: केवल एडमिन या मैनेजर नया वर्क ऑर्डर बना सकते हैं' }, { status: 403 });
+      return NextResponse.json({ error: 'Unauthorized: Only Managers and Admins can intake work orders.' }, { status: 403 });
     }
 
     const body = await req.json();
@@ -82,7 +82,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       success: true,
-      message: 'नया वर्क ऑर्डर सफलतापूर्वक दर्ज किया गया',
+      message: 'Government work order successfully recorded.',
       workOrderId: woId,
     });
   } catch (error: any) {

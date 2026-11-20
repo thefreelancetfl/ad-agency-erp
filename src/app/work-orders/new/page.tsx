@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import DashboardLayout from '@/components/DashboardLayout';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Trash2, AlertCircle, FileDown, Layers, HelpCircle } from 'lucide-react';
+import { ArrowLeft, Trash2, AlertCircle, FileDown, Plus } from 'lucide-react';
 import Link from 'next/link';
 
 const STATES = [
@@ -35,17 +35,15 @@ export default function NewWorkOrderPage() {
   const [stateCode, setStateCode] = useState('MP');
   const [deptCode, setDeptCode] = useState('DIPR');
   const [departmentName, setDepartmentName] = useState('Directorate of Information & Public Relations (DIPR), MP State');
-  
-  // Official Government Work Order Ref Number (Issued by the Department to the Agency)
   const [woNumber, setWoNumber] = useState('DIPR/MP/2026/9104');
   const [targetDate, setTargetDate] = useState('2026-11-28');
 
   const [form, setForm] = useState({
-    subject: 'Statewide Employment & Public Welfare Campaign',
+    subject: 'Public Welfare & Development Campaign',
     widthCm: '16',
     heightCm: '25',
     govtGrossBudget: '250000',
-    notes: 'Approved publication strictly on specified date with full hardcopy voucher submission.',
+    notes: 'Publication strictly on scheduled date with full hardcopy newspaper vouchers.',
   });
 
   const [creatives, setCreatives] = useState([
@@ -73,14 +71,14 @@ export default function NewWorkOrderPage() {
   const totalArea = Math.round(width * height * 100) / 100;
 
   const handleAddCreative = () => {
-    if (!newFileName) return;
+    if (!newFileName.trim()) return;
     setCreatives([
       ...creatives,
       {
         language: newLang,
         fileType: newType,
-        fileName: newFileName,
-        fileUrl: `/uploads/creatives/${newFileName}`,
+        fileName: newFileName.trim(),
+        fileUrl: `/uploads/creatives/${newFileName.trim()}`,
       },
     ]);
     setNewFileName('');
@@ -133,56 +131,57 @@ export default function NewWorkOrderPage() {
 
   return (
     <DashboardLayout>
-      <div className="max-w-2xl mx-auto space-y-3.5">
+      <div className="max-w-2xl mx-auto space-y-4">
+        {/* Navigation Breadcrumb */}
         <div className="flex items-center justify-between">
           <Link
             href="/work-orders"
-            className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-slate-900"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 transition-colors"
           >
-            <ArrowLeft className="h-3 w-3" />
-            Orders
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Back to Orders</span>
           </Link>
-          <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200">
-            Govt Intake (Inward)
-          </span>
-        </div>
-
-        {/* Clear Domain Notice: WO vs RO */}
-        <div className="p-3 rounded-2xl bg-slate-900 text-white space-y-1 shadow-md">
           <div className="flex items-center gap-2">
-            <FileDown className="h-4 w-4 text-blue-400" />
-            <h2 className="text-xs font-bold text-white">Govt Work Order Intake</h2>
+            <span className="text-[10px] font-bold text-slate-500 bg-white px-2.5 py-1 rounded-full border border-slate-200/80 shadow-xs">
+              Step 1 of 2
+            </span>
+            <span className="text-[10px] font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-200/80 shadow-xs">
+              Govt Intake
+            </span>
           </div>
-          <p className="text-[11px] text-slate-300">
-            Work Orders are issued <strong>BY the Government Department TO the Agency</strong>. On the next screen, the Agency generates individual <strong>Release Orders (RO)</strong> for each newspaper.
-          </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-3">
+        <form onSubmit={handleSubmit} className="space-y-4">
           {error && (
-            <div className="rounded-xl bg-red-50 p-2.5 text-xs text-red-600 flex items-center gap-1.5 border border-red-200">
-              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-              <span>{error}</span>
+            <div className="rounded-2xl bg-red-50/90 p-3.5 text-xs text-red-700 flex items-center gap-2 border border-red-200 shadow-sm">
+              <AlertCircle className="h-4 w-4 shrink-0 text-red-500" />
+              <span className="font-medium">{error}</span>
             </div>
           )}
 
-          {/* Form Fields */}
-          <div className="apple-glass rounded-2xl p-4 space-y-3">
-            <h3 className="text-xs font-bold text-slate-900 border-b border-slate-100 pb-1.5">
-              Government Sanction Details
-            </h3>
-
-            {/* State and Department Selection */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+          {/* Main Sanction Details Card with Apple Depth */}
+          <div className="apple-depth-card p-5 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <label className="block font-semibold text-slate-600 mb-0.5">Issuing State / Jurisdiction *</label>
+                <h2 className="text-sm font-bold text-slate-900 tracking-tight">Order Details</h2>
+                <p className="text-[11px] text-slate-400">Sanction parameters from government letter</p>
+              </div>
+              <div className="h-7 w-7 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600">
+                <FileDown className="h-4 w-4" />
+              </div>
+            </div>
+
+            {/* State and Department */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">State / Jurisdiction *</label>
                 <select
                   value={stateCode}
                   onChange={(e) => {
                     setStateCode(e.target.value);
                     setDepartmentName(`${deptCode}, ${e.target.value} State`);
                   }}
-                  className="w-full rounded-xl border border-slate-200 p-2 text-xs font-semibold bg-white"
+                  className="apple-input w-full p-2.5 text-xs font-semibold text-slate-800"
                 >
                   {STATES.map((s) => (
                     <option key={s.code} value={s.code}>
@@ -193,11 +192,11 @@ export default function NewWorkOrderPage() {
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-600 mb-0.5">Government Department *</label>
+                <label className="block font-semibold text-slate-700 mb-1">Government Department *</label>
                 <select
                   value={deptCode}
                   onChange={(e) => handleDeptSelect(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 p-2 text-xs font-semibold bg-white"
+                  className="apple-input w-full p-2.5 text-xs font-semibold text-slate-800"
                 >
                   {DEPARTMENTS.map((d) => (
                     <option key={d.code} value={d.code}>
@@ -208,156 +207,186 @@ export default function NewWorkOrderPage() {
               </div>
             </div>
 
-            {/* Official Government Work Order Ref Number */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            {/* Official WO Ref & Target Date */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div>
-                <label className="block font-bold text-slate-800 mb-0.5">
-                  Govt Work Order / Letter Number *
+                <label className="block font-bold text-slate-900 mb-1">
+                  WO Number *
                 </label>
                 <input
                   type="text"
                   required
                   value={woNumber}
                   onChange={(e) => setWoNumber(e.target.value)}
-                  placeholder="e.g. DIPR/MP/2026/8942"
-                  className="w-full rounded-xl border border-slate-300 p-2 text-xs font-bold text-blue-700 bg-white"
+                  placeholder="e.g. DIPR/2026/5014"
+                  className="apple-input w-full p-2.5 text-xs font-bold text-blue-700 tracking-tight"
                 />
-                <span className="text-[10px] text-slate-400 block mt-0.5">
-                  Official reference number on department letter
-                </span>
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-600 mb-0.5">Mandatory Publication Date *</label>
+                <label className="block font-semibold text-slate-700 mb-1">Target Date *</label>
                 <input
                   type="date"
                   required
                   value={targetDate}
                   onChange={(e) => setTargetDate(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 p-2 text-xs font-semibold bg-white"
+                  className="apple-input w-full p-2.5 text-xs font-semibold text-slate-800"
                 />
               </div>
             </div>
 
+            {/* Department full name display */}
             <div>
-              <label className="block font-semibold text-slate-600 mb-0.5 text-xs">Campaign / Advertisement Subject *</label>
+              <label className="block font-semibold text-slate-700 mb-1 text-xs">Department Name *</label>
+              <input
+                type="text"
+                required
+                value={departmentName}
+                onChange={(e) => setDepartmentName(e.target.value)}
+                className="apple-input w-full p-2.5 text-xs font-medium text-slate-800"
+              />
+            </div>
+
+            {/* Subject */}
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1 text-xs">Subject *</label>
               <input
                 type="text"
                 required
                 value={form.subject}
                 onChange={(e) => setForm({ ...form, subject: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 p-2 text-xs bg-white"
+                className="apple-input w-full p-2.5 text-xs font-medium text-slate-800"
+                placeholder="e.g. Public Welfare Campaign 2026"
               />
             </div>
 
             {/* Dimensions */}
-            <div className="grid grid-cols-2 gap-2 text-xs">
+            <div className="grid grid-cols-2 gap-3 text-xs">
               <div>
-                <label className="block font-semibold text-slate-600 mb-0.5">Width (cm) *</label>
+                <label className="block font-semibold text-slate-700 mb-1">Width (cm) *</label>
                 <input
                   type="number"
                   step="0.5"
                   required
                   value={form.widthCm}
                   onChange={(e) => setForm({ ...form, widthCm: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 p-2 text-xs bg-white font-semibold"
+                  className="apple-input w-full p-2.5 text-xs font-bold text-slate-900"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-600 mb-0.5">Height (cm) *</label>
+                <label className="block font-semibold text-slate-700 mb-1">Height (cm) *</label>
                 <input
                   type="number"
                   step="0.5"
                   required
                   value={form.heightCm}
                   onChange={(e) => setForm({ ...form, heightCm: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 p-2 text-xs bg-white font-semibold"
+                  className="apple-input w-full p-2.5 text-xs font-bold text-slate-900"
                 />
               </div>
             </div>
 
-            <div className="bg-slate-50 p-2 rounded-xl text-xs flex items-center justify-between">
-              <span className="text-slate-500">Sanctioned Area:</span>
-              <span className="font-bold text-slate-900">{totalArea} sq cm</span>
+            {/* Computed Area Card */}
+            <div className="p-3 rounded-2xl bg-gradient-to-r from-slate-50 to-blue-50/40 border border-slate-200/80 flex items-center justify-between text-xs">
+              <span className="font-medium text-slate-500">Computed Area:</span>
+              <span className="font-extrabold text-sm text-slate-900">{totalArea} sq cm</span>
             </div>
           </div>
 
-          {/* Creatives */}
-          <div className="apple-glass rounded-2xl p-4 space-y-2">
-            <h3 className="text-xs font-bold text-slate-900 border-b border-slate-100 pb-1.5">
-              Sanctioned Creative Artworks
-            </h3>
+          {/* Creatives Card with Apple Depth */}
+          <div className="apple-depth-card p-5 sm:p-6 space-y-3">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 tracking-tight">Creative Artworks</h3>
+                <p className="text-[11px] text-slate-400">Attached files mapped to publication languages</p>
+              </div>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200/60">
+                {creatives.length} Files
+              </span>
+            </div>
 
-            <div className="space-y-1">
+            <div className="space-y-2">
               {creatives.map((c, idx) => (
-                <div key={idx} className="flex items-center justify-between p-2 rounded-xl bg-slate-50 text-xs">
+                <div
+                  key={idx}
+                  className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs hover:border-slate-300 transition-colors"
+                >
                   <div className="flex items-center gap-2 truncate">
-                    <span className="px-1.5 py-0.5 rounded font-bold text-[10px] bg-purple-100 text-purple-800">
+                    <span className="px-2 py-0.5 rounded-md font-bold text-[10px] bg-purple-100 text-purple-800 shrink-0">
                       {c.language}
                     </span>
-                    <span className="font-medium text-slate-800 truncate">{c.fileName}</span>
+                    <span className="font-semibold text-slate-800 truncate">{c.fileName}</span>
+                    <span className="text-[10px] text-slate-400">({c.fileType})</span>
                   </div>
-                  <button type="button" onClick={() => handleRemoveCreative(idx)} className="text-red-500 p-1">
-                    <Trash2 className="h-3 w-3" />
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveCreative(idx)}
+                    className="text-slate-400 hover:text-red-500 p-1 rounded-lg transition-colors cursor-pointer"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>
               ))}
             </div>
 
-            <div className="p-2 rounded-xl bg-slate-50 grid grid-cols-1 sm:grid-cols-4 gap-1.5 text-xs">
+            {/* Add New Creative */}
+            <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-200/70 grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
               <select
                 value={newLang}
                 onChange={(e) => setNewLang(e.target.value)}
-                className="rounded-lg border border-slate-200 p-1.5 bg-white text-xs"
+                className="apple-input p-2 bg-white text-xs font-semibold"
               >
                 <option value="Hindi">Hindi</option>
                 <option value="English">English</option>
                 <option value="Urdu">Urdu</option>
+                <option value="Regional">Regional</option>
               </select>
 
               <select
                 value={newType}
                 onChange={(e) => setNewType(e.target.value)}
-                className="rounded-lg border border-slate-200 p-1.5 bg-white text-xs"
+                className="apple-input p-2 bg-white text-xs font-semibold"
               >
                 <option value="PDF">PDF</option>
                 <option value="CDR">CDR</option>
                 <option value="JPG">JPG</option>
               </select>
 
-              <div className="sm:col-span-2 flex gap-1">
+              <div className="sm:col-span-2 flex gap-1.5">
                 <input
                   type="text"
                   value={newFileName}
                   onChange={(e) => setNewFileName(e.target.value)}
                   placeholder="e.g. campaign_urdu.pdf"
-                  className="w-full rounded-lg border border-slate-200 p-1.5 bg-white text-xs"
+                  className="apple-input flex-1 p-2 bg-white text-xs font-medium"
                 />
                 <button
                   type="button"
                   onClick={handleAddCreative}
-                  className="px-2.5 py-1 bg-slate-900 text-white rounded-lg text-xs font-semibold shrink-0"
+                  className="px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold shrink-0 transition-transform active:scale-95 cursor-pointer inline-flex items-center gap-1"
                 >
-                  Add
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Add</span>
                 </button>
               </div>
             </div>
           </div>
 
-          <div className="flex justify-end gap-2 pt-1">
+          {/* Form Actions */}
+          <div className="flex items-center justify-end gap-2.5 pt-2">
             <Link
               href="/work-orders"
-              className="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-medium bg-white"
+              className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-xs transition"
             >
               Cancel
             </Link>
             <button
               type="submit"
               disabled={loading}
-              className="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs disabled:opacity-50"
+              className="apple-button-primary px-6 py-2.5 rounded-xl text-xs font-bold shadow-md disabled:opacity-50 cursor-pointer"
             >
-              {loading ? 'Intaking...' : 'Save Order & Issue ROs to Papers →'}
+              {loading ? 'Saving...' : 'Save & Issue ROs to Papers →'}
             </button>
           </div>
         </form>

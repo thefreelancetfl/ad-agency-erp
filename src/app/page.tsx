@@ -115,45 +115,46 @@ export default function DashboardHome() {
         {/* Super Admin Financial KPI Cards */}
         {data?.role === 'super_admin' && data?.financials && (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 md:gap-4">
-            <div className="apple-glass rounded-2xl p-3.5 md:p-4 apple-card-hover">
+            <div className="apple-depth-card rounded-2xl p-4">
               <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                 Gross Billing
               </div>
-              <div className="text-lg md:text-xl font-bold text-slate-900 mt-0.5">
+              <div className="text-xl md:text-2xl font-black text-slate-900 mt-0.5 tracking-tight">
                 ₹{data.financials.totalGovtGross.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
               </div>
-              <div className="text-[10px] text-slate-500 mt-0.5">Approved DAVP</div>
+              <div className="text-[10px] text-slate-500 mt-1 font-medium">Approved DAVP Gross</div>
             </div>
 
-            <div className="apple-glass rounded-2xl p-3.5 md:p-4 apple-card-hover">
+            <div className="apple-depth-card rounded-2xl p-4">
               <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                 Paper Payout
               </div>
-              <div className="text-lg md:text-xl font-bold text-slate-800 mt-0.5">
+              <div className="text-xl md:text-2xl font-black text-slate-800 mt-0.5 tracking-tight">
                 ₹{data.financials.totalNewspaperNet.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
               </div>
-              <div className="text-[10px] text-slate-500 mt-0.5">Net payable</div>
+              <div className="text-[10px] text-slate-500 mt-1 font-medium">Net payable to papers</div>
             </div>
 
-            <div className="apple-glass rounded-2xl p-3.5 md:p-4 border-amber-200/60 bg-amber-50/20 apple-card-hover">
+            <div className="apple-depth-card rounded-2xl p-4 border-amber-200/80 bg-gradient-to-br from-amber-50/50 to-amber-100/20">
               <div className="text-[10px] font-bold text-amber-800 uppercase tracking-wider flex items-center gap-1">
-                <Lock className="h-2.5 w-2.5" />
+                <Lock className="h-2.5 w-2.5 text-amber-600" />
                 Liaison (AES)
               </div>
-              <div className="text-lg md:text-xl font-bold text-amber-900 mt-0.5">
+              <div className="text-xl md:text-2xl font-black text-amber-900 mt-0.5 tracking-tight">
                 ₹{data.financials.totalConfidential.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
               </div>
-              <div className="text-[10px] text-amber-700 mt-0.5">Encrypted</div>
+              <div className="text-[10px] text-amber-700 mt-1 font-medium">Hardware encrypted</div>
             </div>
 
-            <div className="apple-glass rounded-2xl p-3.5 md:p-4 border-emerald-300/60 bg-emerald-50/20 apple-card-hover">
+            <div className="apple-depth-card rounded-2xl p-4 border-emerald-300/80 bg-gradient-to-br from-emerald-50/50 to-teal-50/30">
               <div className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider">
                 Net Profit
               </div>
-              <div className="text-lg md:text-xl font-bold text-emerald-700 mt-0.5">
+              <div className="text-xl md:text-2xl font-black text-emerald-700 mt-0.5 tracking-tight">
                 ₹{data.financials.realNetProfit.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
               </div>
-              <div className="text-[10px] font-semibold text-emerald-600 mt-0.5">
+              <div className="text-[10px] font-bold text-emerald-700 mt-1 flex items-center gap-1">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                 Margin: {data.financials.profitMarginPct}%
               </div>
             </div>
@@ -162,32 +163,36 @@ export default function DashboardHome() {
 
         {/* Operational Stats Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 md:gap-4">
-          <div className="apple-glass rounded-2xl p-3 md:p-4 apple-card-hover">
-            <span className="text-[10px] font-bold text-slate-400 uppercase">Work Orders</span>
-            <div className="text-lg md:text-xl font-bold text-slate-900 mt-0.5">
+          <div className="apple-depth-card rounded-2xl p-3.5 md:p-4">
+            <span className="text-[10px] font-bold text-slate-400 uppercase">Govt Orders</span>
+            <div className="text-lg md:text-xl font-black text-slate-900 mt-0.5">
               {loading ? '—' : data?.counts?.totalWorkOrders || 0}
             </div>
+            <span className="text-[10px] text-blue-600 font-medium">Inward Intake</span>
           </div>
 
-          <div className="apple-glass rounded-2xl p-3 md:p-4 apple-card-hover">
-            <span className="text-[10px] font-bold text-slate-400 uppercase">ROs Issued</span>
-            <div className="text-lg md:text-xl font-bold text-slate-900 mt-0.5">
+          <div className="apple-depth-card rounded-2xl p-3.5 md:p-4">
+            <span className="text-[10px] font-bold text-slate-400 uppercase">Agency ROs</span>
+            <div className="text-lg md:text-xl font-black text-slate-900 mt-0.5">
               {loading ? '—' : data?.counts?.totalRos || 0}
             </div>
+            <span className="text-[10px] text-slate-500 font-medium">Issued to Papers</span>
           </div>
 
-          <div className="apple-glass rounded-2xl p-3 md:p-4 apple-card-hover">
+          <div className="apple-depth-card rounded-2xl p-3.5 md:p-4">
             <span className="text-[10px] font-bold text-amber-600 uppercase">Pending Calls</span>
-            <div className="text-lg md:text-xl font-bold text-amber-600 mt-0.5">
+            <div className="text-lg md:text-xl font-black text-amber-600 mt-0.5">
               {loading ? '—' : data?.counts?.pendingCalls || 0}
             </div>
+            <span className="text-[10px] text-amber-600 font-medium">Dialer Awaited</span>
           </div>
 
-          <div className="apple-glass rounded-2xl p-3 md:p-4 apple-card-hover">
-            <span className="text-[10px] font-bold text-red-600 uppercase">Pending Proofs</span>
-            <div className="text-lg md:text-xl font-bold text-red-600 mt-0.5">
+          <div className="apple-depth-card rounded-2xl p-3.5 md:p-4">
+            <span className="text-[10px] font-bold text-purple-600 uppercase">Hardcopy Vouchers</span>
+            <div className="text-lg md:text-xl font-black text-purple-700 mt-0.5">
               {loading ? '—' : data?.counts?.pendingTearSheets || 0}
             </div>
+            <span className="text-[10px] text-purple-600 font-medium">Full Newspapers Awaited</span>
           </div>
         </div>
 

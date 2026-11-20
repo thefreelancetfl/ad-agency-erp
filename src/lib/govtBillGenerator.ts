@@ -59,7 +59,7 @@ export function generateGovtBillPdf(data: GovtBillData): jsPDF {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
   doc.setTextColor(15, 23, 42);
-  doc.text('CONSOLIDATED TAX INVOICE / सरकारी विज्ञापन देयक', 105, 38.5, { align: 'center' });
+  doc.text('OFFICIAL GOVERNMENT TAX INVOICE', 105, 38.5, { align: 'center' });
 
   // Bill & Dept Meta
   autoTable(doc, {

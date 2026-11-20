@@ -10,7 +10,7 @@ export async function POST(
   try {
     const user = await getCurrentUser();
     if (!user) {
-      return NextResponse.json({ error: 'अनधिकृत' }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const { id } = await params;
@@ -30,7 +30,7 @@ export async function POST(
     return NextResponse.json({
       success: true,
       creativeId: res[0].id,
-      message: 'क्रिएटिव सफलतापूर्वक लिंक किया गया',
+      message: 'Creative artwork successfully linked to work order.',
     });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });

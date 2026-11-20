@@ -120,7 +120,8 @@ db.exec(`
     status TEXT DEFAULT 'draft',
     notes TEXT,
     created_by_user_id INTEGER,
-    createdAt TEXT NOT NULL DEFAULT (datetime('now'))
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    createdAt TEXT
   );
 
   CREATE TABLE creatives (

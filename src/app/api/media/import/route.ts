@@ -8,26 +8,26 @@ export async function POST(req: Request) {
   try {
     const user = await getCurrentUser();
     if (!user || (user.role !== 'super_admin' && user.role !== 'operations_manager')) {
-      return NextResponse.json({ error: 'अनधिकृत: केवल एडमिन/मैनेजर ही इम्पोर्ट कर सकते हैं' }, { status: 403 });
+      return NextResponse.json({ error: 'Unauthorized: Only Managers and Admins can import media data.' }, { status: 403 });
     }
 
     const { items } = await req.json();
 
     if (!Array.isArray(items) || items.length === 0) {
-      return NextResponse.json({ error: 'इम्पोर्ट के लिए कोई डेटा नहीं मिला' }, { status: 400 });
+      return NextResponse.json({ error: 'No data provided for import.' }, { status: 400 });
     }
 
     let importedCount = 0;
     let updatedCount = 0;
 
     for (const item of items) {
-      const name = item.newspaperName || item['अखबार का नाम'] || item.name;
-      const davp = item.davpCode || item['DAVP कोड'] || item.code || `IMP-${Math.random().toString(36).substring(7).toUpperCase()}`;
-      const email = item.bookingEmail || item['ईमेल'] || item.email || 'advt@media.in';
-      const edition = item.edition || item['एडिशन'] || 'Main';
-      const language = item.language || item['भाषा'] || 'Hindi';
-      const baseRate = Number(item.baseRateSqCm || item['बेस रेट'] || item.rate) || 120.0;
-      const discount = Number(item.defaultAgencyDiscountPct || item['डिस्काउंट'] || item.discount) || 15.0;
+      const name = item.newspaperName || item.name;
+      const davp = item.davpCode || item.code || `IMP-${Math.random().toString(36).substring(7).toUpperCase()}`;
+      const email = item.bookingEmail || item.email || 'advt@media.in';
+      const edition = item.edition || 'Main';
+      const language = item.language || 'Hindi';
+      const baseRate = Number(item.baseRateSqCm || item.rate) || 120.0;
+      const discount = Number(item.defaultAgencyDiscountPct || item.discount) || 15.0;
 
       if (!name) continue;
 
@@ -57,7 +57,7 @@ export async function POST(req: Request) {
           edition: edition,
           language: language,
           bookingEmail: email,
-          contactNumber: item.contactNumber || item['फ़ोन'] || '',
+          contactNumber: item.contactNumber || item.phone || '',
           defaultAgencyDiscountPct: discount,
           isActive: 1,
           createdAt: new Date().toISOString(),
@@ -81,7 +81,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       success: true,
-      message: `सफलतापूर्वक इम्पोर्ट: ${importedCount} नए अखबार जोड़े गए, ${updatedCount} अपडेट किए गए`,
+      message: `Successfully imported ${importedCount} new newspapers and updated ${updatedCount} records.`,
       importedCount,
       updatedCount,
     });

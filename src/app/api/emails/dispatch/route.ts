@@ -9,13 +9,13 @@ export async function POST(req: Request) {
   try {
     const user = await getCurrentUser();
     if (!user || (user.role !== 'super_admin' && user.role !== 'operations_manager')) {
-      return NextResponse.json({ error: 'अनधिकृत: केवल मैनेजर या एडमिन ही ईमेल अप्रूव करके भेज सकते हैं' }, { status: 403 });
+      return NextResponse.json({ error: 'Unauthorized: Only Managers and Admins can approve and dispatch RO emails.' }, { status: 403 });
     }
 
     const { roIds } = await req.json();
 
     if (!Array.isArray(roIds) || roIds.length === 0) {
-      return NextResponse.json({ error: 'कम से कम एक RO चुनना आवश्यक है' }, { status: 400 });
+      return NextResponse.json({ error: 'Select at least one RO to dispatch.' }, { status: 400 });
     }
 
     const targetRos = await db.select({
@@ -52,37 +52,37 @@ export async function POST(req: Request) {
       const matchedCreative = woCreatives.find(c => c.language.toLowerCase() === (ro.language || 'hindi').toLowerCase()) || woCreatives[0];
 
       const htmlBody = `
-        <div style="font-family: sans-serif; line-height: 1.6; color: #333; max-width: 650px; margin: auto; border: 1px solid #e2e8f0; border-radius: 8px; padding: 24px;">
+        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #1e293b; max-width: 650px; margin: auto; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; background: #ffffff;">
           <div style="border-bottom: 2px solid #2563eb; padding-bottom: 12px; margin-bottom: 16px;">
-            <h2 style="color: #1e3a8a; margin: 0;">राष्ट्र मीडिया एडवरटाइजिंग एजेंसी</h2>
+            <h2 style="color: #0f172a; margin: 0; font-size: 20px;">National Media Advertising Agency</h2>
             <p style="margin: 4px 0 0; color: #64748b; font-size: 13px;">INS Accredited & Government Directorate Empanelled Agency</p>
           </div>
 
-          <p>सेवा में,<br><strong>विज्ञापन प्रबंधक / Booking Department</strong><br>${ro.newspaperName}</p>
+          <p>To,<br><strong>The Advertisement Manager / Booking Department</strong><br>${ro.newspaperName}</p>
 
-          <p>प्रिय महोदय / महोदया,</p>
-          <p>कृपया निम्नलिखित विवरण के अनुसार सरकारी विज्ञापन प्रकाशित करने हेतु अधिकृत <strong>रिलीज़ ऑर्डर (RO)</strong> स्वीकार करें:</p>
+          <p>Dear Sir / Madam,</p>
+          <p>Please find attached the official <strong>Release Order (RO)</strong> for government advertisement publication as per the sanction details below:</p>
 
-          <table style="width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14px;">
-            <tr style="background: #f8fafc;"><td style="padding: 8px; border: 1px solid #cbd5e1; font-weight: bold;">रिलीज़ ऑर्डर संख्या:</td><td style="padding: 8px; border: 1px solid #cbd5e1; color: #2563eb; font-weight: bold;">${ro.roNumber}</td></tr>
-            <tr><td style="padding: 8px; border: 1px solid #cbd5e1; font-weight: bold;">सरकारी विभाग:</td><td style="padding: 8px; border: 1px solid #cbd5e1;">${ro.departmentName}</td></tr>
-            <tr style="background: #f8fafc;"><td style="padding: 8px; border: 1px solid #cbd5e1; font-weight: bold;">विज्ञापन विषय:</td><td style="padding: 8px; border: 1px solid #cbd5e1;">${ro.subject}</td></tr>
-            <tr><td style="padding: 8px; border: 1px solid #cbd5e1; font-weight: bold;">प्रकाशन तिथि (Date):</td><td style="padding: 8px; border: 1px solid #cbd5e1; color: #dc2626; font-weight: bold;">${ro.targetDate} (अनिवार्य)</td></tr>
-            <tr style="background: #f8fafc;"><td style="padding: 8px; border: 1px solid #cbd5e1; font-weight: bold;">विज्ञापन का आकार:</td><td style="padding: 8px; border: 1px solid #cbd5e1;">${ro.widthCm} सेमी (चौड़ाई) × ${ro.heightCm} सेमी (ऊंचाई) = <strong>${ro.totalSizeSqCm} वर्ग सेमी</strong></td></tr>
-            <tr><td style="padding: 8px; border: 1px solid #cbd5e1; font-weight: bold;">स्थान व रंग:</td><td style="padding: 8px; border: 1px solid #cbd5e1;">${ro.position} | ${ro.printType}</td></tr>
-            <tr style="background: #f8fafc;"><td style="padding: 8px; border: 1px solid #cbd5e1; font-weight: bold;">क्रिएटिव फ़ाइल:</td><td style="padding: 8px; border: 1px solid #cbd5e1;">${matchedCreative ? `${matchedCreative.fileName} (${matchedCreative.language})` : 'हिंदी क्रिएटिव संलग्न'}</td></tr>
+          <table style="width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 13px;">
+            <tr style="background: #f8fafc;"><td style="padding: 10px; border: 1px solid #cbd5e1; font-weight: bold;">RO Number:</td><td style="padding: 10px; border: 1px solid #cbd5e1; color: #2563eb; font-weight: bold;">${ro.roNumber}</td></tr>
+            <tr><td style="padding: 10px; border: 1px solid #cbd5e1; font-weight: bold;">Government Department:</td><td style="padding: 10px; border: 1px solid #cbd5e1;">${ro.departmentName}</td></tr>
+            <tr style="background: #f8fafc;"><td style="padding: 10px; border: 1px solid #cbd5e1; font-weight: bold;">Campaign Subject:</td><td style="padding: 10px; border: 1px solid #cbd5e1;">${ro.subject}</td></tr>
+            <tr><td style="padding: 10px; border: 1px solid #cbd5e1; font-weight: bold;">Mandatory Publication Date:</td><td style="padding: 10px; border: 1px solid #cbd5e1; color: #dc2626; font-weight: bold;">${ro.targetDate} (Strict)</td></tr>
+            <tr style="background: #f8fafc;"><td style="padding: 10px; border: 1px solid #cbd5e1; font-weight: bold;">Size:</td><td style="padding: 10px; border: 1px solid #cbd5e1;">${ro.widthCm} cm (W) × ${ro.heightCm} cm (H) = <strong>${ro.totalSizeSqCm} sq cm</strong></td></tr>
+            <tr><td style="padding: 10px; border: 1px solid #cbd5e1; font-weight: bold;">Position & Print:</td><td style="padding: 10px; border: 1px solid #cbd5e1;">${ro.position} | ${ro.printType}</td></tr>
+            <tr style="background: #f8fafc;"><td style="padding: 10px; border: 1px solid #cbd5e1; font-weight: bold;">Attached Creative:</td><td style="padding: 10px; border: 1px solid #cbd5e1;">${matchedCreative ? `${matchedCreative.fileName} (${matchedCreative.language})` : 'Standard Creative Attached'}</td></tr>
           </table>
 
-          <div style="background: #eff6ff; border-left: 4px solid #2563eb; padding: 12px; margin: 16px 0; font-size: 13px;">
-            <strong>महत्वपूर्ण निर्देश:</strong><br>
-            1. विज्ञापन निर्धारित तिथि को ही प्रकाशित करें। किसी भी परिवर्तन से पहले लिखित स्वीकृति लें।<br>
-            2. प्रकाशन के तुरंत बाद अखबार की 2 मूल प्रतियां (Tear Sheets) और बिल हमारे कार्यालय में प्रेषित करें।
+          <div style="background: #eff6ff; border-left: 4px solid #2563eb; padding: 12px; margin: 16px 0; font-size: 12px; border-radius: 4px;">
+            <strong>Mandatory Guidelines:</strong><br>
+            1. The advertisement must appear on the scheduled date without alteration.<br>
+            2. After publication, please submit 2 complete original physical newspaper hardcopies (vouchers) along with your tax bill to our office for prompt billing reconciliation.
           </div>
 
           <p style="margin-top: 24px; font-size: 13px; color: #475569;">
-            सादर धन्यवाद,<br>
-            <strong>डिस्पैच एवं मीडिया ऑपरेशंस टीम</strong><br>
-            राष्ट्र मीडिया एजेंसी, भोपाल | फोन: +91 755 2468000
+            Regards,<br>
+            <strong>Dispatch & Media Operations Team</strong><br>
+            National Media Advertising Agency | Phone: +91 755 2468000
           </p>
         </div>
       `;
@@ -90,7 +90,7 @@ export async function POST(req: Request) {
       await sendEmail({
         to: ro.bookingEmail,
         cc: ro.ccEmails || undefined,
-        subject: `[रिलीज़ ऑर्डर] ${ro.roNumber} - ${ro.departmentName} (प्रकाशन तिथि: ${ro.targetDate})`,
+        subject: `[Release Order] ${ro.roNumber} - ${ro.departmentName} (Publication Date: ${ro.targetDate})`,
         html: htmlBody,
       });
 
@@ -110,7 +110,7 @@ export async function POST(req: Request) {
     return NextResponse.json({
       success: true,
       sentCount,
-      message: `${sentCount} अखबारों को उनके व्यक्तिगत RO और क्रिएटिव के साथ ईमेल सफलतापूर्वक भेजे गए`,
+      message: `Successfully dispatched emails with RO and creatives to ${sentCount} newspapers.`,
     });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });

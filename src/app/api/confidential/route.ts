@@ -9,7 +9,7 @@ export async function GET() {
   try {
     const user = await getCurrentUser();
     if (!user || user.role !== 'super_admin') {
-      return NextResponse.json({ error: 'अनधिकृत: यह गोपनीय मॉड्यूल केवल सुपर एडमिन (एजेंसी मालिक) के लिए आरक्षित है।' }, { status: 403 });
+      return NextResponse.json({ error: 'Unauthorized: Confidential module is restricted to Super Admin.' }, { status: 403 });
     }
 
     // Check if confidential expenses is enabled in agency settings
@@ -82,13 +82,13 @@ export async function POST(req: Request) {
   try {
     const user = await getCurrentUser();
     if (!user || user.role !== 'super_admin') {
-      return NextResponse.json({ error: 'अनधिकृत: केवल सुपर एडमिन ही गोपनीय खर्च दर्ज कर सकते हैं' }, { status: 403 });
+      return NextResponse.json({ error: 'Unauthorized: Only Super Admin can record confidential expenses.' }, { status: 403 });
     }
 
     const { workOrderId, expenseTitle, description, amount, paymentMode, date } = await req.json();
 
     if (!workOrderId || !amount) {
-      return NextResponse.json({ error: 'वर्क ऑर्डर और राशि अनिवार्य है' }, { status: 400 });
+      return NextResponse.json({ error: 'Work order and amount are required.' }, { status: 400 });
     }
 
     const encryptedDesc = encryptText(description || '');
@@ -96,7 +96,7 @@ export async function POST(req: Request) {
 
     const res = await db.insert(confidentialLedger).values({
       workOrderId: Number(workOrderId),
-      expenseTitle: expenseTitle || 'अधिकारी/विभाग समन्वय एवं गोपनीय खर्च',
+      expenseTitle: expenseTitle || 'Department Coordination & Liaison Expense',
       descriptionEncrypted: encryptedDesc,
       amountEncrypted: encryptedAmount,
       paymentMode: paymentMode || 'Cash',
@@ -107,7 +107,7 @@ export async function POST(req: Request) {
     return NextResponse.json({
       success: true,
       id: res[0].id,
-      message: 'गोपनीय खर्च सुरक्षित AES-256 एन्क्रिप्शन के साथ सहेजा गया',
+      message: 'Confidential expense saved with hardware AES-256 encryption.',
     });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });

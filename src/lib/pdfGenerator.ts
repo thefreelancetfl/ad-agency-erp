@@ -60,7 +60,7 @@ export function generateRoPdf(data: RoPdfData): jsPDF {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(12);
   doc.setTextColor(15, 23, 42);
-  doc.text('OFFICIAL RELEASE ORDER (RO) / विज्ञापन आदेश', 105, 47.5, { align: 'center' });
+  doc.text('OFFICIAL RELEASE ORDER (RO)', 105, 47.5, { align: 'center' });
 
   // Key RO Meta Box
   autoTable(doc, {

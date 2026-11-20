@@ -59,18 +59,18 @@ export async function POST(req: Request) {
   try {
     const user = await getCurrentUser();
     if (!user || (user.role !== 'super_admin' && user.role !== 'operations_manager')) {
-      return NextResponse.json({ error: 'अनधिकृत: केवल एडमिन/मैनेजर ही RO जेनरेट कर सकते हैं' }, { status: 403 });
+      return NextResponse.json({ error: 'Unauthorized: Only Managers and Admins can generate Release Orders.' }, { status: 403 });
     }
 
     const { workOrderId, items } = await req.json();
 
     if (!workOrderId || !Array.isArray(items) || items.length === 0) {
-      return NextResponse.json({ error: 'अवैध डेटा: कम से कम एक अखबार चुनना आवश्यक है' }, { status: 400 });
+      return NextResponse.json({ error: 'Invalid data: Select at least one newspaper.' }, { status: 400 });
     }
 
     const woList = await db.select().from(workOrders).where(eq(workOrders.id, workOrderId)).limit(1);
     if (woList.length === 0) {
-      return NextResponse.json({ error: 'वर्क ऑर्डर नहीं मिला' }, { status: 404 });
+      return NextResponse.json({ error: 'Work order not found.' }, { status: 404 });
     }
     const wo = woList[0];
 
@@ -159,7 +159,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       success: true,
-      message: `${generatedRos.length} नए RO सफलतापूर्वक तैयार (Generate) किए गए`,
+      message: `Successfully generated ${generatedRos.length} Release Orders (ROs).`,
       ros: generatedRos,
     });
   } catch (error: any) {

@@ -9,6 +9,10 @@ import {
   Send,
   CheckCircle2,
   Sparkles,
+  FileDown,
+  Layers,
+  Calendar,
+  Building,
 } from 'lucide-react';
 import { calculateRoFigures } from '@/lib/calculations';
 import { generateRoPdf } from '@/lib/pdfGenerator';
@@ -135,10 +139,10 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
 
   const handleDownloadPdf = (ro: any) => {
     const doc = generateRoPdf({
-      agencyName: agencySettings?.agencyName || 'Rashtra Media Agency',
-      agencyAddress: agencySettings?.address || 'Press Complex, Bhopal (MP)',
+      agencyName: agencySettings?.agencyName || 'National Media Advertising Agency',
+      agencyAddress: agencySettings?.address || 'Plot 42, Press Complex, MP Nagar, Bhopal',
       agencyPhone: agencySettings?.phone || '+91 755 2468000',
-      agencyEmail: agencySettings?.email || 'contact@rashtramedia.in',
+      agencyEmail: agencySettings?.email || 'contact@nationalmedia.in',
       agencyGst: agencySettings?.gstNumber || '23AAAAA0000A1Z5',
       roNumber: ro.roNumber,
       date: new Date().toLocaleDateString('en-GB'),
@@ -167,7 +171,7 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
   if (loading) {
     return (
       <DashboardLayout>
-        <div className="py-8 text-center text-slate-400 text-xs">Loading order...</div>
+        <div className="py-12 text-center text-slate-400 text-xs">Loading order...</div>
       </DashboardLayout>
     );
   }
@@ -175,118 +179,122 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
   if (!workOrder) {
     return (
       <DashboardLayout>
-        <div className="py-8 text-center text-red-500 text-xs">Order not found.</div>
+        <div className="py-12 text-center text-red-500 text-xs">Order not found.</div>
       </DashboardLayout>
     );
   }
 
   return (
     <DashboardLayout>
-      <div className="space-y-4">
+      <div className="space-y-4 md:space-y-6">
         {/* Header */}
-        <div className="apple-glass rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="apple-glass rounded-2xl p-4 md:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <Link
               href="/work-orders"
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-slate-900 mb-1"
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-slate-900 mb-1.5 transition-colors"
             >
               <ArrowLeft className="h-3 w-3" />
-              Govt Orders
+              <span>Back to Govt Orders</span>
             </Link>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-900 text-white">
-                Govt Intake
+              <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-slate-900 text-white shadow-xs">
+                Govt Inward
               </span>
-              <h1 className="text-base md:text-lg font-bold text-slate-900">{workOrder.woNumber}</h1>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700">
+              <h1 className="text-base md:text-lg font-bold text-slate-900 tracking-tight">{workOrder.woNumber}</h1>
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
                 {workOrder.status}
               </span>
             </div>
-            <p className="text-xs text-slate-500 truncate max-w-md">{workOrder.departmentName}</p>
+            <p className="text-xs text-slate-500 truncate max-w-md mt-0.5">{workOrder.departmentName}</p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 self-start sm:self-auto">
             {runOrders.length > 0 && (
               <Link
                 href="/maker-checker"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-xs"
+                className="apple-button-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold shadow-md cursor-pointer"
               >
                 <Send className="h-3.5 w-3.5" />
-                <span>RO Dispatch Screen</span>
+                <span>RO Dispatch Screen ({runOrders.length})</span>
               </Link>
             )}
           </div>
         </div>
 
         {successMsg && (
-          <div className="rounded-xl bg-emerald-50 p-3 text-xs text-emerald-800 flex items-center gap-2 border border-emerald-200">
+          <div className="rounded-2xl bg-emerald-50/90 p-3.5 text-xs text-emerald-800 flex items-center gap-2 border border-emerald-200 shadow-sm">
             <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-            <span>{successMsg}</span>
+            <span className="font-medium">{successMsg}</span>
           </div>
         )}
 
-        {/* Specs Pill Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          <div className="apple-glass rounded-xl p-3">
-            <span className="text-[10px] font-bold text-slate-400 uppercase">Subject</span>
-            <div className="text-xs font-semibold text-slate-900 truncate mt-0.5">{workOrder.subject}</div>
+        {/* Specs Pill Grid with Apple Depth */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="apple-depth-card p-3.5">
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Subject</span>
+            <div className="text-xs font-bold text-slate-900 truncate mt-1">{workOrder.subject}</div>
           </div>
-          <div className="apple-glass rounded-xl p-3">
-            <span className="text-[10px] font-bold text-slate-400 uppercase">Target Date</span>
-            <div className="text-xs font-bold text-red-600 mt-0.5">{workOrder.targetDate}</div>
+          <div className="apple-depth-card p-3.5">
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Target Date</span>
+            <div className="text-xs font-extrabold text-red-600 mt-1">{workOrder.targetDate}</div>
           </div>
-          <div className="apple-glass rounded-xl p-3">
-            <span className="text-[10px] font-bold text-slate-400 uppercase">Dimensions</span>
-            <div className="text-xs font-bold text-slate-900 mt-0.5">{workOrder.widthCm}×{workOrder.heightCm} cm</div>
+          <div className="apple-depth-card p-3.5">
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Dimensions</span>
+            <div className="text-xs font-extrabold text-slate-900 mt-1">{workOrder.widthCm}×{workOrder.heightCm} cm ({workOrder.totalSizeSqCm} sq cm)</div>
           </div>
-          <div className="apple-glass rounded-xl p-3">
-            <span className="text-[10px] font-bold text-slate-400 uppercase">Creatives</span>
-            <div className="text-xs font-bold text-purple-700 mt-0.5">{creatives.length} Files Linked</div>
+          <div className="apple-depth-card p-3.5">
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Creatives</span>
+            <div className="text-xs font-extrabold text-purple-700 mt-1">{creatives.length} Files Linked</div>
           </div>
         </div>
 
-        {/* Issued ROs */}
+        {/* Issued ROs Section */}
         {runOrders.length > 0 && (
-          <div className="apple-glass rounded-2xl overflow-hidden">
-            <div className="p-3.5 border-b border-slate-100 flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-800">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold text-slate-900 tracking-tight">
                 Agency Release Orders (RO) Issued to Newspapers ({runOrders.length})
-              </span>
+              </h2>
+              <span className="text-xs text-slate-500">Official Letterhead Orders</span>
             </div>
 
-            {/* Desktop Table */}
-            <div className="hidden md:block overflow-x-auto">
+            {/* Desktop Table View */}
+            <div className="hidden md:block apple-depth-card overflow-hidden">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50/50 text-slate-400 uppercase text-[10px] font-bold">
+                <thead className="bg-slate-50/70 border-b border-slate-100 text-slate-400 uppercase text-[10px] font-bold">
                   <tr>
-                    <th className="px-4 py-2.5">RO #</th>
-                    <th className="px-4 py-2.5">Newspaper</th>
-                    <th className="px-4 py-2.5">Gross (₹)</th>
-                    <th className="px-4 py-2.5">Agency Net (₹)</th>
-                    <th className="px-4 py-2.5">Email Status</th>
-                    <th className="px-4 py-2.5 text-right">PDF</th>
+                    <th className="px-4 py-3">RO #</th>
+                    <th className="px-4 py-3">Newspaper</th>
+                    <th className="px-4 py-3">Gross (₹)</th>
+                    <th className="px-4 py-3">Agency Net (₹)</th>
+                    <th className="px-4 py-3">Email Status</th>
+                    <th className="px-4 py-3 text-right">PDF</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {runOrders.map((ro) => (
-                    <tr key={ro.id} className="hover:bg-slate-50/50">
-                      <td className="px-4 py-2.5 font-bold text-blue-600">{ro.roNumber}</td>
-                      <td className="px-4 py-2.5 font-medium text-slate-800">{ro.newspaperName}</td>
-                      <td className="px-4 py-2.5 font-medium">₹{ro.grossAmount?.toLocaleString('en-IN')}</td>
-                      <td className="px-4 py-2.5 font-bold text-slate-900">₹{ro.netPayable?.toLocaleString('en-IN')}</td>
-                      <td className="px-4 py-2.5">
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                          ro.emailStatus === 'Sent' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
+                    <tr key={ro.id} className="hover:bg-slate-50/60 transition-colors">
+                      <td className="px-4 py-3 font-bold text-blue-600">{ro.roNumber}</td>
+                      <td className="px-4 py-3 font-semibold text-slate-800">{ro.newspaperName}</td>
+                      <td className="px-4 py-3 font-semibold">₹{ro.grossAmount?.toLocaleString('en-IN')}</td>
+                      <td className="px-4 py-3 font-extrabold text-slate-900">₹{ro.netPayable?.toLocaleString('en-IN')}</td>
+                      <td className="px-4 py-3">
+                        <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                          ro.emailStatus === 'Sent' 
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200' 
+                            : 'bg-amber-50 text-amber-700 border-amber-200'
                         }`}>
                           {ro.emailStatus}
                         </span>
                       </td>
-                      <td className="px-4 py-2.5 text-right">
+                      <td className="px-4 py-3 text-right">
                         <button
                           onClick={() => handleDownloadPdf(ro)}
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:text-blue-800"
+                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs transition-colors cursor-pointer"
                         >
-                          <Download className="h-3 w-3" /> PDF
+                          <Download className="h-3.5 w-3.5" /> 
+                          <span>Download PDF</span>
                         </button>
                       </td>
                     </tr>
@@ -295,20 +303,21 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
               </table>
             </div>
 
-            {/* Mobile View */}
-            <div className="md:hidden divide-y divide-slate-100">
+            {/* Mobile View: Distinct Apple Depth Cards */}
+            <div className="md:hidden space-y-2.5">
               {runOrders.map((ro) => (
-                <div key={ro.id} className="p-3 flex items-center justify-between text-xs">
+                <div key={ro.id} className="apple-depth-card p-3.5 flex items-center justify-between text-xs">
                   <div>
-                    <div className="font-bold text-blue-600">{ro.roNumber}</div>
-                    <div className="text-slate-800 font-medium">{ro.newspaperName}</div>
-                    <div className="text-[11px] text-slate-500">Net: ₹{ro.netPayable?.toLocaleString('en-IN')}</div>
+                    <div className="font-extrabold text-xs text-blue-600">{ro.roNumber}</div>
+                    <div className="text-slate-900 font-bold mt-0.5">{ro.newspaperName}</div>
+                    <div className="text-[11px] text-slate-500 font-medium">Net: ₹{ro.netPayable?.toLocaleString('en-IN')}</div>
                   </div>
                   <button
                     onClick={() => handleDownloadPdf(ro)}
-                    className="p-2 rounded-xl bg-slate-100 text-slate-700"
+                    className="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 transition-colors cursor-pointer"
+                    title="Download RO PDF"
                   >
-                    <Download className="h-3.5 w-3.5" />
+                    <Download className="h-4 w-4" />
                   </button>
                 </div>
               ))}
@@ -316,14 +325,17 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
           </div>
         )}
 
-        {/* Newspaper Selector & Rate Calculator */}
-        <div className="apple-glass rounded-2xl overflow-hidden space-y-2 p-3.5">
-          <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-            <span className="text-xs font-bold text-slate-800">Select Newspapers to Issue ROs</span>
+        {/* Newspaper Selector & Rate Calculator with Depth */}
+        <div className="apple-depth-card p-4 md:p-5 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-100 gap-2">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900 tracking-tight">Select Newspapers to Issue ROs</h2>
+              <p className="text-[11px] text-slate-400">Configure DAVP base rates, premiums & agency 15% discount</p>
+            </div>
             <button
               onClick={handleGenerateRos}
               disabled={generating}
-              className="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs disabled:opacity-50"
+              className="apple-button-primary px-4 py-2 rounded-xl text-xs font-bold shadow-md disabled:opacity-50 cursor-pointer self-start sm:self-auto"
             >
               {generating ? 'Processing...' : 'Issue Agency ROs to Papers'}
             </button>
@@ -332,15 +344,15 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
           {/* Desktop Table View */}
           <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50/50 text-slate-400 uppercase text-[10px] font-bold">
+              <thead className="bg-slate-50/70 border-b border-slate-100 text-slate-400 uppercase text-[10px] font-bold">
                 <tr>
-                  <th className="px-3 py-2 w-8 text-center">Select</th>
-                  <th className="px-3 py-2">Newspaper</th>
-                  <th className="px-3 py-2">Position</th>
-                  <th className="px-3 py-2">Print</th>
-                  <th className="px-3 py-2">Rate (₹)</th>
-                  <th className="px-3 py-2">Gross (₹)</th>
-                  <th className="px-3 py-2">Net (₹)</th>
+                  <th className="px-3 py-2.5 w-10 text-center">Select</th>
+                  <th className="px-3 py-2.5">Newspaper</th>
+                  <th className="px-3 py-2.5">Position</th>
+                  <th className="px-3 py-2.5">Print</th>
+                  <th className="px-3 py-2.5">Rate (₹)</th>
+                  <th className="px-3 py-2.5">Gross (₹)</th>
+                  <th className="px-3 py-2.5">Net (₹)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -364,24 +376,24 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
                   });
 
                   return (
-                    <tr key={paper.id} className={conf.selected ? 'bg-blue-50/30' : ''}>
-                      <td className="px-3 py-2 text-center">
+                    <tr key={paper.id} className={conf.selected ? 'bg-blue-50/30' : 'hover:bg-slate-50/40'}>
+                      <td className="px-3 py-2.5 text-center">
                         <input
                           type="checkbox"
                           checked={conf.selected}
                           onChange={() => handleToggleSelect(paper.id)}
-                          className="rounded text-blue-600 cursor-pointer"
+                          className="rounded text-blue-600 cursor-pointer h-4 w-4"
                         />
                       </td>
-                      <td className="px-3 py-2 font-semibold text-slate-800">
+                      <td className="px-3 py-2.5 font-bold text-slate-900">
                         {paper.newspaperName}
-                        <span className="text-[10px] text-slate-400 block">{paper.edition}</span>
+                        <span className="text-[10px] text-slate-400 block font-normal">{paper.edition}</span>
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-3 py-2.5">
                         <select
                           value={conf.position}
                           onChange={(e) => handleConfigChange(paper.id, 'position', e.target.value)}
-                          className="text-[11px] rounded border border-slate-200 p-1 bg-white"
+                          className="apple-input text-[11px] p-1.5 bg-white font-medium"
                         >
                           <option value="Any / Inside Page">Inside Page</option>
                           <option value="Front Page">Front (+50%)</option>
@@ -389,19 +401,19 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
                           <option value="Page 3">Page 3 (+25%)</option>
                         </select>
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-3 py-2.5">
                         <select
                           value={conf.printType}
                           onChange={(e) => handleConfigChange(paper.id, 'printType', e.target.value)}
-                          className="text-[11px] rounded border border-slate-200 p-1 bg-white"
+                          className="apple-input text-[11px] p-1.5 bg-white font-medium"
                         >
                           <option value="Color">Color (+25%)</option>
                           <option value="B&W">B&W</option>
                         </select>
                       </td>
-                      <td className="px-3 py-2 text-slate-600">₹{figures.effectiveRate}</td>
-                      <td className="px-3 py-2 font-medium">₹{figures.grossAmount.toLocaleString('en-IN')}</td>
-                      <td className="px-3 py-2 font-bold text-slate-900">₹{figures.netPayable.toLocaleString('en-IN')}</td>
+                      <td className="px-3 py-2.5 text-slate-700 font-semibold">₹{figures.effectiveRate}</td>
+                      <td className="px-3 py-2.5 font-semibold text-slate-800">₹{figures.grossAmount.toLocaleString('en-IN')}</td>
+                      <td className="px-3 py-2.5 font-extrabold text-blue-700">₹{figures.netPayable.toLocaleString('en-IN')}</td>
                     </tr>
                   );
                 })}
@@ -409,8 +421,8 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
             </table>
           </div>
 
-          {/* Mobile Card View (Zero Horizontal Scroll!) */}
-          <div className="md:hidden space-y-2">
+          {/* Mobile Individual Depth Cards */}
+          <div className="md:hidden space-y-2.5">
             {allNewspapers.map((paper) => {
               const conf = selections[paper.id] || {
                 selected: false,
@@ -434,8 +446,8 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
                 <div
                   key={paper.id}
                   onClick={() => handleToggleSelect(paper.id)}
-                  className={`p-3 rounded-xl border text-xs transition cursor-pointer ${
-                    conf.selected ? 'bg-blue-50/50 border-blue-300' : 'bg-slate-50 border-slate-200'
+                  className={`apple-depth-card p-3.5 space-y-2 text-xs transition-all cursor-pointer ${
+                    conf.selected ? 'ring-2 ring-blue-600 bg-blue-50/20' : ''
                   }`}
                 >
                   <div className="flex items-center justify-between">
@@ -444,20 +456,20 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
                         type="checkbox"
                         checked={conf.selected}
                         onChange={() => {}}
-                        className="rounded text-blue-600 pointer-events-none"
+                        className="rounded text-blue-600 pointer-events-none h-4 w-4"
                       />
                       <span className="font-bold text-slate-900">{paper.newspaperName}</span>
                     </div>
-                    <span className="font-bold text-blue-700">₹{figures.netPayable.toLocaleString('en-IN')}</span>
+                    <span className="font-extrabold text-blue-700">₹{figures.netPayable.toLocaleString('en-IN')}</span>
                   </div>
 
-                  <div className="text-[11px] text-slate-500 mt-0.5">{paper.edition} ({paper.language})</div>
+                  <div className="text-[11px] text-slate-500">{paper.edition} ({paper.language})</div>
 
-                  <div className="grid grid-cols-2 gap-2 mt-2 pt-2 border-t border-slate-200/60" onClick={(e) => e.stopPropagation()}>
+                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100" onClick={(e) => e.stopPropagation()}>
                     <select
                       value={conf.position}
                       onChange={(e) => handleConfigChange(paper.id, 'position', e.target.value)}
-                      className="text-[11px] rounded-lg border border-slate-200 p-1 bg-white"
+                      className="apple-input text-[11px] p-1.5 bg-white font-medium"
                     >
                       <option value="Any / Inside Page">Inside Page</option>
                       <option value="Front Page">Front (+50%)</option>
@@ -468,7 +480,7 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
                     <select
                       value={conf.printType}
                       onChange={(e) => handleConfigChange(paper.id, 'printType', e.target.value)}
-                      className="text-[11px] rounded-lg border border-slate-200 p-1 bg-white"
+                      className="apple-input text-[11px] p-1.5 bg-white font-medium"
                     >
                       <option value="Color">Color (+25%)</option>
                       <option value="B&W">B&W</option>
