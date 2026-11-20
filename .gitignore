@@ -1,0 +1,19 @@
+node_modules/
+.next/
+out/
+build/
+dist/
+
+# Environment files
+.env*.local
+.env
+
+# Database files
+*.db
+*.db-shm
+*.db-wal
+drizzle/
+
+# OS files
+.DS_Store
+Thumbs.db
