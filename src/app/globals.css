@@ -118,6 +118,20 @@ nextjs-portal,
     inset 0 1px 0 rgba(255, 255, 255, 1);
 }
 
+/* 1b. Dark Apple VisionOS Card with Specular Indigo Glow & Crisp Contrast */
+.neo-dark-card {
+  background: linear-gradient(135deg, #090d16 0%, #0f172a 50%, #1e1b4b 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 1.5rem;
+  box-shadow: 
+    0 10px 30px -5px rgba(15, 23, 42, 0.45),
+    0 20px 45px -10px rgba(79, 70, 229, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+}
+
 /* 2. Tactile Neumorphic Inset Input / Search Well (ref_6, ref_7) */
 .neo-recessed-well {
   background: #f1f4f9;

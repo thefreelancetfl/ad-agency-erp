@@ -239,7 +239,7 @@ export default function BillingPage() {
 
         {/* Invoice Summary Card with Tactile Dark Gradient & 3D Badges */}
         {activeWo && (
-          <div className="neo-glass-card p-5 md:p-6 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-850 text-white space-y-4 border-slate-700 shadow-xl">
+          <div className="neo-dark-card p-5 md:p-6 text-white space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-700/80 pb-4">
               <div>
                 <div className="flex items-center gap-2">
