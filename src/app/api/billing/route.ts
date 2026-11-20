@@ -10,7 +10,11 @@ export async function GET() {
       id: proofAndBilling.id,
       roId: proofAndBilling.roId,
       workOrderId: proofAndBilling.workOrderId,
-      tearSheetUrl: proofAndBilling.tearSheetUrl,
+      isPublished: proofAndBilling.isPublished,
+      publishedDate: proofAndBilling.publishedDate,
+      isFullNewspaperReceived: proofAndBilling.isFullNewspaperReceived,
+      voucherCopiesCount: proofAndBilling.voucherCopiesCount,
+      voucherArchiveRef: proofAndBilling.voucherArchiveRef,
       newspaperBillNumber: proofAndBilling.newspaperBillNumber,
       newspaperBillDate: proofAndBilling.newspaperBillDate,
       newspaperBillAmount: proofAndBilling.newspaperBillAmount,
@@ -22,6 +26,8 @@ export async function GET() {
       updatedAt: proofAndBilling.updatedAt,
       // RO Details
       roNumber: runOrders.roNumber,
+      position: runOrders.position,
+      printType: runOrders.printType,
       grossAmount: runOrders.grossAmount,
       discountAmount: runOrders.discountAmount,
       netPayable: runOrders.netPayable,
@@ -30,8 +36,12 @@ export async function GET() {
       newspaperName: mediaMaster.newspaperName,
       edition: mediaMaster.edition,
       language: mediaMaster.language,
+      contactNumber: mediaMaster.contactNumber,
+      contactPerson: mediaMaster.contactPerson,
       // Work Order Details
       woNumber: workOrders.woNumber,
+      stateCode: workOrders.stateCode,
+      deptCode: workOrders.deptCode,
       departmentName: workOrders.departmentName,
       subject: workOrders.subject,
       targetDate: workOrders.targetDate,
@@ -53,11 +63,25 @@ export async function POST(req: Request) {
   try {
     const user = await getCurrentUser();
     if (!user) {
-      return NextResponse.json({ error: 'अनधिकृत' }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const body = await req.json();
-    const { id, roId, tearSheetUrl, newspaperBillNumber, newspaperBillAmount, govtBillNumber, paymentStatus, objectionStatus, objectionRemarks } = body;
+    const {
+      id,
+      roId,
+      isPublished,
+      publishedDate,
+      isFullNewspaperReceived,
+      voucherCopiesCount,
+      voucherArchiveRef,
+      newspaperBillNumber,
+      newspaperBillAmount,
+      govtBillNumber,
+      paymentStatus,
+      objectionStatus,
+      objectionRemarks
+    } = body;
 
     let targetId = id;
     if (!targetId && roId) {
@@ -66,19 +90,23 @@ export async function POST(req: Request) {
     }
 
     if (targetId) {
-      await db.update(proofAndBilling).set({
-        tearSheetUrl: tearSheetUrl !== undefined ? tearSheetUrl : undefined,
-        newspaperBillNumber: newspaperBillNumber !== undefined ? newspaperBillNumber : undefined,
-        newspaperBillAmount: newspaperBillAmount !== undefined ? Number(newspaperBillAmount) : undefined,
-        govtBillNumber: govtBillNumber !== undefined ? govtBillNumber : undefined,
-        paymentStatus: paymentStatus !== undefined ? paymentStatus : undefined,
-        objectionStatus: objectionStatus !== undefined ? objectionStatus : undefined,
-        objectionRemarks: objectionRemarks !== undefined ? objectionRemarks : undefined,
-        updatedAt: new Date().toISOString(),
-      }).where(eq(proofAndBilling.id, targetId));
+      const updateData: any = { updatedAt: new Date().toISOString() };
+      if (isPublished !== undefined) updateData.isPublished = isPublished ? 1 : 0;
+      if (publishedDate !== undefined) updateData.publishedDate = publishedDate;
+      if (isFullNewspaperReceived !== undefined) updateData.isFullNewspaperReceived = isFullNewspaperReceived ? 1 : 0;
+      if (voucherCopiesCount !== undefined) updateData.voucherCopiesCount = Number(voucherCopiesCount);
+      if (voucherArchiveRef !== undefined) updateData.voucherArchiveRef = voucherArchiveRef;
+      if (newspaperBillNumber !== undefined) updateData.newspaperBillNumber = newspaperBillNumber;
+      if (newspaperBillAmount !== undefined) updateData.newspaperBillAmount = Number(newspaperBillAmount);
+      if (govtBillNumber !== undefined) updateData.govtBillNumber = govtBillNumber;
+      if (paymentStatus !== undefined) updateData.paymentStatus = paymentStatus;
+      if (objectionStatus !== undefined) updateData.objectionStatus = objectionStatus;
+      if (objectionRemarks !== undefined) updateData.objectionRemarks = objectionRemarks;
+
+      await db.update(proofAndBilling).set(updateData).where(eq(proofAndBilling.id, targetId));
     }
 
-    return NextResponse.json({ success: true, message: 'बिलिंग एवं प्रूफ रिकॉर्ड अपडेट हुआ' });
+    return NextResponse.json({ success: true, message: 'Record updated successfully' });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }

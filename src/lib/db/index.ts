@@ -4,41 +4,36 @@ import * as schema from './schema';
 import path from 'path';
 import fs from 'fs';
 
-// Database path
 const dbPath = process.env.DATABASE_URL || path.join(process.cwd(), 'ad_agency.db');
 
-// Ensure directory exists if needed
 const dbDir = path.dirname(dbPath);
 if (!fs.existsSync(dbDir)) {
   fs.mkdirSync(dbDir, { recursive: true });
 }
 
-// Single instance for Next.js hot reload
 const globalForDb = global as unknown as { sqlite: Database.Database | undefined };
 
 export const sqlite = globalForDb.sqlite || new Database(dbPath);
 if (process.env.NODE_ENV !== 'production') globalForDb.sqlite = sqlite;
 
-// Initialize tables if they don't exist
 sqlite.pragma('journal_mode = WAL');
 sqlite.pragma('foreign_keys = ON');
 
 export const db = drizzle(sqlite, { schema });
 
-// Auto migrate / create tables
 export function initDbSchema() {
   sqlite.exec(`
     CREATE TABLE IF NOT EXISTS agency_settings (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
-      agency_name TEXT DEFAULT 'राष्ट्र मीडिया एजेंसी (Rashtra Media Agency)',
-      tagline TEXT DEFAULT 'Government & Commercial Advertising ERP',
-      address TEXT DEFAULT '104, प्रेस काम्प्लेक्स, महाराणा प्रताप नगर, भोपाल (म.प्र.) - 462011',
-      phone TEXT DEFAULT '+91 98260 00000',
-      email TEXT DEFAULT 'info@rashtramedia.in',
+      agency_name TEXT DEFAULT 'National Media Advertising Agency',
+      tagline TEXT DEFAULT 'Government Directorate & CBC/DAVP Accredited Agency',
+      address TEXT DEFAULT 'Plot 42, Zone-1, MP Nagar, Bhopal, MP - 462011',
+      phone TEXT DEFAULT '+91 755 2468000',
+      email TEXT DEFAULT 'contact@nationalmedia.in',
       gst_number TEXT DEFAULT '23AAAAA0000A1Z5',
       pan_number TEXT DEFAULT 'AAAAA0000A',
       bank_name TEXT DEFAULT 'State Bank of India',
-      bank_account_no TEXT DEFAULT '38947291038',
+      bank_account_no TEXT DEFAULT '309812456789',
       bank_ifsc TEXT DEFAULT 'SBIN0001234',
       logo_url TEXT DEFAULT '',
       letterhead_template TEXT DEFAULT 'modern',
@@ -102,13 +97,20 @@ export function initDbSchema() {
 
     CREATE TABLE IF NOT EXISTS work_orders (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
+      state_code TEXT DEFAULT 'MP',
+      dept_code TEXT DEFAULT 'DIPR',
       wo_number TEXT NOT NULL UNIQUE,
       department_name TEXT NOT NULL,
       subject TEXT NOT NULL,
-      target_date TEXT NOT NULL,
-      width_cm REAL NOT NULL,
-      height_cm REAL NOT NULL,
-      total_size_sq_cm REAL NOT NULL,
+      targetDate TEXT,
+      target_date TEXT,
+      widthCm REAL,
+      width_cm REAL,
+      heightCm REAL,
+      height_cm REAL,
+      totalSizeSqCm REAL,
+      total_size_sq_cm REAL,
+      govtGrossBudget REAL DEFAULT 0.0,
       govt_gross_budget REAL DEFAULT 0.0,
       original_pdf_url TEXT,
       status TEXT DEFAULT 'draft',
@@ -133,7 +135,7 @@ export function initDbSchema() {
       ro_number TEXT NOT NULL UNIQUE,
       work_order_id INTEGER NOT NULL REFERENCES work_orders(id),
       newspaper_id INTEGER NOT NULL REFERENCES media_master(id),
-      position TEXT DEFAULT 'Any / Inside Page',
+      position TEXT DEFAULT 'Inside Page',
       print_type TEXT DEFAULT 'Color',
       base_rate REAL NOT NULL,
       premium_pct REAL DEFAULT 0.0,
@@ -157,6 +159,11 @@ export function initDbSchema() {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       ro_id INTEGER NOT NULL REFERENCES run_orders(id),
       work_order_id INTEGER NOT NULL REFERENCES work_orders(id),
+      is_published INTEGER DEFAULT 0,
+      published_date TEXT,
+      is_full_newspaper_received INTEGER DEFAULT 0,
+      voucher_copies_count INTEGER DEFAULT 2,
+      voucher_archive_ref TEXT,
       tear_sheet_url TEXT,
       newspaper_bill_number TEXT,
       newspaper_bill_date TEXT,
@@ -180,7 +187,15 @@ export function initDbSchema() {
       created_at TEXT NOT NULL
     );
   `);
+
+  // Safely alter existing tables if columns are missing
+  try { sqlite.exec("ALTER TABLE proof_and_billing ADD COLUMN is_published INTEGER DEFAULT 0;"); } catch {}
+  try { sqlite.exec("ALTER TABLE proof_and_billing ADD COLUMN published_date TEXT;"); } catch {}
+  try { sqlite.exec("ALTER TABLE proof_and_billing ADD COLUMN is_full_newspaper_received INTEGER DEFAULT 0;"); } catch {}
+  try { sqlite.exec("ALTER TABLE proof_and_billing ADD COLUMN voucher_copies_count INTEGER DEFAULT 2;"); } catch {}
+  try { sqlite.exec("ALTER TABLE proof_and_billing ADD COLUMN voucher_archive_ref TEXT;"); } catch {}
+  try { sqlite.exec("ALTER TABLE work_orders ADD COLUMN state_code TEXT DEFAULT 'MP';"); } catch {}
+  try { sqlite.exec("ALTER TABLE work_orders ADD COLUMN dept_code TEXT DEFAULT 'DIPR';"); } catch {}
 }
 
-// Ensure tables exist on boot
 initDbSchema();
