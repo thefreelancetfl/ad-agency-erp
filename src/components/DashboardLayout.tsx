@@ -32,36 +32,32 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-900/10 backdrop-blur-2xl text-slate-800">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-10 w-10 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
-          <p className="text-xs font-bold text-slate-600">लोड हो रहा है...</p>
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 text-slate-800">
+        <div className="flex flex-col items-center gap-2">
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-900 border-t-transparent" />
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex h-screen overflow-hidden">
-      {/* Desktop Sidebar & Mobile Drawer */}
+    <div className="flex h-screen overflow-hidden w-full max-w-full">
       <Sidebar
         userRole={user?.role}
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
       />
 
-      <div className="flex flex-1 flex-col overflow-y-auto">
+      <div className="flex flex-1 flex-col overflow-y-auto overflow-x-hidden w-full min-w-0">
         <Navbar
           user={user}
           onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
         />
 
-        {/* Content Area with bottom padding on mobile for the floating dock */}
-        <main className="flex-1 p-3 md:p-6 lg:p-6 max-w-7xl w-full mx-auto pb-24 lg:pb-8">
+        <main className="flex-1 p-2 md:p-6 max-w-7xl w-full mx-auto pb-20 lg:pb-6 min-w-0">
           {children}
         </main>
 
-        {/* Apple-style Floating Bottom Dock for Mobile */}
         <MobileBottomNav
           userRole={user?.role}
           onOpenMore={() => setSidebarOpen(true)}

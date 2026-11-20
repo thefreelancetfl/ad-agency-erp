@@ -5,16 +5,10 @@ import DashboardLayout from '@/components/DashboardLayout';
 import Link from 'next/link';
 import {
   ArrowLeft,
-  FileText,
-  Building2,
-  Calculator,
   Download,
   Send,
   CheckCircle2,
-  AlertCircle,
   Sparkles,
-  Layers,
-  Printer,
 } from 'lucide-react';
 import { calculateRoFigures } from '@/lib/calculations';
 import { generateRoPdf } from '@/lib/pdfGenerator';
@@ -30,7 +24,6 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
   const [agencySettings, setAgencySettings] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
-  // Selected newspapers configuration state for RO generation
   const [selections, setSelections] = useState<Record<number, {
     selected: boolean;
     position: 'Any / Inside Page' | 'Front Page' | 'Back Page' | 'Page 3';
@@ -59,7 +52,6 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
       setAllNewspapers(papers);
       setAgencySettings(setRes?.settings || null);
 
-      // Pre-initialize selections for unassigned newspapers
       const initSel: any = {};
       papers.forEach((p: any) => {
         initSel[p.id] = {
@@ -101,7 +93,6 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
     }));
   };
 
-  // Generate All Selected ROs
   const handleGenerateRos = async () => {
     const selectedItems = Object.entries(selections)
       .filter(([_, conf]) => conf.selected)
@@ -113,7 +104,7 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
       }));
 
     if (selectedItems.length === 0) {
-      alert('कृपया कम से कम एक समाचार पत्र का चयन करें।');
+      alert('Select at least one newspaper.');
       return;
     }
 
@@ -131,7 +122,7 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'RO जेनरेशन में त्रुटि');
+      if (!res.ok) throw new Error(data.error || 'Failed to generate ROs');
 
       setSuccessMsg(data.message);
       await fetchData();
@@ -142,17 +133,16 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
     }
   };
 
-  // Download PDF for an individual RO
   const handleDownloadPdf = (ro: any) => {
     const doc = generateRoPdf({
-      agencyName: agencySettings?.agencyName || 'राष्ट्र मीडिया एडवरटाइजिंग एजेंसी',
-      agencyAddress: agencySettings?.address || 'प्रेस काम्प्लेक्स, भोपाल (म.प्र.)',
+      agencyName: agencySettings?.agencyName || 'Rashtra Media Agency',
+      agencyAddress: agencySettings?.address || 'Press Complex, Bhopal (MP)',
       agencyPhone: agencySettings?.phone || '+91 755 2468000',
       agencyEmail: agencySettings?.email || 'contact@rashtramedia.in',
       agencyGst: agencySettings?.gstNumber || '23AAAAA0000A1Z5',
       roNumber: ro.roNumber,
-      date: new Date().toLocaleDateString('en-IN'),
-      newspaperName: ro.newspaperName || 'दैनिक भास्कर',
+      date: new Date().toLocaleDateString('en-GB'),
+      newspaperName: ro.newspaperName || 'Dainik Bhaskar',
       edition: ro.edition || 'Main Edition',
       language: ro.language || 'Hindi',
       departmentName: workOrder.departmentName,
@@ -177,7 +167,7 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
   if (loading) {
     return (
       <DashboardLayout>
-        <div className="py-12 text-center text-slate-500">विवरण लोड हो रहा है...</div>
+        <div className="py-8 text-center text-slate-400 text-xs">Loading order...</div>
       </DashboardLayout>
     );
   }
@@ -185,156 +175,115 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
   if (!workOrder) {
     return (
       <DashboardLayout>
-        <div className="py-12 text-center text-red-500">वर्क ऑर्डर नहीं मिला।</div>
+        <div className="py-8 text-center text-red-500 text-xs">Order not found.</div>
       </DashboardLayout>
     );
   }
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        {/* Navigation & Status Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-          <div className="space-y-1">
+      <div className="space-y-4">
+        {/* Header */}
+        <div className="apple-glass rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
             <Link
               href="/work-orders"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900"
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-slate-900 mb-1"
             >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              सभी वर्क ऑर्डर
+              <ArrowLeft className="h-3 w-3" />
+              Orders
             </Link>
-            <h2 className="text-xl md:text-2xl font-extrabold text-slate-900">
-              {workOrder.woNumber}
-            </h2>
-            <p className="text-xs md:text-sm text-slate-500 font-medium">
-              {workOrder.departmentName}
-            </p>
+            <div className="flex items-center gap-2">
+              <h1 className="text-base md:text-lg font-bold text-slate-900">{workOrder.woNumber}</h1>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700">
+                {workOrder.status}
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 truncate max-w-md">{workOrder.departmentName}</p>
           </div>
 
-          <div className="flex items-center gap-3">
-            <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800 border border-blue-200">
-              {workOrder.status === 'ro_generated' ? 'RO तैयार' : workOrder.status === 'dispatched' ? 'ईमेल प्रेषित' : workOrder.status}
-            </span>
-
+          <div className="flex items-center gap-2">
             {runOrders.length > 0 && (
               <Link
                 href="/maker-checker"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-semibold shadow-xs"
               >
-                <Send className="h-4 w-4" />
-                मेकर-चेकर डिस्पैच स्क्रीन
+                <Send className="h-3.5 w-3.5" />
+                <span>Dispatch Screen</span>
               </Link>
             )}
           </div>
         </div>
 
         {successMsg && (
-          <div className="rounded-xl bg-emerald-50 p-4 text-xs md:text-sm text-emerald-800 flex items-center gap-2 border border-emerald-200">
-            <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
+          <div className="rounded-xl bg-emerald-50 p-3 text-xs text-emerald-800 flex items-center gap-2 border border-emerald-200">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
             <span>{successMsg}</span>
           </div>
         )}
 
-        {/* Work Order Key Specifications */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-            <div className="text-xs font-semibold text-slate-500 uppercase">विज्ञापन विषय</div>
-            <div className="text-sm font-bold text-slate-900 mt-1">{workOrder.subject}</div>
+        {/* Specs Pill Grid */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div className="apple-glass rounded-xl p-3">
+            <span className="text-[10px] font-bold text-slate-400 uppercase">Subject</span>
+            <div className="text-xs font-semibold text-slate-900 truncate mt-0.5">{workOrder.subject}</div>
           </div>
-
-          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-            <div className="text-xs font-semibold text-slate-500 uppercase">प्रकाशन तिथि</div>
-            <div className="text-base font-extrabold text-red-600 mt-1">{workOrder.targetDate}</div>
-            <div className="text-[11px] text-slate-400">अनिवार्य तारीख</div>
+          <div className="apple-glass rounded-xl p-3">
+            <span className="text-[10px] font-bold text-slate-400 uppercase">Target Date</span>
+            <div className="text-xs font-bold text-red-600 mt-0.5">{workOrder.targetDate}</div>
           </div>
-
-          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-            <div className="text-xs font-semibold text-slate-500 uppercase">विज्ञापन आकार (Size)</div>
-            <div className="text-base font-extrabold text-blue-700 mt-1">
-              {workOrder.widthCm} × {workOrder.heightCm} सेमी
-            </div>
-            <div className="text-[11px] text-slate-500">{workOrder.totalSizeSqCm} वर्ग सेमी</div>
+          <div className="apple-glass rounded-xl p-3">
+            <span className="text-[10px] font-bold text-slate-400 uppercase">Dimensions</span>
+            <div className="text-xs font-bold text-slate-900 mt-0.5">{workOrder.widthCm}×{workOrder.heightCm} cm</div>
           </div>
-
-          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-            <div className="text-xs font-semibold text-slate-500 uppercase">मैप किए गए क्रिएटिव</div>
-            <div className="flex flex-wrap gap-1 mt-1.5">
-              {creatives.map((c, i) => (
-                <span
-                  key={i}
-                  className="px-2 py-0.5 rounded text-[11px] font-bold bg-purple-100 text-purple-800 border border-purple-200"
-                >
-                  {c.language} ({c.fileType})
-                </span>
-              ))}
-            </div>
+          <div className="apple-glass rounded-xl p-3">
+            <span className="text-[10px] font-bold text-slate-400 uppercase">Creatives</span>
+            <div className="text-xs font-bold text-purple-700 mt-0.5">{creatives.length} Files Linked</div>
           </div>
         </div>
 
-        {/* Existing Run Orders Table */}
+        {/* Issued ROs */}
         {runOrders.length > 0 && (
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-            <div className="p-4 md:p-5 border-b border-slate-200 flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-bold text-slate-900">
-                  वर्तमान जारी रिलीज़ ऑर्डर (Generated ROs - {runOrders.length})
-                </h3>
-                <p className="text-xs text-slate-500">
-                  इन समाचार पत्रों के लिए अधिकृत आदेश बन चुके हैं
-                </p>
-              </div>
+          <div className="apple-glass rounded-2xl overflow-hidden">
+            <div className="p-3.5 border-b border-slate-100 flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-800">
+                Generated Release Orders ({runOrders.length})
+              </span>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs md:text-sm">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[11px] font-bold">
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50/50 text-slate-400 uppercase text-[10px] font-bold">
                   <tr>
-                    <th className="px-4 py-3">RO संख्या</th>
-                    <th className="px-4 py-3">अखबार व संस्करण</th>
-                    <th className="px-4 py-3">पोजिशन / कलर</th>
-                    <th className="px-4 py-3">ग्रॉस राशि</th>
-                    <th className="px-4 py-3">कमीशन (15%)</th>
-                    <th className="px-4 py-3">अखबार को देय (Net)</th>
-                    <th className="px-4 py-3">ईमेल स्थिति</th>
-                    <th className="px-4 py-3 text-right">PDF आदेश</th>
+                    <th className="px-4 py-2.5">RO #</th>
+                    <th className="px-4 py-2.5">Newspaper</th>
+                    <th className="px-4 py-2.5">Gross (₹)</th>
+                    <th className="px-4 py-2.5">Agency Net (₹)</th>
+                    <th className="px-4 py-2.5">Email Status</th>
+                    <th className="px-4 py-2.5 text-right">PDF</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200">
+                <tbody className="divide-y divide-slate-100">
                   {runOrders.map((ro) => (
-                    <tr key={ro.id} className="hover:bg-slate-50/80 transition">
-                      <td className="px-4 py-3 font-bold text-blue-600">{ro.roNumber}</td>
-                      <td className="px-4 py-3">
-                        <div className="font-bold text-slate-900">{ro.newspaperName}</div>
-                        <div className="text-[11px] text-slate-500">{ro.edition} ({ro.language})</div>
-                      </td>
-                      <td className="px-4 py-3 text-slate-700">
-                        {ro.position} | {ro.printType}
-                      </td>
-                      <td className="px-4 py-3 font-bold text-slate-900">
-                        ₹{ro.grossAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                      </td>
-                      <td className="px-4 py-3 text-emerald-700 font-semibold">
-                        ₹{ro.discountAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                      </td>
-                      <td className="px-4 py-3 font-bold text-slate-900">
-                        ₹{ro.netPayable.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-semibold ${
-                          ro.emailStatus === 'Sent'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-amber-100 text-amber-800'
+                    <tr key={ro.id} className="hover:bg-slate-50/50">
+                      <td className="px-4 py-2.5 font-bold text-blue-600">{ro.roNumber}</td>
+                      <td className="px-4 py-2.5 font-medium text-slate-800">{ro.newspaperName}</td>
+                      <td className="px-4 py-2.5 font-medium">₹{ro.grossAmount?.toLocaleString('en-IN')}</td>
+                      <td className="px-4 py-2.5 font-bold text-slate-900">₹{ro.netPayable?.toLocaleString('en-IN')}</td>
+                      <td className="px-4 py-2.5">
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                          ro.emailStatus === 'Sent' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
                         }`}>
-                          {ro.emailStatus === 'Sent' ? 'भेजा गया' : 'ड्राफ्ट (Unsent)'}
+                          {ro.emailStatus}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-right">
+                      <td className="px-4 py-2.5 text-right">
                         <button
                           onClick={() => handleDownloadPdf(ro)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold transition border border-blue-200"
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:text-blue-800"
                         >
-                          <Download className="h-3.5 w-3.5" />
-                          RO PDF
+                          <Download className="h-3 w-3" /> PDF
                         </button>
                       </td>
                     </tr>
@@ -342,48 +291,56 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
                 </tbody>
               </table>
             </div>
+
+            {/* Mobile View */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {runOrders.map((ro) => (
+                <div key={ro.id} className="p-3 flex items-center justify-between text-xs">
+                  <div>
+                    <div className="font-bold text-blue-600">{ro.roNumber}</div>
+                    <div className="text-slate-800 font-medium">{ro.newspaperName}</div>
+                    <div className="text-[11px] text-slate-500">Net: ₹{ro.netPayable?.toLocaleString('en-IN')}</div>
+                  </div>
+                  <button
+                    onClick={() => handleDownloadPdf(ro)}
+                    className="p-2 rounded-xl bg-slate-100 text-slate-700"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 
-        {/* Newspaper Selection & Auto Rate Calculator Section */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-          <div className="p-4 md:p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50">
-            <div>
-              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <Calculator className="h-5 w-5 text-blue-600" />
-                अखबार चयन एवं स्वचालित रेट कैलकुलेटर (Generate ROs)
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                DAVP दरों, कलर/फ्रंट पेज प्रीमियम और 15% एजेंसी कमीशन का सटीक स्वतः परिकलन
-              </p>
-            </div>
-
+        {/* Newspaper Selector & Rate Calculator */}
+        <div className="apple-glass rounded-2xl overflow-hidden space-y-2 p-3.5">
+          <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+            <span className="text-xs font-bold text-slate-800">Select Newspapers to Generate ROs</span>
             <button
               onClick={handleGenerateRos}
               disabled={generating}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs md:text-sm shadow-md shadow-blue-500/20 disabled:opacity-50 transition"
+              className="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs disabled:opacity-50"
             >
-              <Sparkles className="h-4 w-4" />
-              {generating ? 'RO तैयार हो रहे हैं...' : 'चयनित अखबारों के RO जेनरेट करें'}
+              {generating ? 'Processing...' : 'Generate Selected ROs'}
             </button>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs md:text-sm">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[11px] font-bold">
+          {/* Desktop Table View */}
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50/50 text-slate-400 uppercase text-[10px] font-bold">
                 <tr>
-                  <th className="px-4 py-3 w-12 text-center">चयन</th>
-                  <th className="px-4 py-3">अखबार का नाम</th>
-                  <th className="px-4 py-3">संस्करण / भाषा</th>
-                  <th className="px-4 py-3">स्थान (Position)</th>
-                  <th className="px-4 py-3">प्रिंट प्रकार</th>
-                  <th className="px-4 py-3">DAVP बेस रेट</th>
-                  <th className="px-4 py-3">प्रभावी रेट</th>
-                  <th className="px-4 py-3">अनुमानित ग्रॉस</th>
-                  <th className="px-4 py-3">अखबार को देय (Net)</th>
+                  <th className="px-3 py-2 w-8 text-center">Select</th>
+                  <th className="px-3 py-2">Newspaper</th>
+                  <th className="px-3 py-2">Position</th>
+                  <th className="px-3 py-2">Print</th>
+                  <th className="px-3 py-2">Rate (₹)</th>
+                  <th className="px-3 py-2">Gross (₹)</th>
+                  <th className="px-3 py-2">Net (₹)</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200">
+              <tbody className="divide-y divide-slate-100">
                 {allNewspapers.map((paper) => {
                   const conf = selections[paper.id] || {
                     selected: false,
@@ -393,7 +350,7 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
                   };
 
                   const figures = calculateRoFigures({
-                    baseRateSqCm: Number(conf.customRate) || paper.rateCard?.baseRateSqCm || 120,
+                    baseRateSqCm: Number(conf.customRate) || 120,
                     widthCm: workOrder.widthCm,
                     heightCm: workOrder.heightCm,
                     position: conf.position,
@@ -404,69 +361,119 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
                   });
 
                   return (
-                    <tr
-                      key={paper.id}
-                      className={`hover:bg-slate-50/80 transition ${
-                        conf.selected ? 'bg-blue-50/40' : ''
-                      }`}
-                    >
-                      <td className="px-4 py-3 text-center">
+                    <tr key={paper.id} className={conf.selected ? 'bg-blue-50/30' : ''}>
+                      <td className="px-3 py-2 text-center">
                         <input
                           type="checkbox"
                           checked={conf.selected}
                           onChange={() => handleToggleSelect(paper.id)}
-                          className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                          className="rounded text-blue-600 cursor-pointer"
                         />
                       </td>
-                      <td className="px-4 py-3 font-bold text-slate-900">
+                      <td className="px-3 py-2 font-semibold text-slate-800">
                         {paper.newspaperName}
-                        <div className="text-[10px] text-slate-400">DAVP: {paper.davpCode}</div>
+                        <span className="text-[10px] text-slate-400 block">{paper.edition}</span>
                       </td>
-                      <td className="px-4 py-3">
-                        <div className="text-slate-800 font-medium">{paper.edition}</div>
-                        <span className="text-[11px] font-semibold text-purple-700 bg-purple-50 px-1.5 py-0.5 rounded">
-                          {paper.language}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-2">
                         <select
                           value={conf.position}
                           onChange={(e) => handleConfigChange(paper.id, 'position', e.target.value)}
-                          className="text-xs rounded border border-slate-300 p-1.5 bg-white font-medium"
+                          className="text-[11px] rounded border border-slate-200 p-1 bg-white"
                         >
-                          <option value="Any / Inside Page">Any / Inside Page</option>
-                          <option value="Front Page">Front Page (+50%)</option>
-                          <option value="Back Page">Back Page (+25%)</option>
+                          <option value="Any / Inside Page">Inside Page</option>
+                          <option value="Front Page">Front (+50%)</option>
+                          <option value="Back Page">Back (+25%)</option>
                           <option value="Page 3">Page 3 (+25%)</option>
                         </select>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-2">
                         <select
                           value={conf.printType}
                           onChange={(e) => handleConfigChange(paper.id, 'printType', e.target.value)}
-                          className="text-xs rounded border border-slate-300 p-1.5 bg-white font-medium"
+                          className="text-[11px] rounded border border-slate-200 p-1 bg-white"
                         >
                           <option value="Color">Color (+25%)</option>
-                          <option value="B&W">Black & White</option>
+                          <option value="B&W">B&W</option>
                         </select>
                       </td>
-                      <td className="px-4 py-3 text-slate-700">
-                        ₹{paper.rateCard?.baseRateSqCm || 120}/sq cm
-                      </td>
-                      <td className="px-4 py-3 font-semibold text-blue-700">
-                        ₹{figures.effectiveRate.toFixed(2)}
-                      </td>
-                      <td className="px-4 py-3 font-bold text-slate-900">
-                        ₹{figures.grossAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                      </td>
-                      <td className="px-4 py-3 font-bold text-emerald-700">
-                        ₹{figures.netPayable.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                      </td>
+                      <td className="px-3 py-2 text-slate-600">₹{figures.effectiveRate}</td>
+                      <td className="px-3 py-2 font-medium">₹{figures.grossAmount.toLocaleString('en-IN')}</td>
+                      <td className="px-3 py-2 font-bold text-slate-900">₹{figures.netPayable.toLocaleString('en-IN')}</td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
+          </div>
+
+          {/* Mobile Card View (Zero Horizontal Scroll!) */}
+          <div className="md:hidden space-y-2">
+            {allNewspapers.map((paper) => {
+              const conf = selections[paper.id] || {
+                selected: false,
+                position: 'Any / Inside Page',
+                printType: 'Color',
+                customRate: paper.rateCard?.baseRateSqCm || 120,
+              };
+
+              const figures = calculateRoFigures({
+                baseRateSqCm: Number(conf.customRate) || 120,
+                widthCm: workOrder.widthCm,
+                heightCm: workOrder.heightCm,
+                position: conf.position,
+                printType: conf.printType,
+                colorPremiumPct: paper.rateCard?.colorPremiumPct,
+                frontPagePremiumPct: paper.rateCard?.frontPagePremiumPct,
+                agencyDiscountPct: paper.defaultAgencyDiscountPct,
+              });
+
+              return (
+                <div
+                  key={paper.id}
+                  onClick={() => handleToggleSelect(paper.id)}
+                  className={`p-3 rounded-xl border text-xs transition cursor-pointer ${
+                    conf.selected ? 'bg-blue-50/50 border-blue-300' : 'bg-slate-50 border-slate-200'
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={conf.selected}
+                        onChange={() => {}}
+                        className="rounded text-blue-600 pointer-events-none"
+                      />
+                      <span className="font-bold text-slate-900">{paper.newspaperName}</span>
+                    </div>
+                    <span className="font-bold text-blue-700">₹{figures.netPayable.toLocaleString('en-IN')}</span>
+                  </div>
+
+                  <div className="text-[11px] text-slate-500 mt-0.5">{paper.edition} ({paper.language})</div>
+
+                  <div className="grid grid-cols-2 gap-2 mt-2 pt-2 border-t border-slate-200/60" onClick={(e) => e.stopPropagation()}>
+                    <select
+                      value={conf.position}
+                      onChange={(e) => handleConfigChange(paper.id, 'position', e.target.value)}
+                      className="text-[11px] rounded-lg border border-slate-200 p-1 bg-white"
+                    >
+                      <option value="Any / Inside Page">Inside Page</option>
+                      <option value="Front Page">Front (+50%)</option>
+                      <option value="Back Page">Back (+25%)</option>
+                      <option value="Page 3">Page 3 (+25%)</option>
+                    </select>
+
+                    <select
+                      value={conf.printType}
+                      onChange={(e) => handleConfigChange(paper.id, 'printType', e.target.value)}
+                      className="text-[11px] rounded-lg border border-slate-200 p-1 bg-white"
+                    >
+                      <option value="Color">Color (+25%)</option>
+                      <option value="B&W">B&W</option>
+                    </select>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>

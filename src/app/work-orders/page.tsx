@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import DashboardLayout from '@/components/DashboardLayout';
 import Link from 'next/link';
-import { PlusCircle, FileText, Search, ArrowRight, Eye, Calendar, Layers } from 'lucide-react';
+import { PlusCircle, Search, Eye, ArrowUpRight } from 'lucide-react';
 
 export default function WorkOrdersListPage() {
   const [workOrders, setWorkOrders] = useState<any[]>([]);
@@ -27,102 +27,87 @@ export default function WorkOrdersListPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+      <div className="space-y-4">
+        {/* Header */}
+        <div className="apple-glass rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-xl font-bold text-slate-900">सरकारी कार्य आदेश (Work Orders)</h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              सूचना एवं जनसंपर्क विभाग एवं अन्य विभागों से प्राप्त मूल विज्ञापन आदेश
-            </p>
+            <h1 className="text-lg font-bold text-slate-900 tracking-tight">Work Orders</h1>
+            <p className="text-xs text-slate-500">Government releases & creative mappings</p>
           </div>
 
           <Link
             href="/work-orders/new"
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs md:text-sm font-semibold shadow-xs transition"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs transition"
           >
-            <PlusCircle className="h-4 w-4" />
-            नया वर्क ऑर्डर दर्ज करें
+            <PlusCircle className="h-3.5 w-3.5" />
+            <span>New Order</span>
           </Link>
         </div>
 
-        {/* Search Bar */}
-        <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-xs flex items-center gap-2">
-          <Search className="h-4 w-4 text-slate-400 ml-2" />
+        {/* Search */}
+        <div className="apple-glass rounded-xl p-2.5 flex items-center gap-2">
+          <Search className="h-4 w-4 text-slate-400 ml-1.5 shrink-0" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="वर्क ऑर्डर नंबर, विभाग या विषय से खोजें..."
-            className="w-full text-xs md:text-sm outline-none bg-transparent placeholder-slate-400"
+            placeholder="Search by WO number or department..."
+            className="w-full text-xs outline-none bg-transparent placeholder-slate-400"
           />
         </div>
 
-        {/* Work Orders List */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs md:text-sm">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[11px] font-bold">
+        {/* Orders Container: Desktop Table + Mobile Cards */}
+        <div className="apple-glass rounded-2xl overflow-hidden">
+          {/* Desktop Table View */}
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50/50 border-b border-slate-100 text-slate-400 uppercase text-[10px] font-bold">
                 <tr>
-                  <th className="px-4 py-3">वर्क ऑर्डर संख्या</th>
-                  <th className="px-4 py-3">सरकारी विभाग</th>
-                  <th className="px-4 py-3">विज्ञापन विषय</th>
-                  <th className="px-4 py-3">प्रकाशन तिथि</th>
-                  <th className="px-4 py-3">आकार</th>
-                  <th className="px-4 py-3">क्रिएटिव</th>
-                  <th className="px-4 py-3">RO संख्या</th>
-                  <th className="px-4 py-3">स्थिति</th>
-                  <th className="px-4 py-3 text-right">कार्यवाही</th>
+                  <th className="px-4 py-3">WO Number</th>
+                  <th className="px-4 py-3">Department</th>
+                  <th className="px-4 py-3">Subject</th>
+                  <th className="px-4 py-3">Date</th>
+                  <th className="px-4 py-3">Size</th>
+                  <th className="px-4 py-3">ROs</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200">
+              <tbody className="divide-y divide-slate-100">
                 {loading ? (
                   <tr>
-                    <td colSpan={9} className="px-4 py-8 text-center text-slate-500">
-                      डेटा लोड हो रहा है...
-                    </td>
+                    <td colSpan={8} className="px-4 py-8 text-center text-slate-400 text-xs">Loading...</td>
                   </tr>
                 ) : filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={9} className="px-4 py-8 text-center text-slate-500">
-                      कोई वर्क ऑर्डर नहीं मिला।
-                    </td>
+                    <td colSpan={8} className="px-4 py-8 text-center text-slate-400 text-xs">No orders found.</td>
                   </tr>
                 ) : (
                   filtered.map((wo) => (
-                    <tr key={wo.id} className="hover:bg-slate-50/80 transition">
-                      <td className="px-4 py-3.5 font-bold text-blue-600">
+                    <tr key={wo.id} className="hover:bg-slate-50/50 transition">
+                      <td className="px-4 py-3 font-semibold text-blue-600">
                         <Link href={`/work-orders/${wo.id}`}>{wo.woNumber}</Link>
                       </td>
-                      <td className="px-4 py-3.5 font-medium text-slate-900">{wo.departmentName}</td>
-                      <td className="px-4 py-3.5 text-slate-600 max-w-xs truncate">{wo.subject}</td>
-                      <td className="px-4 py-3.5 font-semibold text-slate-800 whitespace-nowrap">
-                        {wo.targetDate}
-                      </td>
-                      <td className="px-4 py-3.5 text-slate-600 whitespace-nowrap">
-                        {wo.widthCm} × {wo.heightCm} सेमी ({wo.totalSizeSqCm} sq cm)
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 font-semibold text-xs border border-purple-200">
-                          {wo.creativesCount || 0} फाइलें
-                        </span>
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 font-semibold text-xs border border-blue-200">
+                      <td className="px-4 py-3 text-slate-800 font-medium max-w-[180px] truncate">{wo.departmentName}</td>
+                      <td className="px-4 py-3 text-slate-600 max-w-[200px] truncate">{wo.subject}</td>
+                      <td className="px-4 py-3 text-slate-800 whitespace-nowrap font-medium">{wo.targetDate}</td>
+                      <td className="px-4 py-3 text-slate-600 whitespace-nowrap">{wo.widthCm}×{wo.heightCm} cm</td>
+                      <td className="px-4 py-3">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700">
                           {wo.rosCount || 0} ROs
                         </span>
                       </td>
-                      <td className="px-4 py-3.5">
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
-                          {wo.status === 'ro_generated' ? 'RO तैयार' : wo.status === 'dispatched' ? 'ईमेल प्रेषित' : wo.status}
+                      <td className="px-4 py-3">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700">
+                          {wo.status}
                         </span>
                       </td>
-                      <td className="px-4 py-3.5 text-right">
+                      <td className="px-4 py-3 text-right">
                         <Link
                           href={`/work-orders/${wo.id}`}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-blue-50 text-blue-600 hover:bg-blue-100 text-xs font-bold transition"
+                          className="text-xs font-semibold text-blue-600 hover:text-blue-800"
                         >
-                          <Eye className="h-3.5 w-3.5" />
-                          RO बनाएं / देखें
+                          Manage →
                         </Link>
                       </td>
                     </tr>
@@ -130,6 +115,37 @@ export default function WorkOrdersListPage() {
                 )}
               </tbody>
             </table>
+          </div>
+
+          {/* Mobile Card List (Zero Horizontal Scroll!) */}
+          <div className="md:hidden divide-y divide-slate-100">
+            {loading ? (
+              <div className="p-6 text-center text-slate-400 text-xs">Loading...</div>
+            ) : filtered.length === 0 ? (
+              <div className="p-6 text-center text-slate-400 text-xs">No orders found.</div>
+            ) : (
+              filtered.map((wo) => (
+                <div key={wo.id} className="p-3.5 space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <Link href={`/work-orders/${wo.id}`} className="font-bold text-xs text-blue-600">
+                      {wo.woNumber}
+                    </Link>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700">
+                      {wo.status}
+                    </span>
+                  </div>
+                  <div className="text-xs font-medium text-slate-800 truncate">{wo.departmentName}</div>
+                  <div className="text-[11px] text-slate-500 truncate">{wo.subject}</div>
+                  <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-50">
+                    <span>{wo.targetDate}</span>
+                    <span>{wo.widthCm}×{wo.heightCm} cm</span>
+                    <Link href={`/work-orders/${wo.id}`} className="text-blue-600 font-bold text-xs">
+                      View →
+                    </Link>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
       </div>
