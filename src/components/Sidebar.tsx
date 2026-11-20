@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/navigation';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard,
@@ -12,6 +12,7 @@ import {
   Receipt,
   Lock,
   Settings,
+  X,
   Sparkles,
 } from 'lucide-react';
 
@@ -21,10 +22,9 @@ interface SidebarProps {
   onClose?: () => void;
 }
 
-export default function Sidebar({ userRole = 'super_admin', isOpen = true, onClose }: SidebarProps) {
+export default function Sidebar({ userRole = 'super_admin', isOpen = false, onClose }: SidebarProps) {
   const pathname = usePathname();
 
-  // Navigation Links based on RBAC
   const navItems = [
     {
       label: 'डैशबोर्ड (Overview)',
@@ -85,27 +85,44 @@ export default function Sidebar({ userRole = 'super_admin', isOpen = true, onClo
       {isOpen && (
         <div
           onClick={onClose}
-          className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-xs lg:hidden"
+          className="fixed inset-0 z-40 bg-slate-900/30 backdrop-blur-md lg:hidden transition-opacity"
         />
       )}
 
+      {/* Sidebar Panel */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 transform bg-slate-900 text-slate-200 transition-transform duration-200 ease-in-out lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 w-72 transform apple-glass transition-transform duration-300 ease-out lg:static lg:translate-x-0 ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
-        } flex flex-col justify-between`}
+        } flex flex-col justify-between m-0 lg:my-3 lg:ml-4 lg:rounded-3xl border border-white/80 shadow-xl shadow-slate-900/5`}
       >
         <div className="flex flex-col flex-1 overflow-y-auto px-4 py-5">
           <div className="mb-6 px-2 flex items-center justify-between">
-            <div className="flex items-center gap-2 text-white font-bold tracking-tight text-lg">
-              <span className="flex h-7 w-7 items-center justify-center rounded-md bg-blue-500 text-white text-xs">
-                ERP
-              </span>
-              <span>अधिसूचना पोर्टल</span>
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-900 text-white text-xs font-bold shadow-xs">
+                
+              </div>
+              <div>
+                <div className="text-sm font-extrabold text-slate-900 leading-tight">
+                  अधिसूचना पोर्टल
+                </div>
+                <div className="text-[10px] text-slate-500 font-medium leading-none">
+                  Single-Tenant SaaS
+                </div>
+              </div>
             </div>
+
+            {onClose && (
+              <button
+                onClick={onClose}
+                className="lg:hidden p-1.5 rounded-xl text-slate-500 hover:bg-black/5"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            )}
           </div>
 
-          <div className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            मुख्य मेन्यू (Navigation)
+          <div className="mb-2 px-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">
+            Navigation Menu
           </div>
 
           <nav className="space-y-1">
@@ -114,38 +131,44 @@ export default function Sidebar({ userRole = 'super_admin', isOpen = true, onClo
               const isActive = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
 
               return (
-                <a
+                <Link
                   key={item.href}
                   href={item.href}
                   onClick={onClose}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                  className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs md:text-sm font-semibold transition-all ${
                     isActive
-                      ? 'bg-blue-600 text-white font-semibold shadow-xs'
+                      ? 'bg-blue-600 text-white shadow-md shadow-blue-500/25'
                       : item.highlight
-                      ? 'text-amber-300 hover:bg-slate-800/80 hover:text-amber-200'
-                      : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                      ? 'bg-amber-500/10 text-amber-900 hover:bg-amber-500/20 border border-amber-300/40'
+                      : 'text-slate-600 hover:bg-slate-200/60 hover:text-slate-900'
                   }`}
                 >
-                  <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-white' : item.highlight ? 'text-amber-400' : 'text-slate-400'}`} />
+                  <Icon
+                    className={`h-4 w-4 shrink-0 ${
+                      isActive ? 'text-white stroke-[2.5]' : item.highlight ? 'text-amber-600' : 'text-slate-500'
+                    }`}
+                  />
                   <span className="truncate">{item.label}</span>
                   {item.highlight && (
-                    <span className="ml-auto inline-flex items-center rounded-full bg-amber-400/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
-                      गोपनीय
+                    <span className="ml-auto inline-flex items-center rounded-full bg-amber-600 text-white px-2 py-0.5 text-[9px] font-extrabold tracking-wider uppercase">
+                      Secret
                     </span>
                   )}
-                </a>
+                </Link>
               );
             })}
           </nav>
         </div>
 
-        {/* Bottom Banner */}
-        <div className="p-4 border-t border-slate-800">
-          <div className="rounded-lg bg-slate-800/60 p-3 text-xs text-slate-400 flex items-start gap-2.5">
-            <Sparkles className="h-4 w-4 text-blue-400 shrink-0 mt-0.5" />
+        {/* Bottom Card */}
+        <div className="p-4 border-t border-slate-200/60">
+          <div className="rounded-2xl bg-gradient-to-br from-blue-50/80 to-indigo-50/80 border border-blue-200/50 p-3 text-xs flex items-start gap-2.5 shadow-xs">
+            <Sparkles className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
             <div>
-              <p className="font-semibold text-slate-200">Single-Tenant SaaS</p>
-              <p className="text-[11px] text-slate-400">Cloudflare D1/R2 एवं VPS Docker तैयार</p>
+              <p className="font-bold text-slate-900">Cupertino Glass UI</p>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                Next.js 16 • React 19 • PWA
+              </p>
             </div>
           </div>
         </div>
