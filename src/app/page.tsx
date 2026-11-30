@@ -1,416 +1,415 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import DashboardLayout from '@/components/DashboardLayout';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
-  FileText,
-  Send,
-  PhoneCall,
-  TrendingUp,
-  Receipt,
-  PlusCircle,
-  Upload,
-  ArrowUpRight,
-  ShieldAlert,
-  Lock,
-  Layers,
-  BarChart3,
-  PieChart as PieIcon,
-  Sparkles,
-  CheckCircle2,
-  Calendar,
+  Newspaper,
+  ShieldCheck,
   Building2,
+  FileCheck2,
+  Send,
+  Users,
+  Award,
+  PhoneCall,
+  MapPin,
+  Mail,
+  ChevronRight,
+  Sparkles,
+  ArrowRight,
+  Layers,
+  CheckCircle2,
+  Globe2,
+  BarChart3,
+  Lock,
 } from 'lucide-react';
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-} from 'recharts';
+import { useLanguage } from '@/lib/i18n';
+import { useTheme } from '@/components/ThemeProvider';
 
-export default function DashboardHome() {
-  const [data, setData] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+export default function AgencyPublicFrontpage() {
+  const { lang, toggleLanguage } = useLanguage();
+  const { branding } = useTheme();
+  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [settings, setSettings] = useState<any>(null);
 
   useEffect(() => {
-    fetch('/api/dashboard/stats')
-      .then((res) => res.json())
-      .then((res) => setData(res))
-      .catch((err) => console.error(err))
-      .finally(() => setLoading(false));
+    // Check if user is already logged in
+    fetch('/api/auth/me')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((d) => {
+        if (d && d.user) setCurrentUser(d.user);
+      })
+      .catch(() => {});
+
+    // Fetch custom agency branding/settings
+    fetch('/api/settings')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((d) => {
+        if (d && d.settings) setSettings(d.settings);
+      })
+      .catch(() => {});
   }, []);
 
-  const monthlyData = [
-    { month: 'Jul', govtBilling: 420000, paperPayout: 357000, profit: 63000 },
-    { month: 'Aug', govtBilling: 510000, paperPayout: 433500, profit: 76500 },
-    { month: 'Sep', govtBilling: 680000, paperPayout: 578000, profit: 102000 },
-    { month: 'Oct', govtBilling: 790000, paperPayout: 671500, profit: 118500 },
-    { month: 'Nov', govtBilling: 890000, paperPayout: 756500, profit: 133500 },
-  ];
-
-  const newspaperShareData = [
-    { name: 'Dainik Bhaskar', value: 38, color: '#3b82f6' },
-    { name: 'Patrika', value: 26, color: '#8b5cf6' },
-    { name: 'Times of India', value: 18, color: '#06b6d4' },
-    { name: 'Nai Dunia', value: 12, color: '#10b981' },
-    { name: 'Others', value: 6, color: '#f59e0b' },
-  ];
+  const agencyName = settings?.agencyLegalName || branding?.brandName || 'National Media Advertising Agency';
+  const tagline = settings?.officialTagline || branding?.tagline || 'Government Directorate & CBC/DAVP Empanelled Advertising Agency';
+  const phone = settings?.contactPhone || '+91 755 2468000 / +91 98260 12345';
+  const email = settings?.officialEmail || 'contact@nationalmedia.in';
+  const address = settings?.registeredAddress || 'Plot 42, Zone-1, Press Complex, MP Nagar, Bhopal - 462011';
+  const gstin = settings?.gstinNumber || '23AAACR1234F1Z9';
 
   return (
-    <DashboardLayout>
-      <div className="space-y-4 md:space-y-6">
-        {/* Top Executive Action Header (ref_1, ref_2) */}
-        <div className="neo-glass-card p-4 md:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="badge-3d-blue px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider">
-                INS Standard
-              </span>
-              <span className="text-[11px] font-bold text-slate-500">DAVP Government Advertising ERP</span>
-            </div>
-            <h1 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight">
-              Executive Dashboard
-            </h1>
-            <p className="text-xs text-slate-500 font-medium">Live operational pulse, billing reconciliation & net profit</p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-            {(data?.role === 'super_admin' || data?.role === 'operations_manager') && (
-              <>
-                <Link
-                  href="/work-orders/new"
-                  className="neo-btn-primary inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold shadow-md cursor-pointer"
-                >
-                  <PlusCircle className="h-4 w-4" />
-                  <span>Intake New Order</span>
-                </Link>
-                <Link
-                  href="/media-master"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold border border-slate-200/80 shadow-2xs transition cursor-pointer"
-                >
-                  <Upload className="h-4 w-4" />
-                  <span>Import Rates</span>
-                </Link>
-              </>
-            )}
-
-            {data?.role === 'staff' && (
-              <Link
-                href="/staff-tracker"
-                className="badge-3d-green inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold shadow-md cursor-pointer"
-              >
-                <PhoneCall className="h-4 w-4" />
-                <span>Call Tracker & Vouchers</span>
-              </Link>
-            )}
-
-            {data?.role === 'accountant' && (
-              <Link
-                href="/billing"
-                className="badge-3d-blue inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold shadow-md cursor-pointer"
-              >
-                <Receipt className="h-4 w-4" />
-                <span>Government Invoicing</span>
-              </Link>
-            )}
-          </div>
-        </div>
-
-        {/* Super Admin / Management Financial KPI Cards (ref_4, ref_9, ref_10) */}
-        {data?.role === 'super_admin' && data?.financials && (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
-            {/* 1. Approved Govt Gross */}
-            <div className="neo-glass-card p-4 md:p-5 relative overflow-hidden">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
-                  Gross Sanction
-                </span>
-                <div className="h-7 w-7 rounded-xl badge-3d-blue flex items-center justify-center font-bold text-xs">
-                  ₹
-                </div>
-              </div>
-              <div className="text-xl md:text-2xl font-black text-slate-900 mt-2 tracking-tight">
-                ₹{data.financials.totalGovtGross.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
-              </div>
-              <div className="text-[10px] text-slate-400 mt-1 font-semibold">Approved DAVP Gross</div>
-            </div>
-
-            {/* 2. Paper Payout */}
-            <div className="neo-glass-card p-4 md:p-5 relative overflow-hidden">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
-                  Paper Payout
-                </span>
-                <div className="h-7 w-7 rounded-xl badge-3d-coral flex items-center justify-center font-bold text-xs">
-                  ↓
-                </div>
-              </div>
-              <div className="text-xl md:text-2xl font-black text-slate-800 mt-2 tracking-tight">
-                ₹{data.financials.totalNewspaperNet.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
-              </div>
-              <div className="text-[10px] text-slate-400 mt-1 font-semibold">Net payable to papers</div>
-            </div>
-
-            {/* 3. Liaison Expenses (AES-256) */}
-            <div className="neo-glass-card p-4 md:p-5 relative overflow-hidden border-amber-200/80 bg-gradient-to-br from-amber-50/40 via-white to-amber-100/20">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-extrabold text-amber-800 uppercase tracking-wider flex items-center gap-1">
-                  <Lock className="h-2.5 w-2.5" />
-                  Liaison (AES)
-                </span>
-                <div className="h-7 w-7 rounded-xl badge-3d-amber flex items-center justify-center font-bold text-xs">
-                  🔒
-                </div>
-              </div>
-              <div className="text-xl md:text-2xl font-black text-amber-950 mt-2 tracking-tight">
-                ₹{data.financials.totalConfidential.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
-              </div>
-              <div className="text-[10px] text-amber-700 mt-1 font-semibold">Hardware Encrypted</div>
-            </div>
-
-            {/* 4. Real Net Profit */}
-            <div className="neo-glass-card p-4 md:p-5 relative overflow-hidden border-emerald-300/80 bg-gradient-to-br from-emerald-50/50 via-white to-teal-50/30">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-extrabold text-emerald-800 uppercase tracking-wider">
-                  Real Net Profit
-                </span>
-                <div className="h-7 w-7 rounded-xl badge-3d-green flex items-center justify-center font-bold text-xs">
-                  ✓
-                </div>
-              </div>
-              <div className="text-xl md:text-2xl font-black text-emerald-700 mt-2 tracking-tight">
-                ₹{data.financials.realNetProfit.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
-              </div>
-              <div className="text-[10px] font-extrabold text-emerald-700 mt-1 flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span>Margin: {data.financials.profitMarginPct}%</span>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* 4 Tactile Operational Metric Widgets with 3D Badges (ref_4, ref_6) */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 md:gap-4">
-          <div className="neo-glass-card p-4 flex items-center justify-between">
-            <div>
-              <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Govt Orders</span>
-              <div className="text-xl md:text-2xl font-black text-slate-900 mt-1">
-                {loading ? '—' : data?.counts?.totalWorkOrders || 0}
-              </div>
-              <span className="text-[10px] text-blue-600 font-bold">Inward Intake</span>
-            </div>
-            <div className="h-10 w-10 rounded-2xl badge-3d-blue flex items-center justify-center text-sm font-black shadow-md">
-              WO
-            </div>
-          </div>
-
-          <div className="neo-glass-card p-4 flex items-center justify-between">
-            <div>
-              <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Agency ROs</span>
-              <div className="text-xl md:text-2xl font-black text-slate-900 mt-1">
-                {loading ? '—' : data?.counts?.totalRos || 0}
-              </div>
-              <span className="text-[10px] text-purple-600 font-bold">Issued to Media</span>
-            </div>
-            <div className="h-10 w-10 rounded-2xl badge-3d-purple flex items-center justify-center text-sm font-black shadow-md">
-              RO
-            </div>
-          </div>
-
-          <div className="neo-glass-card p-4 flex items-center justify-between">
-            <div>
-              <span className="text-[10px] font-extrabold text-amber-700 uppercase tracking-wider">Pending Calls</span>
-              <div className="text-xl md:text-2xl font-black text-amber-700 mt-1">
-                {loading ? '—' : data?.counts?.pendingCalls || 0}
-              </div>
-              <span className="text-[10px] text-amber-600 font-bold">Dialer Awaited</span>
-            </div>
-            <div className="h-10 w-10 rounded-2xl badge-3d-amber flex items-center justify-center text-sm font-black shadow-md">
-              📞
-            </div>
-          </div>
-
-          <div className="neo-glass-card p-4 flex items-center justify-between">
-            <div>
-              <span className="text-[10px] font-extrabold text-emerald-700 uppercase tracking-wider">Full Vouchers</span>
-              <div className="text-xl md:text-2xl font-black text-emerald-800 mt-1">
-                {loading ? '—' : data?.counts?.pendingTearSheets || 0}
-              </div>
-              <span className="text-[10px] text-emerald-600 font-bold">Hardcopies Awaited</span>
-            </div>
-            <div className="h-10 w-10 rounded-2xl badge-3d-green flex items-center justify-center text-sm font-black shadow-md">
-              🗞
-            </div>
-          </div>
-        </div>
-
-        {/* Charts Section: Bar Chart & Donut Chart (ref_3, ref_9, ref_10) */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 md:gap-5">
-          {/* Revenue & Profit Bar Chart */}
-          <div className="lg:col-span-2 neo-glass-card p-5">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <div className="h-6 w-6 rounded-lg badge-3d-blue flex items-center justify-center text-white">
-                  <BarChart3 className="h-3.5 w-3.5" />
-                </div>
-                <span className="text-xs font-extrabold text-slate-900 tracking-tight">
-                  Monthly Revenue & Agency Profit
-                </span>
-              </div>
-              <span className="badge-3d-blue text-[9px] font-black px-2 py-0.5 rounded-full">
-                FY 2026-27
-              </span>
-            </div>
-
-            <div className="h-56 w-full pt-4">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={monthlyData} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
-                  <XAxis dataKey="month" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 9, fill: '#64748b' }} axisLine={false} tickLine={false} tickFormatter={(v) => `₹${v / 1000}k`} />
-                  <Tooltip
-                    contentStyle={{ borderRadius: '16px', fontSize: '11px', border: '1px solid rgba(255,255,255,0.9)', boxShadow: '0 10px 25px rgba(0,0,0,0.08)', background: 'rgba(255,255,255,0.95)' }}
-                    formatter={(v: any) => [`₹${Number(v).toLocaleString('en-IN')}`, '']}
-                  />
-                  <Bar dataKey="govtBilling" name="Govt Billing" fill="#0f172a" radius={[6, 6, 0, 0]} />
-                  <Bar dataKey="paperPayout" name="Paper Payout" fill="#94a3b8" radius={[6, 6, 0, 0]} />
-                  <Bar dataKey="profit" name="Agency Net Profit" fill="#10b981" radius={[6, 6, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-
-          {/* Media Share Donut Chart (ref_6, ref_9) */}
-          <div className="neo-glass-card p-5 flex flex-col justify-between">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <div className="h-6 w-6 rounded-lg badge-3d-purple flex items-center justify-center text-white">
-                  <PieIcon className="h-3.5 w-3.5" />
-                </div>
-                <span className="text-xs font-extrabold text-slate-900 tracking-tight">
-                  Media Budget Share
-                </span>
-              </div>
-              <span className="text-[10px] font-bold text-slate-400">Top Papers</span>
-            </div>
-
-            <div className="h-44 w-full relative flex items-center justify-center">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie data={newspaperShareData} innerRadius={42} outerRadius={68} paddingAngle={4} dataKey="value">
-                    {newspaperShareData.map((e, i) => (
-                      <Cell key={`c-${i}`} fill={e.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    contentStyle={{ borderRadius: '12px', fontSize: '10px', border: 'none', boxShadow: '0 4px 14px rgba(0,0,0,0.08)' }}
-                    formatter={(v: any) => [`${v}%`, '']}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-
-            <div className="grid grid-cols-2 gap-1.5 text-[10px] pt-2 border-t border-slate-100">
-              {newspaperShareData.slice(0, 4).map((item, idx) => (
-                <div key={idx} className="flex items-center gap-1.5 truncate">
-                  <span className="h-2.5 w-2.5 rounded-full shrink-0 shadow-2xs" style={{ backgroundColor: item.color }} />
-                  <span className="truncate text-slate-700 font-semibold">{item.name}</span>
-                  <span className="font-extrabold ml-auto">{item.value}%</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Recent Work Orders Section: Desktop Table + Mobile Cards (Zero Horizontal Overflow!) */}
-        <div className="neo-glass-card overflow-hidden">
-          <div className="p-4 md:p-5 border-b border-slate-100 flex items-center justify-between">
-            <div>
-              <span className="text-sm font-extrabold text-slate-900 block">Recent Government Work Orders</span>
-              <span className="text-[11px] text-slate-400 font-medium">Inward sanctions received for media release</span>
-            </div>
-            <Link
-              href="/work-orders"
-              className="text-xs font-extrabold text-blue-600 hover:text-blue-800 flex items-center gap-1"
-            >
-              <span>View All</span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-
-          {/* Desktop Table View */}
-          <div className="hidden md:block overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50/70 border-b border-slate-100 text-slate-400 uppercase text-[10px] font-extrabold">
-                <tr>
-                  <th className="px-5 py-3">WO Number</th>
-                  <th className="px-5 py-3">Department</th>
-                  <th className="px-5 py-3">Release Date</th>
-                  <th className="px-5 py-3">Dimensions</th>
-                  <th className="px-5 py-3">Status</th>
-                  <th className="px-5 py-3 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {data?.recentWorkOrders?.map((wo: any) => (
-                  <tr key={wo.id} className="hover:bg-slate-50/60 transition-colors">
-                    <td className="px-5 py-3.5 font-bold text-blue-600">
-                      <Link href={`/work-orders/${wo.id}`} className="hover:underline">
-                        {wo.woNumber}
-                      </Link>
-                    </td>
-                    <td className="px-5 py-3.5 text-slate-900 font-bold max-w-[220px] truncate">{wo.departmentName}</td>
-                    <td className="px-5 py-3.5 text-slate-700 font-semibold">{wo.targetDate}</td>
-                    <td className="px-5 py-3.5 text-slate-600 font-medium">{wo.widthCm}×{wo.heightCm} cm ({wo.totalSizeSqCm} sq cm)</td>
-                    <td className="px-5 py-3.5">
-                      <span className="badge-3d-blue px-2.5 py-0.5 rounded-full text-[10px] font-extrabold shadow-2xs">
-                        {wo.status}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3.5 text-right">
-                      <Link
-                        href={`/work-orders/${wo.id}`}
-                        className="text-blue-600 font-extrabold text-xs hover:text-blue-800"
-                      >
-                        Manage ROs →
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Mobile Individual Depth Cards (Zero Horizontal Scroll!) */}
-          <div className="md:hidden space-y-2.5 p-3">
-            {data?.recentWorkOrders?.map((wo: any) => (
-              <div key={wo.id} className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/70 space-y-2 text-xs">
-                <div className="flex items-center justify-between">
-                  <Link href={`/work-orders/${wo.id}`} className="font-extrabold text-xs text-blue-600">
-                    {wo.woNumber}
-                  </Link>
-                  <span className="badge-3d-blue px-2.5 py-0.5 rounded-full text-[9px] font-black shadow-2xs">
-                    {wo.status}
-                  </span>
-                </div>
-                <div className="text-xs font-bold text-slate-900 truncate">{wo.departmentName}</div>
-                <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1.5 border-t border-slate-200/60 font-medium">
-                  <span>{wo.targetDate}</span>
-                  <span>{wo.widthCm}×{wo.heightCm} cm</span>
-                  <Link href={`/work-orders/${wo.id}`} className="text-blue-600 font-bold">
-                    Open →
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+    <div className="min-h-screen bg-slate-950 text-slate-100 selection:bg-purple-500 selection:text-white relative overflow-x-hidden">
+      {/* Luxury Ambient Mesh Glows */}
+      <div className="fixed inset-0 pointer-events-none -z-10 overflow-hidden">
+        <div className="absolute -top-[15%] -left-[10%] w-[65vw] h-[65vw] max-w-[700px] max-h-[700px] rounded-full bg-gradient-to-br from-indigo-600/30 via-purple-600/20 to-transparent blur-[140px]" />
+        <div className="absolute top-[30%] -right-[15%] w-[60vw] h-[60vw] max-w-[650px] max-h-[650px] rounded-full bg-gradient-to-bl from-pink-600/25 via-rose-500/15 to-transparent blur-[140px]" />
+        <div className="absolute -bottom-[10%] left-[25%] w-[55vw] h-[55vw] max-w-[600px] max-h-[600px] rounded-full bg-gradient-to-tr from-cyan-600/25 via-blue-600/20 to-transparent blur-[140px]" />
       </div>
-    </DashboardLayout>
+
+      {/* 1. TOP HEADER / NAVIGATION */}
+      <header className="sticky top-0 z-50 backdrop-blur-2xl bg-slate-950/70 border-b border-white/10 transition-colors">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 flex items-center justify-between">
+          {/* Logo & Brand */}
+          <Link href="/" className="flex items-center gap-3 group">
+            <div className="h-10 w-10 rounded-2xl bg-gradient-to-tr from-indigo-500 to-purple-600 p-0.5 shadow-lg shadow-indigo-500/30 flex items-center justify-center text-white font-black overflow-hidden group-hover:scale-105 transition-transform">
+              <Newspaper className="h-5 w-5 text-white" />
+            </div>
+            <div>
+              <div className="font-black text-sm sm:text-base tracking-tight text-white flex items-center gap-2">
+                <span>{agencyName}</span>
+                <span className="hidden md:inline-flex text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                  INS Accredited
+                </span>
+              </div>
+              <div className="text-[11px] text-slate-400 truncate max-w-[240px] sm:max-w-md hidden sm:block">
+                {tagline}
+              </div>
+            </div>
+          </Link>
+
+          {/* Right Header Actions */}
+          <div className="flex items-center gap-2 sm:gap-3.5">
+            {/* Clean Language Selector (No Google icon, No brackets) */}
+            <button
+              onClick={toggleLanguage}
+              className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-black text-xs transition active:scale-95 cursor-pointer border border-white/15 shadow-xs"
+              title="Toggle Language"
+            >
+              <span>{lang === 'en' ? 'हिन्दी' : 'English'}</span>
+            </button>
+
+            {/* Direct Login or Dashboard Link */}
+            {currentUser ? (
+              <Link
+                href="/dashboard"
+                className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-extrabold text-xs shadow-lg shadow-emerald-500/25 flex items-center gap-1.5 active:scale-95 transition"
+              >
+                <span>{lang === 'hi' ? 'ईआरपी डैशबोर्ड' : 'ERP Dashboard'}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            ) : (
+              <Link
+                href="/login"
+                className="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-500 via-purple-600 to-pink-600 hover:opacity-95 text-white font-extrabold text-xs shadow-lg shadow-purple-500/25 flex items-center gap-1.5 active:scale-95 transition"
+              >
+                <span>{lang === 'hi' ? 'लॉगिन / ERP' : 'Staff Login'}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* 2. HERO SECTION */}
+      <section className="relative pt-16 pb-20 md:pt-24 md:pb-28 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto text-center">
+        {/* Accreditation Pill */}
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 shadow-md backdrop-blur-md mb-6">
+          <Sparkles className="h-3.5 w-3.5 text-amber-400" />
+          <span className="text-[11px] sm:text-xs font-bold text-slate-200">
+            {lang === 'hi'
+              ? '★ म.प्र. शासन जनसंपर्क (DIPR) एवं भारत सरकार CBC/DAVP द्वारा मान्यता प्राप्त'
+              : '★ Empanelled with State DIPR & Central Bureau of Communication (CBC / DAVP)'}
+          </span>
+        </div>
+
+        {/* Main Title */}
+        <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white max-w-5xl mx-auto leading-tight sm:leading-tight">
+          {lang === 'hi' ? (
+            <>
+              सरकारी विज्ञप्ति, निविदा एवं <br className="hidden sm:inline" />
+              <span className="bg-gradient-to-r from-indigo-400 via-purple-300 to-pink-400 bg-clip-text text-transparent">
+                मल्टी-मीडिया विज्ञापन समाधान
+              </span>
+            </>
+          ) : (
+            <>
+              Premier Government & <br className="hidden sm:inline" />
+              <span className="bg-gradient-to-r from-indigo-400 via-purple-300 to-pink-400 bg-clip-text text-transparent">
+                Commercial Media Operations
+              </span>
+            </>
+          )}
+        </h1>
+
+        {/* Subtitle */}
+        <p className="mt-5 text-sm sm:text-lg text-slate-300 max-w-3xl mx-auto font-normal leading-relaxed">
+          {lang === 'hi'
+            ? 'भारत भर के प्रमुख समाचार पत्रों, टीवी, रेडियो एवं आउटडोर में सरकारी निविदा, जन-कल्याणकारी अभियान एवं वाणिज्यिक विज्ञापनों का तीव्र, पारदर्शी और सटीक प्रकाशन।'
+            : 'Specialized in Directorate of Information & Public Relations (DIPR) campaigns, statutory tender notices, multi-edition print releases, and turnkey media operations across 500+ empanelled newspapers.'}
+        </p>
+
+        {/* Action Buttons */}
+        <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3.5">
+          <Link
+            href="/login"
+            className="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-gradient-to-r from-indigo-500 via-purple-600 to-pink-600 hover:shadow-purple-500/30 text-white font-extrabold text-sm shadow-xl flex items-center justify-center gap-2 active:scale-95 transition"
+          >
+            <span>{lang === 'hi' ? 'ईआरपी पोर्टल में प्रवेश करें' : 'Open ERP Management Portal'}</span>
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+          <a
+            href="#services"
+            className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-white/10 hover:bg-white/15 text-white font-bold text-sm border border-white/20 backdrop-blur-md transition flex items-center justify-center gap-2"
+          >
+            <span>{lang === 'hi' ? 'सेवाएं एवं कार्यप्रणाली' : 'Explore Capabilities'}</span>
+            <ChevronRight className="h-4 w-4 text-slate-400" />
+          </a>
+        </div>
+
+        {/* Trust Badges Bar */}
+        <div className="mt-14 pt-8 border-t border-white/10 grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-4xl mx-auto">
+          <div className="p-3 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-xs">
+            <div className="text-2xl sm:text-3xl font-black text-indigo-400">25+</div>
+            <div className="text-[11px] font-semibold text-slate-400 mt-0.5">
+              {lang === 'hi' ? 'वर्षों का विश्वास' : 'Years of Trust'}
+            </div>
+          </div>
+          <div className="p-3 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-xs">
+            <div className="text-2xl sm:text-3xl font-black text-purple-400">500+</div>
+            <div className="text-[11px] font-semibold text-slate-400 mt-0.5">
+              {lang === 'hi' ? 'दैनिक समाचार पत्र' : 'Empanelled Papers'}
+            </div>
+          </div>
+          <div className="p-3 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-xs">
+            <div className="text-2xl sm:text-3xl font-black text-pink-400">10,000+</div>
+            <div className="text-[11px] font-semibold text-slate-400 mt-0.5">
+              {lang === 'hi' ? 'आरओ रिलीज ऑर्डर्स' : 'ROs Dispatched'}
+            </div>
+          </div>
+          <div className="p-3 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-xs">
+            <div className="text-2xl sm:text-3xl font-black text-emerald-400">100%</div>
+            <div className="text-[11px] font-semibold text-slate-400 mt-0.5">
+              {lang === 'hi' ? 'सरकारी ऑडिट कंप्लायंस' : 'Audit Compliance'}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. AGENCY OPERATIONAL HIERARCHY / STRUCTURE */}
+      <section className="py-16 md:py-24 bg-slate-900/60 border-y border-white/10 relative">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-3xl mx-auto mb-14">
+            <div className="text-xs font-black text-indigo-400 uppercase tracking-widest mb-2">
+              {lang === 'hi' ? 'संगठनात्मक संरचना' : 'Operational Architecture'}
+            </div>
+            <h2 className="text-2xl sm:text-4xl font-black text-white">
+              {lang === 'hi' ? 'एजेंसी कार्यप्रणाली एवं पदानुक्रम' : 'Agency Structure & Role Governance'}
+            </h2>
+            <p className="mt-3 text-xs sm:text-sm text-slate-300">
+              {lang === 'hi'
+                ? 'सरकारी कार्य-आदेशों से लेकर समाचार पत्र प्रकाशन व बिलिंग तक त्रिस्तरीय पारदर्शी व्यवस्था।'
+                : 'A disciplined multi-tier operational matrix designed for high-stakes Directorate and CBC releases.'}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            {/* 1. MD */}
+            <div className="p-5 rounded-3xl bg-gradient-to-b from-purple-900/40 via-purple-950/20 to-slate-900/40 border border-purple-500/30 backdrop-blur-xl relative overflow-hidden group hover:border-purple-500/60 transition-all">
+              <div className="h-10 w-10 rounded-2xl bg-purple-500/20 border border-purple-500/40 text-purple-300 flex items-center justify-center font-black mb-4">
+                👑
+              </div>
+              <div className="text-xs font-bold text-purple-400 uppercase tracking-wider">Apex Leadership</div>
+              <h3 className="text-lg font-black text-white mt-1">
+                {lang === 'hi' ? 'एमडी (MD)' : 'MD (Managing Director)'}
+              </h3>
+              <p className="text-xs text-slate-300 mt-2 leading-relaxed">
+                {lang === 'hi'
+                  ? 'संस्था का सर्वोच्च प्रबंधन, शासकीय विभागों से संपर्क, वित्तीय नियंत्रण एवं गोपनीय लेजर।'
+                  : 'Highest governance, Directorate liaisons, strategic expansion, and encrypted financial oversight.'}
+              </p>
+            </div>
+
+            {/* 2. Branch Manager */}
+            <div className="p-5 rounded-3xl bg-gradient-to-b from-blue-900/40 via-blue-950/20 to-slate-900/40 border border-blue-500/30 backdrop-blur-xl relative overflow-hidden group hover:border-blue-500/60 transition-all">
+              <div className="h-10 w-10 rounded-2xl bg-blue-500/20 border border-blue-500/40 text-blue-300 flex items-center justify-center font-black mb-4">
+                🏢
+              </div>
+              <div className="text-xs font-bold text-blue-400 uppercase tracking-wider">Regional Control</div>
+              <h3 className="text-lg font-black text-white mt-1">
+                {lang === 'hi' ? 'ब्रांच मैनेजर' : 'Branch Manager'}
+              </h3>
+              <p className="text-xs text-slate-300 mt-2 leading-relaxed">
+                {lang === 'hi'
+                  ? 'स्थान-वार क्षेत्रीय शाखाओं का संचालन, सरकारी वर्क आर्डर इनटेक व स्थानीय अखबार समन्वय।'
+                  : 'Location-specific branch management, regional sanction intake, and newspaper publisher coordination.'}
+              </p>
+            </div>
+
+            {/* 3. Media Manager */}
+            <div className="p-5 rounded-3xl bg-gradient-to-b from-emerald-900/40 via-emerald-950/20 to-slate-900/40 border border-emerald-500/30 backdrop-blur-xl relative overflow-hidden group hover:border-emerald-500/60 transition-all">
+              <div className="h-10 w-10 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 flex items-center justify-center font-black mb-4">
+                📰
+              </div>
+              <div className="text-xs font-bold text-emerald-400 uppercase tracking-wider">Operations Core</div>
+              <h3 className="text-lg font-black text-white mt-1">
+                {lang === 'hi' ? 'मीडिया मैनेजर' : 'Media Manager'}
+              </h3>
+              <p className="text-xs text-slate-300 mt-2 leading-relaxed">
+                {lang === 'hi'
+                  ? 'डीअवपी दरों की गणना, रिलीज आर्डर (RO) निर्माण, चेकिंग, अखबार वाउचर व प्रूफ सत्यापन।'
+                  : 'DAVP rate card application, Release Order (RO) creation, pre-dispatch verification, and tear-sheets.'}
+              </p>
+            </div>
+
+            {/* 4. Accountant */}
+            <div className="p-5 rounded-3xl bg-gradient-to-b from-amber-900/40 via-amber-950/20 to-slate-900/40 border border-amber-500/30 backdrop-blur-xl relative overflow-hidden group hover:border-amber-500/60 transition-all">
+              <div className="h-10 w-10 rounded-2xl bg-amber-500/20 border border-amber-500/40 text-amber-300 flex items-center justify-center font-black mb-4">
+                📊
+              </div>
+              <div className="text-xs font-bold text-amber-400 uppercase tracking-wider">Finance & GST</div>
+              <h3 className="text-lg font-black text-white mt-1">
+                {lang === 'hi' ? 'अकाउंटेंट' : 'Accountant'}
+              </h3>
+              <p className="text-xs text-slate-300 mt-2 leading-relaxed">
+                {lang === 'hi'
+                  ? '5% जीएसटी इनवॉइसिंग, सरकारी सबमिशन डोजियर, समाचार पत्र भुगतान एवं ऑडिट निपटारा।'
+                  : '5% GST invoice generation, government submission dossiers, publisher disbursements, and audit trails.'}
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. SERVICES & CAPABILITIES */}
+      <section id="services" className="py-16 md:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="text-center max-w-3xl mx-auto mb-14">
+          <div className="text-xs font-black text-pink-400 uppercase tracking-widest mb-2">
+            {lang === 'hi' ? 'हमारी सेवाएं' : 'Core Services'}
+          </div>
+          <h2 className="text-2xl sm:text-4xl font-black text-white">
+            {lang === 'hi' ? 'पूर्ण मीडिया प्लानिंग एवं प्रचार सेवाएं' : 'Turnkey Government & Corporate Solutions'}
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="p-6 rounded-3xl bg-white/5 border border-white/10 backdrop-blur-md space-y-3">
+            <div className="h-12 w-12 rounded-2xl bg-indigo-500/20 border border-indigo-500/30 text-indigo-400 flex items-center justify-center font-black">
+              <Newspaper className="h-6 w-6" />
+            </div>
+            <h3 className="text-lg font-black text-white">
+              {lang === 'hi' ? 'प्रिंट मीडिया एवं निविदा सूचना' : 'Print Media & Tender Notices'}
+            </h3>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              {lang === 'hi'
+                ? 'दैनिक भास्कर, पत्रिका, टाइम्स ऑफ इंडिया, नवभारत सहित 500+ अखबारों में 1-कॉलम से फुल-पेज निविदा व अभियान।'
+                : 'DAVP rate compliant statutory tenders, notifications, and commercial spreads in all leading national broadsheets.'}
+            </p>
+          </div>
+
+          <div className="p-6 rounded-3xl bg-white/5 border border-white/10 backdrop-blur-md space-y-3">
+            <div className="h-12 w-12 rounded-2xl bg-purple-500/20 border border-purple-500/30 text-purple-400 flex items-center justify-center font-black">
+              <Building2 className="h-6 w-6" />
+            </div>
+            <h3 className="text-lg font-black text-white">
+              {lang === 'hi' ? 'आउटडोर एवं होर्डिंग्स (OOH)' : 'Outdoor Advertising (OOH)'}
+            </h3>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              {lang === 'hi'
+                ? 'प्रमुख शहरों में प्राइम लोकेशन यूनिपोल, बस शेल्टर, रेलवे स्टेशन एवं मेट्रो पिलर ब्रांडिंग।'
+                : 'Prime highway gantries, municipal transit shelters, metro corridors, and high-visibility digital LED billboards.'}
+            </p>
+          </div>
+
+          <div className="p-6 rounded-3xl bg-white/5 border border-white/10 backdrop-blur-md space-y-3">
+            <div className="h-12 w-12 rounded-2xl bg-pink-500/20 border border-pink-500/30 text-pink-400 flex items-center justify-center font-black">
+              <Globe2 className="h-6 w-6" />
+            </div>
+            <h3 className="text-lg font-black text-white">
+              {lang === 'hi' ? 'डिजिटल पीआर एवं सोशल मीडिया' : 'Digital PR & Electronic Broadcast'}
+            </h3>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              {lang === 'hi'
+                ? 'दूरदर्शन, एफएम रेडियो जिंगल्स, यूट्यूब एवं सोशल मीडिया पर राज्य सरकार के कल्याणकारी अभियानों का प्रसारण।'
+                : 'Strategic electronic spots on TV, AIR/FM channels, alongside targeted digital campaigns for massive citizen reach.'}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* 5. FOOTER & CONTACT */}
+      <footer className="border-t border-white/10 bg-slate-950/80 pt-12 pb-10 text-xs text-slate-400">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 pb-10 border-b border-white/10">
+            {/* Col 1 */}
+            <div className="space-y-3 md:col-span-2">
+              <div className="flex items-center gap-2">
+                <div className="h-7 w-7 rounded-xl bg-indigo-500 text-white flex items-center justify-center font-bold">
+                  <Newspaper className="h-4 w-4" />
+                </div>
+                <span className="font-black text-white text-sm">{agencyName}</span>
+              </div>
+              <p className="text-slate-400 max-w-md text-xs leading-relaxed">
+                {tagline}
+              </p>
+              <div className="text-[11px] text-slate-500 font-mono">
+                GSTIN: {gstin} · Directorate & INS Empanelled
+              </div>
+            </div>
+
+            {/* Col 2 */}
+            <div className="space-y-2">
+              <div className="font-bold text-white text-xs uppercase tracking-wider">
+                {lang === 'hi' ? 'संपर्क सूत्र' : 'Contact Details'}
+              </div>
+              <div className="flex items-start gap-2 text-slate-300">
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-indigo-400 mt-0.5" />
+                <span>{address}</span>
+              </div>
+              <div className="flex items-center gap-2 text-slate-300">
+                <PhoneCall className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                <span>{phone}</span>
+              </div>
+              <div className="flex items-center gap-2 text-slate-300">
+                <Mail className="h-3.5 w-3.5 shrink-0 text-pink-400" />
+                <span>{email}</span>
+              </div>
+            </div>
+
+            {/* Col 3 */}
+            <div className="space-y-2">
+              <div className="font-bold text-white text-xs uppercase tracking-wider">
+                {lang === 'hi' ? 'आंतरिक ईआरपी' : 'Agency Workspace'}
+              </div>
+              <p className="text-slate-400 text-xs">
+                {lang === 'hi'
+                  ? 'अधिकृत कर्मचारियों एवं प्रबंधकों के लिए क्लाउड ईआरपी।'
+                  : 'Authorized personnel portal for sanction intake, RO matrix & billing.'}
+              </p>
+              <Link
+                href="/login"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition"
+              >
+                <span>{lang === 'hi' ? 'कर्मचारी लॉगिन' : 'Staff Login'}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </div>
+
+          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-slate-500 text-[11px]">
+            <div>© {new Date().getFullYear()} {agencyName}. All rights reserved.</div>
+            <div>Single-Tenant VPS Architecture · AES-256 Protected</div>
+          </div>
+        </div>
+      </footer>
+    </div>
   );
 }

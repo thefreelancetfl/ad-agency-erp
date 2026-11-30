@@ -34,8 +34,8 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const user = await getCurrentUser();
-    if (!user || (user.role !== 'super_admin' && user.role !== 'operations_manager')) {
-      return NextResponse.json({ error: 'Unauthorized: Only Managers and Admins can add media.' }, { status: 403 });
+    if (!user || (user.role !== 'super_admin' && user.role !== 'operations_manager' && user.role !== 'staff')) {
+      return NextResponse.json({ error: 'Unauthorized: Only MD, Branch Managers and Media Managers can add media.' }, { status: 403 });
     }
 
     const data = await req.json();

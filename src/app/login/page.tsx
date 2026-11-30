@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import {
   Newspaper,
   Lock,
@@ -10,11 +11,10 @@ import {
   AlertCircle,
   CheckCircle,
   ShieldCheck,
-  Languages,
-  Globe,
   Sparkles,
   KeyRound,
   UserCheck,
+  ArrowLeft,
 } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n';
 
@@ -81,7 +81,7 @@ export default function LoginPage() {
 
       setSuccess(lang === 'hi' ? 'सफलतापूर्वक प्रवेश। रीडायरेक्ट किया जा रहा है...' : 'Signed in successfully. Redirecting to workspace...');
       setTimeout(() => {
-        router.push('/');
+        router.push('/dashboard');
         router.refresh();
       }, 350);
     } catch (err: any) {
@@ -99,34 +99,34 @@ export default function LoginPage() {
 
   const demoAccounts = [
     {
-      role: lang === 'hi' ? 'सुपर एडमिन' : 'Super Admin',
-      sub: lang === 'hi' ? 'संपूर्ण नियंत्रण व गोपनीय लेजर' : 'Full Control & Encrypted Ledger',
+      role: lang === 'hi' ? 'एमडी (MD)' : 'MD (Managing Director)',
+      sub: lang === 'hi' ? 'संपूर्ण नियंत्रण व गोपनीय लेजर' : 'Full Governance & Confidential Ledger',
       email: 'admin@rashtramedia.in',
       pass: 'Admin@123',
       color: 'from-purple-600 to-indigo-600',
       badgeBg: 'bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300',
     },
     {
-      role: lang === 'hi' ? 'ऑपरेशंस मैनेजर' : 'Operations Manager',
-      sub: lang === 'hi' ? 'स्वीकृति इनटेक व आरओ प्रेषण' : 'Sanction Intake & RO Gate',
+      role: lang === 'hi' ? 'ब्रांच मैनेजर' : 'Branch Manager',
+      sub: lang === 'hi' ? 'स्वीकृति इनटेक व आरओ प्रेषण' : 'Regional Branch Operations & RO Gate',
       email: 'manager@rashtramedia.in',
       pass: 'Manager@123',
       color: 'from-blue-600 to-indigo-600',
       badgeBg: 'bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300',
     },
     {
-      role: lang === 'hi' ? 'स्टाफ एग्जीक्यूटिव' : 'Staff Executive',
-      sub: lang === 'hi' ? 'कॉल ट्रैकर व भौतिक अखबार वाउचर' : 'Call Tracker & Full Newspaper Copies',
+      role: lang === 'hi' ? 'मीडिया मैनेजर' : 'Media Manager',
+      sub: lang === 'hi' ? 'आरओ निर्माण, चेकिंग व अखबार वाउचर' : 'RO Creation, Verification & Media Operations',
       email: 'staff@rashtramedia.in',
       pass: 'Staff@123',
       color: 'from-emerald-600 to-teal-600',
       badgeBg: 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300',
     },
     {
-      role: lang === 'hi' ? 'एकाउंट्स लीड' : 'Accounts Lead',
-      sub: lang === 'hi' ? '5% जीएसटी इनवॉइसिंग व डायरी' : '5% GST Invoicing & Inward Diary',
+      role: lang === 'hi' ? 'अकाउंटेंट' : 'Accountant',
+      sub: lang === 'hi' ? '5% जीएसटी इनवॉइसिंग व डायरी' : '5% GST Invoicing & Financial Settlement',
       email: 'accounts@rashtramedia.in',
-      pass: 'Accounts@123',
+      pass: 'Accountant@123',
       color: 'from-amber-600 to-orange-600',
       badgeBg: 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300',
     },
@@ -142,24 +142,23 @@ export default function LoginPage() {
       </div>
 
       {/* Top Floating Controls Bar */}
-      <div className="fixed top-3 inset-x-3 max-w-xl mx-auto flex items-center justify-between z-30 px-3 py-1.5 rounded-2xl bg-white/10 dark:bg-slate-900/40 backdrop-blur-xl border border-white/15 shadow-lg">
-        {/* Live Cloudflare Status Indicator */}
-        <div className="flex items-center gap-1.5 text-[11px] text-slate-200">
-          <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400/80 animate-ping" />
-          <span className="font-bold text-white flex items-center gap-1">
-            <Globe className="h-3 w-3 text-cyan-400" />
-            <span>Cloudflare Live</span>
-          </span>
-        </div>
+      <div className="fixed top-3 inset-x-3 max-w-xl mx-auto flex items-center justify-between z-30 px-3.5 py-2 rounded-2xl bg-white/10 dark:bg-slate-900/60 backdrop-blur-xl border border-white/15 shadow-xl">
+        {/* Link back to Agency Frontpage */}
+        <Link
+          href="/"
+          className="flex items-center gap-1.5 text-xs font-bold text-slate-200 hover:text-white transition cursor-pointer"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          <span>{lang === 'hi' ? 'एजेंसी मुख्य पृष्ठ' : 'Agency Front Page'}</span>
+        </Link>
 
-        {/* Language Switcher */}
+        {/* Clean Language Switcher (No icon, No brackets) */}
         <button
           onClick={toggleLanguage}
-          className="px-2.5 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-white font-black text-xs flex items-center gap-1.5 transition active:scale-95 cursor-pointer border border-white/20 shadow-xs"
+          className="px-3 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-white font-black text-xs flex items-center transition active:scale-95 cursor-pointer border border-white/20 shadow-xs"
           title="Toggle Language"
         >
-          <Languages className="h-3.5 w-3.5 text-indigo-300" />
-          <span>{lang === 'en' ? 'हिन्दी (Hindi)' : 'English'}</span>
+          <span>{lang === 'en' ? 'हिन्दी' : 'English'}</span>
         </button>
       </div>
 

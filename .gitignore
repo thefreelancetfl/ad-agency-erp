@@ -13,6 +13,7 @@ dist/
 *.db-shm
 *.db-wal
 drizzle/
+scratch/
 
 # OS files
 .DS_Store

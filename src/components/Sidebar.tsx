@@ -80,10 +80,10 @@ export default function Sidebar({ userRole, isOpen = false, onClose }: SidebarPr
   const effectiveRole = userRole || currentUser?.role || 'staff';
 
   const roleNameMap: Record<string, string> = {
-    super_admin: 'Managing Director (MD)',
-    operations_manager: 'Branch Operations Manager',
-    accountant: 'Senior Accounts Officer',
-    staff: 'Operations Executive',
+    super_admin: 'MD (Managing Director)',
+    operations_manager: 'Branch Manager',
+    accountant: 'Accountant',
+    staff: 'Media Manager',
   };
 
   const navGroups: NavGroup[] = [
@@ -94,7 +94,7 @@ export default function Sidebar({ userRole, isOpen = false, onClose }: SidebarPr
         {
           label: 'Dashboard',
           labelKey: 'nav_dashboard',
-          href: '/',
+          href: '/dashboard',
           icon: LayoutDashboard,
           roles: ['super_admin', 'operations_manager', 'staff', 'accountant'],
         },
@@ -111,7 +111,7 @@ export default function Sidebar({ userRole, isOpen = false, onClose }: SidebarPr
           subtextKey: 'nav_work_orders_sub',
           href: '/work-orders',
           icon: FileDown,
-          roles: ['super_admin', 'operations_manager'],
+          roles: ['super_admin', 'operations_manager', 'staff'],
           badge: 'Dept',
           badgeColor: 'bg-blue-100 text-blue-700',
           moduleKey: 'enableWorkOrders',
@@ -129,7 +129,7 @@ export default function Sidebar({ userRole, isOpen = false, onClose }: SidebarPr
           subtextKey: 'nav_media_master_sub',
           href: '/media-master',
           icon: Building2,
-          roles: ['super_admin', 'operations_manager'],
+          roles: ['super_admin', 'operations_manager', 'staff'],
           moduleKey: 'enableMediaMaster',
         },
         {
@@ -139,7 +139,7 @@ export default function Sidebar({ userRole, isOpen = false, onClose }: SidebarPr
           subtextKey: 'nav_maker_checker_sub',
           href: '/maker-checker',
           icon: Send,
-          roles: ['super_admin', 'operations_manager'],
+          roles: ['super_admin', 'operations_manager', 'staff'],
           badge: 'Gate',
           badgeColor: 'bg-purple-100 text-purple-700',
           moduleKey: 'enableMakerChecker',

@@ -51,10 +51,10 @@ export const translations: Translations = {
   dock_more: { en: 'More', hi: 'अन्य' },
 
   // Roles
-  role_super_admin: { en: 'Super Admin', hi: 'सुपर एडमिन' },
-  role_operations: { en: 'Operations', hi: 'ऑपरेशंस' },
-  role_staff: { en: 'Staff Executive', hi: 'स्टाफ एग्जीक्यूटिव' },
-  role_accountant: { en: 'Accounts Lead', hi: 'एकाउंट्स लीड' },
+  role_super_admin: { en: 'MD', hi: 'एमडी' },
+  role_operations: { en: 'Branch Manager', hi: 'ब्रांच मैनेजर' },
+  role_staff: { en: 'Media Manager', hi: 'मीडिया मैनेजर' },
+  role_accountant: { en: 'Accountant', hi: 'अकाउंटेंट' },
 
   // Actions
   action_sign_in: { en: 'Sign In to Portal', hi: 'पोर्टल में प्रवेश करें' },

@@ -43,13 +43,13 @@ export default function MobileBottomNav({
     return null;
   }
 
-  const isHomeActive = pathname === '/';
+  const isHomeActive = pathname === '/dashboard';
   const isOrdersActive = pathname === '/work-orders';
   const isNewOrderActive = pathname === '/work-orders/new';
   const isCallsActive = pathname === '/staff-tracker';
 
   const showOrders =
-    (userRole === 'super_admin' || userRole === 'operations_manager') &&
+    (userRole === 'super_admin' || userRole === 'operations_manager' || userRole === 'staff') &&
     (!settings || settings.enableWorkOrders !== 0);
 
   const showCalls = !settings || settings.enableStaffTracker !== 0;
@@ -59,7 +59,7 @@ export default function MobileBottomNav({
       <div className="ios-dock rounded-3xl px-2 py-1.5 flex items-center justify-between shadow-2xl border border-white/95 dark:border-white/10">
         {/* 1. Home */}
         <Link
-          href="/"
+          href="/dashboard"
           className={`flex flex-col items-center justify-center py-1.5 px-3 rounded-2xl transition-all cursor-pointer relative min-w-[54px] ${
             isHomeActive
               ? 'bg-indigo-50/90 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-400 font-extrabold border border-indigo-200/70 dark:border-indigo-800 shadow-xs'

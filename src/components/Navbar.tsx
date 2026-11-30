@@ -17,10 +17,10 @@ interface NavbarProps {
 }
 
 export const roleLabels: Record<string, { label: string; labelHi: string; badgeClass: string; icon: string }> = {
-  super_admin: { label: 'Managing Director (MD)', labelHi: 'प्रबंध निदेशक (MD)', badgeClass: 'badge-3d-purple', icon: '👑' },
-  operations_manager: { label: 'Branch Operations Manager', labelHi: 'शाखा प्रबंधक (Ops)', badgeClass: 'badge-3d-blue', icon: '🏢' },
-  staff: { label: 'Media & Field Executive', labelHi: 'मीडिया एग्जीक्यूटिव', badgeClass: 'badge-3d-green', icon: '👤' },
-  accountant: { label: 'Chief Accountant & Finance', labelHi: 'लेखा एवं वित्त प्रमुख', badgeClass: 'badge-3d-amber', icon: '📊' },
+  super_admin: { label: 'MD', labelHi: 'एमडी', badgeClass: 'badge-3d-purple', icon: '👑' },
+  operations_manager: { label: 'Branch Manager', labelHi: 'ब्रांच मैनेजर', badgeClass: 'badge-3d-blue', icon: '🏢' },
+  staff: { label: 'Media Manager', labelHi: 'मीडिया मैनेजर', badgeClass: 'badge-3d-green', icon: '📰' },
+  accountant: { label: 'Accountant', labelHi: 'अकाउंटेंट', badgeClass: 'badge-3d-amber', icon: '📊' },
 };
 
 export default function Navbar({ user, onToggleSidebar }: NavbarProps) {
@@ -73,12 +73,11 @@ export default function Navbar({ user, onToggleSidebar }: NavbarProps) {
         {/* Language Switcher (EN / HI) */}
         <button
           onClick={toggleLanguage}
-          className="px-2 py-1 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all cursor-pointer flex items-center gap-1 border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 shadow-2xs active:scale-95"
-          title={lang === 'en' ? 'हिन्दी में बदलें (Switch to Hindi)' : 'Switch to English'}
+          className="px-2.5 py-1 rounded-xl text-xs font-black text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all cursor-pointer flex items-center border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 shadow-2xs active:scale-95"
+          title={lang === 'en' ? 'हिन्दी' : 'English'}
           aria-label="Toggle language"
         >
-          <Languages className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
-          <span className="text-[10.5px] font-black">{lang === 'en' ? 'हिन्दी' : 'EN'}</span>
+          <span>{lang === 'en' ? 'हिन्दी' : 'English'}</span>
         </button>
 
         {/* Dark / Light Mode Switcher */}

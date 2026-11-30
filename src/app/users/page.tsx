@@ -20,10 +20,10 @@ import {
 } from 'lucide-react';
 
 const ROLES = [
-  { id: 'super_admin', label: 'Super Admin / MD', badge: 'MD / Admin', color: 'badge-3d-purple' },
-  { id: 'operations_manager', label: 'Branch / Ops Manager', badge: 'Manager', color: 'badge-3d-blue' },
-  { id: 'accountant', label: 'Accountant / Finance', badge: 'Finance', color: 'badge-3d-amber' },
-  { id: 'staff', label: 'Staff / Field Executive', badge: 'Staff', color: 'badge-3d-green' },
+  { id: 'super_admin', label: 'MD (Managing Director)', badge: 'MD', color: 'badge-3d-purple' },
+  { id: 'operations_manager', label: 'Branch Manager', badge: 'Branch Manager', color: 'badge-3d-blue' },
+  { id: 'accountant', label: 'Accountant', badge: 'Accountant', color: 'badge-3d-amber' },
+  { id: 'staff', label: 'Media Manager', badge: 'Media Manager', color: 'badge-3d-green' },
 ];
 
 const BRANCHES = [
@@ -223,7 +223,7 @@ export default function UsersManagementPage() {
               Team Directory & Role Management
             </h1>
             <p className="text-xs text-slate-500">
-              Role-Based Access Control (MD, Branch Managers, Accountants, Field Staff)
+              Role-Based Access Control (MD, Branch Managers, Accountants, Media Managers)
             </p>
           </div>
 
@@ -247,7 +247,7 @@ export default function UsersManagementPage() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="neo-glass-card p-3.5 space-y-1">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Super Admin / MD</span>
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">MD</span>
               <Crown className="h-3.5 w-3.5 text-purple-600" />
             </div>
             <div className="text-xl font-black text-purple-700">{mdCount}</div>
@@ -260,7 +260,7 @@ export default function UsersManagementPage() {
               <Building className="h-3.5 w-3.5 text-blue-600" />
             </div>
             <div className="text-xl font-black text-blue-700">{managerCount}</div>
-            <span className="text-[10px] text-slate-400 block font-medium">Regional Operations</span>
+            <span className="text-[10px] text-slate-400 block font-medium">Regional Branches</span>
           </div>
 
           <div className="neo-glass-card p-3.5 space-y-1">
@@ -274,11 +274,11 @@ export default function UsersManagementPage() {
 
           <div className="neo-glass-card p-3.5 space-y-1">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Field Staff</span>
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Media Managers</span>
               <Briefcase className="h-3.5 w-3.5 text-emerald-600" />
             </div>
             <div className="text-xl font-black text-emerald-700">{staffCount}</div>
-            <span className="text-[10px] text-slate-400 block font-medium">Media & Verification</span>
+            <span className="text-[10px] text-slate-400 block font-medium">RO & Operations</span>
           </div>
         </div>
 
@@ -302,10 +302,10 @@ export default function UsersManagementPage() {
               className="neo-recessed-well text-xs p-1.5 font-semibold text-slate-700 w-full sm:w-auto"
             >
               <option value="ALL">All Roles</option>
-              <option value="super_admin">Super Admin / MD</option>
+              <option value="super_admin">MD (Managing Director)</option>
               <option value="operations_manager">Branch Manager</option>
               <option value="accountant">Accountant</option>
-              <option value="staff">Staff / Executive</option>
+              <option value="staff">Media Manager</option>
             </select>
 
             <select
@@ -503,10 +503,10 @@ export default function UsersManagementPage() {
                     onChange={(e) => setForm({ ...form, role: e.target.value })}
                     className="neo-recessed-well w-full p-2.5 text-xs font-semibold text-slate-800"
                   >
-                    <option value="super_admin">Super Admin / Managing Director (MD)</option>
-                    <option value="operations_manager">Branch / Operations Manager</option>
-                    <option value="accountant">Accountant / Finance Officer</option>
-                    <option value="staff">Staff / Media Executive</option>
+                    <option value="super_admin">MD (Managing Director)</option>
+                    <option value="operations_manager">Branch Manager</option>
+                    <option value="accountant">Accountant</option>
+                    <option value="staff">Media Manager</option>
                   </select>
                 </div>
 
