@@ -148,3 +148,142 @@ export function generateRoPdf(data: RoPdfData): jsPDF {
 
   return doc;
 }
+
+export interface PayslipPdfData {
+  agencyName: string;
+  agencyAddress: string;
+  agencyPhone: string;
+  agencyGst: string;
+  employeeName: string;
+  employeeEmail: string;
+  designation: string;
+  branch: string;
+  department: string;
+  month: string;
+  basicSalary: number;
+  hra: number;
+  conveyance: number;
+  specialAllowance: number;
+  totalGross: number;
+  pfDeduction: number;
+  esiDeduction: number;
+  tdsDeduction: number;
+  leavesDeduction: number;
+  netPayable: number;
+  paymentMode: string;
+  transactionRef?: string;
+  paidDate?: string;
+}
+
+export function generatePayslipPdf(data: PayslipPdfData): jsPDF {
+  const doc = new jsPDF({
+    orientation: 'portrait',
+    unit: 'mm',
+    format: 'a4',
+  });
+
+  // Top Accent Banner
+  doc.setFillColor(30, 58, 138); // Deep Blue
+  doc.rect(0, 0, 210, 10, 'F');
+
+  // Letterhead Header
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(15);
+  doc.setTextColor(30, 58, 138);
+  doc.text(data.agencyName, 14, 22);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(100, 116, 139);
+  doc.text(data.agencyAddress + ' | Tel: ' + data.agencyPhone, 14, 27);
+  doc.text('GSTIN: ' + data.agencyGst + ' | CONFIDENTIAL SALARY SLIP', 14, 31);
+
+  // Title Ribbon
+  doc.setFillColor(241, 245, 249);
+  doc.rect(14, 35, 182, 8, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10);
+  doc.setTextColor(15, 23, 42);
+  doc.text(`SALARY SLIP FOR THE MONTH OF ${data.month.toUpperCase()}`, 105, 40.5, { align: 'center' });
+
+  // Employee Info Block
+  autoTable(doc, {
+    startY: 46,
+    theme: 'plain',
+    styles: { fontSize: 8.5, cellPadding: 1.5, textColor: [30, 41, 59] },
+    body: [
+      [
+        { content: 'Employee Name:', styles: { fontStyle: 'bold' } },
+        data.employeeName,
+        { content: 'Branch Office:', styles: { fontStyle: 'bold' } },
+        data.branch,
+      ],
+      [
+        { content: 'Designation:', styles: { fontStyle: 'bold' } },
+        data.designation,
+        { content: 'Department:', styles: { fontStyle: 'bold' } },
+        data.department,
+      ],
+      [
+        { content: 'Official Email:', styles: { fontStyle: 'bold' } },
+        data.employeeEmail,
+        { content: 'Payment Mode:', styles: { fontStyle: 'bold' } },
+        data.paymentMode + (data.transactionRef ? ` (${data.transactionRef})` : ''),
+      ],
+    ],
+  });
+
+  // Earnings vs Deductions Table
+  const lastY = (doc as any).lastAutoTable.finalY + 4;
+  autoTable(doc, {
+    startY: lastY,
+    theme: 'grid',
+    head: [['EARNINGS', 'AMOUNT (₹)', 'DEDUCTIONS', 'AMOUNT (₹)']],
+    headStyles: { fillColor: [30, 58, 138], textColor: 255, fontStyle: 'bold', fontSize: 9 },
+    bodyStyles: { fontSize: 8.5, cellPadding: 2.5 },
+    body: [
+      ['Basic Salary (50%)', `₹${data.basicSalary.toLocaleString('en-IN')}`, 'Provident Fund (PF 12%)', `₹${data.pfDeduction.toLocaleString('en-IN')}`],
+      ['House Rent Allowance (HRA)', `₹${data.hra.toLocaleString('en-IN')}`, 'TDS / Income Tax', `₹${data.tdsDeduction.toLocaleString('en-IN')}`],
+      ['Conveyance Allowance', `₹${data.conveyance.toLocaleString('en-IN')}`, 'ESI / Insurance', `₹${data.esiDeduction.toLocaleString('en-IN')}`],
+      ['Special Allowance', `₹${data.specialAllowance.toLocaleString('en-IN')}`, 'Unpaid Leave Deductions', `₹${data.leavesDeduction.toLocaleString('en-IN')}`],
+      [
+        { content: 'TOTAL GROSS SALARY', styles: { fontStyle: 'bold', fillColor: [248, 250, 252] } },
+        { content: `₹${data.totalGross.toLocaleString('en-IN')}`, styles: { fontStyle: 'bold', fillColor: [248, 250, 252] } },
+        { content: 'TOTAL DEDUCTIONS', styles: { fontStyle: 'bold', fillColor: [248, 250, 252] } },
+        { content: `₹${(data.pfDeduction + data.tdsDeduction + data.esiDeduction + data.leavesDeduction).toLocaleString('en-IN')}`, styles: { fontStyle: 'bold', fillColor: [248, 250, 252] } },
+      ],
+    ],
+  });
+
+  // Net In Hand Callout
+  const netY = (doc as any).lastAutoTable.finalY + 6;
+  doc.setFillColor(236, 253, 245); // Emerald-50
+  doc.setDrawColor(52, 211, 153);
+  doc.roundedRect(14, netY, 182, 14, 2, 2, 'FD');
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10);
+  doc.setTextColor(6, 95, 70);
+  doc.text('NET SALARY PAYABLE (IN-HAND):', 18, netY + 9);
+
+  doc.setFontSize(12);
+  doc.setTextColor(4, 120, 87);
+  doc.text(`₹${data.netPayable.toLocaleString('en-IN')}`, 192, netY + 9.5, { align: 'right' });
+
+  // Signatures
+  const sigY = netY + 35;
+  doc.setDrawColor(148, 163, 184);
+  doc.line(14, sigY, 70, sigY);
+  doc.line(135, sigY, 196, sigY);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.5);
+  doc.setTextColor(30, 41, 59);
+  doc.text('Employee Signature', 14, sigY + 5);
+  doc.text('For ' + data.agencyName, 135, sigY + 5);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.5);
+  doc.text('(Authorized Signatory / Finance Officer)', 135, sigY + 9);
+
+  return doc;
+}

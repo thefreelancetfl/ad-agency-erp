@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import DashboardLayout from '@/components/DashboardLayout';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Trash2, AlertCircle, FileDown, Plus, LayoutGrid, Sparkles } from 'lucide-react';
+import { ArrowLeft, Trash2, AlertCircle, FileDown, Plus, LayoutGrid, Sparkles, UploadCloud, FileText } from 'lucide-react';
 import Link from 'next/link';
 
 const STATES = [
@@ -37,6 +37,12 @@ export default function NewWorkOrderPage() {
   const [departmentName, setDepartmentName] = useState('Directorate of Information & Public Relations (DIPR), MP State');
   const [woNumber, setWoNumber] = useState('DIPR/MP/2026/9104');
   const [targetDate, setTargetDate] = useState('2026-11-28');
+
+  // Government Official Sanction PDF & Diary Tracking
+  const [originalPdfUrl, setOriginalPdfUrl] = useState('/uploads/sanctions/dipr_sanction_order_9104.pdf');
+  const [originalPdfName, setOriginalPdfName] = useState('Govt_Sanction_DIPR_MP_9104.pdf');
+  const [govtInwardDiaryNumber, setGovtInwardDiaryNumber] = useState('DIARY/2026/8841');
+  const [govtInwardDiaryDate, setGovtInwardDiaryDate] = useState('2026-11-28');
 
   const [form, setForm] = useState({
     subject: 'Public Welfare & Development Campaign',
@@ -117,6 +123,9 @@ export default function NewWorkOrderPage() {
           heightCm: height,
           totalSizeSqCm: totalArea,
           govtGrossBudget: form.govtGrossBudget,
+          originalPdfUrl,
+          govtInwardDiaryNumber,
+          govtInwardDiaryDate,
           notes: form.notes,
           creatives,
         }),
@@ -328,6 +337,77 @@ export default function NewWorkOrderPage() {
                   <span className="text-base font-black text-blue-700">{totalArea} sq cm</span>
                 </div>
               </div>
+            </div>
+          </div>
+
+          {/* Official Government Sanction Order PDF Upload Card */}
+          <div className="neo-glass-card p-5 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2">
+                <FileText className="h-4 w-4 text-rose-600" />
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900 tracking-tight">Official Government Sanction Order (PDF / Scan)</h3>
+                  <p className="text-[11px] text-slate-400">Upload department letter, sanction release order or scan copy</p>
+                </div>
+              </div>
+              <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                Govt Document
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Govt Inward Diary Number</label>
+                <input
+                  type="text"
+                  value={govtInwardDiaryNumber}
+                  onChange={(e) => setGovtInwardDiaryNumber(e.target.value)}
+                  placeholder="e.g. DIPR/DIARY/2026/8841"
+                  className="neo-recessed-well w-full p-2.5 text-xs font-semibold text-slate-800"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Inward Receipt Date</label>
+                <input
+                  type="date"
+                  value={govtInwardDiaryDate}
+                  onChange={(e) => setGovtInwardDiaryDate(e.target.value)}
+                  className="neo-recessed-well w-full p-2.5 text-xs font-semibold text-slate-800"
+                />
+              </div>
+            </div>
+
+            {/* PDF Uploader Area */}
+            <div className="p-4 rounded-2xl border-2 border-dashed border-rose-200 bg-rose-50/40 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
+                  PDF
+                </div>
+                <div>
+                  <div className="font-bold text-xs text-slate-900 flex items-center gap-1.5">
+                    <span>{originalPdfName}</span>
+                    <span className="text-[10px] text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded font-bold">✓ Attached</span>
+                  </div>
+                  <span className="text-[10px] text-slate-500">Official Government Sanction Order Scan</span>
+                </div>
+              </div>
+
+              <label className="neo-btn-primary px-3.5 py-2 text-white rounded-xl text-xs font-bold shrink-0 cursor-pointer inline-flex items-center gap-1.5 shadow-xs">
+                <UploadCloud className="h-3.5 w-3.5" />
+                <span>Upload / Change PDF</span>
+                <input
+                  type="file"
+                  accept=".pdf,.png,.jpg,.jpeg"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      setOriginalPdfName(file.name);
+                      setOriginalPdfUrl(`/uploads/sanctions/${file.name}`);
+                    }
+                  }}
+                  className="hidden"
+                />
+              </label>
             </div>
           </div>
 

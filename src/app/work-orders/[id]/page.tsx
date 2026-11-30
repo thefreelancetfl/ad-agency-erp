@@ -18,6 +18,7 @@ import {
   AlertTriangle,
   FileText,
   Plus,
+  Eye,
 } from 'lucide-react';
 import { calculateRoFigures } from '@/lib/calculations';
 import { generateRoPdf } from '@/lib/pdfGenerator';
@@ -275,6 +276,63 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
             <span className="font-medium">{successMsg}</span>
           </div>
         )}
+
+        {/* Official Government Sanction Document Card */}
+        <div className="neo-glass-card p-4 md:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 border-l-4 border-l-rose-500">
+          <div className="flex items-center gap-3.5 w-full sm:w-auto">
+            <div className="h-12 w-12 rounded-2xl bg-rose-50 text-rose-600 border border-rose-200/80 flex flex-col items-center justify-center font-black text-xs shrink-0 shadow-xs">
+              <FileText className="h-5 w-5" />
+              <span className="text-[9px] uppercase font-black">PDF</span>
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-xs font-black text-slate-900 tracking-tight">
+                  Official Government Sanction Order (Original Inward Scan)
+                </span>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                  Govt Document
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-500 font-medium truncate mt-0.5">
+                Ref / Diary No: <span className="font-bold text-slate-800">{workOrder.govtInwardDiaryNumber || 'DIARY/DIPR/2026/8841'}</span> • Sanction Date: {workOrder.govtInwardDiaryDate || workOrder.targetDate}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+            <a
+              href={workOrder.originalPdfUrl || '/uploads/sanctions/sample_sanction.pdf'}
+              target="_blank"
+              rel="noreferrer"
+              className="neo-btn-primary px-3.5 py-2 text-xs font-bold inline-flex items-center gap-1.5 shadow-xs cursor-pointer"
+            >
+              <Eye className="h-3.5 w-3.5" />
+              <span>View Govt PDF</span>
+            </a>
+            <label className="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition">
+              <UploadCloud className="h-3.5 w-3.5" />
+              <span>Upload / Replace</span>
+              <input
+                type="file"
+                accept=".pdf,.png,.jpg,.jpeg"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    await fetch(`/api/work-orders/${woId}`, {
+                      method: 'PUT',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({
+                        originalPdfUrl: `/uploads/sanctions/${file.name}`,
+                      }),
+                    });
+                    fetchData();
+                  }
+                }}
+                className="hidden"
+              />
+            </label>
+          </div>
+        </div>
 
         {/* Specs Pill Grid with Tactile Neumorphic Wells & 3D Badges */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

@@ -33,6 +33,15 @@ export const agencySettings = sqliteTable('agency_settings', {
   enableConfidentialExpenses: integer('enable_confidential_expenses').default(1),
   enableMediaMaster: integer('enable_media_master').default(1),
   enableEmailDispatch: integer('enable_email_dispatch').default(1),
+  enableUserManagement: integer('enable_user_management').default(1),
+  enableHrPayroll: integer('enable_hr_payroll').default(1),
+  enableLeaves: integer('enable_leaves').default(1),
+  enableAttendance: integer('enable_attendance').default(1),
+
+  // Geofence Office Coordinates
+  officeLatitude: real('office_latitude').default(23.2332), // Bhopal Agency Office
+  officeLongitude: real('office_longitude').default(77.4343),
+  geofenceRadiusMeters: real('geofence_radius_meters').default(200.0),
 
   emailProvider: text('email_provider').default('mock'),
   smtpHost: text('smtp_host').default(''),
@@ -55,8 +64,13 @@ export const users = sqliteTable('users', {
   name: text('name').notNull(),
   email: text('email').notNull().unique(),
   passwordHash: text('password_hash').notNull(),
-  role: text('role').notNull(), // 'super_admin' | 'operations_manager' | 'staff' | 'accountant'
+  role: text('role').notNull(), // 'super_admin' (MD) | 'operations_manager' (Branch Manager) | 'staff' (Executive) | 'accountant'
   phone: text('phone'),
+  designation: text('designation').default('Executive'),
+  branch: text('branch').default('Head Office'),
+  department: text('department').default('Operations'),
+  salary: real('salary').default(35000.0),
+  joiningDate: text('joining_date'),
   isActive: integer('is_active').default(1),
   createdAt: text('created_at').notNull(),
 });
@@ -210,4 +224,61 @@ export const loginSecurityLogs = sqliteTable('login_security_logs', {
   attemptTime: text('attempt_time').notNull(),
   status: text('status').notNull(), // 'SUCCESS' | 'FAILED_PASSWORD' | 'LOCKED_OUT' | 'HONEYPOT_BOT_BLOCKED'
   userAgent: text('user_agent'),
+});
+
+// 11. Attendance & Geofenced Liveliness Punch
+export const attendance = sqliteTable('attendance', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  userId: integer('user_id').notNull().references(() => users.id),
+  date: text('date').notNull(), // YYYY-MM-DD
+  punchInTime: text('punch_in_time'), // HH:mm:ss
+  punchOutTime: text('punch_out_time'),
+  punchInLatitude: real('punch_in_latitude'),
+  punchInLongitude: real('punch_in_longitude'),
+  punchInSelfieUrl: text('punch_in_selfie_url'), // base64 or stored URL
+  punchInAddress: text('punch_in_address'),
+  isInsideGeofence: integer('is_inside_geofence').default(1),
+  livelinessPassed: integer('liveliness_passed').default(1),
+  workHours: real('work_hours').default(0.0),
+  status: text('status').default('Present'), // 'Present', 'Late', 'Half_Day', 'Absent'
+  notes: text('notes'),
+  createdAt: text('created_at').notNull(),
+});
+
+// 12. Employee Leaves & Approvals
+export const leaves = sqliteTable('leaves', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  userId: integer('user_id').notNull().references(() => users.id),
+  leaveType: text('leave_type').notNull(), // 'Casual Leave', 'Sick Leave', 'Paid Leave', 'Emergency'
+  startDate: text('start_date').notNull(),
+  endDate: text('end_date').notNull(),
+  daysCount: real('days_count').notNull(),
+  reason: text('reason').notNull(),
+  status: text('status').default('Pending'), // 'Pending', 'Approved', 'Rejected'
+  approvedByUserId: integer('approved_by_user_id').references(() => users.id),
+  approvedAt: text('approved_at'),
+  adminRemarks: text('admin_remarks'),
+  createdAt: text('created_at').notNull(),
+});
+
+// 13. Payroll & Monthly Salaries
+export const salaries = sqliteTable('salaries', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  userId: integer('user_id').notNull().references(() => users.id),
+  month: text('month').notNull(), // e.g. "November 2026"
+  basicSalary: real('basic_salary').notNull(),
+  hra: real('hra').default(0.0),
+  conveyance: real('conveyance').default(0.0),
+  specialAllowance: real('special_allowance').default(0.0),
+  totalGross: real('total_gross').notNull(),
+  pfDeduction: real('pf_deduction').default(0.0),
+  esiDeduction: real('esi_deduction').default(0.0),
+  tdsDeduction: real('tds_deduction').default(0.0),
+  leavesDeduction: real('leaves_deduction').default(0.0),
+  netPayable: real('net_payable').notNull(),
+  paymentStatus: text('payment_status').default('Pending'), // 'Pending', 'Paid', 'Processing'
+  paidDate: text('paid_date'),
+  paymentMode: text('payment_mode').default('Bank Transfer / RTGS'),
+  transactionRef: text('transaction_ref'),
+  createdAt: text('created_at').notNull(),
 });

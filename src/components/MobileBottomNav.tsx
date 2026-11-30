@@ -18,6 +18,10 @@ import {
   ChevronRight,
   X,
   FileDown,
+  Users,
+  Calendar,
+  DollarSign,
+  Camera,
 } from 'lucide-react';
 import { useTheme } from '@/components/ThemeProvider';
 import { useLanguage } from '@/lib/i18n';
@@ -68,6 +72,38 @@ export default function MobileBottomNav({ userRole = 'super_admin' }: MobileBott
       icon: Send,
       roles: ['super_admin', 'operations_manager'],
       moduleKey: 'enableMakerChecker',
+    },
+    {
+      label: 'Team Directory & Roles',
+      subtext: 'Super Admin, MD, Managers & Staff',
+      href: '/users',
+      icon: Users,
+      roles: ['super_admin', 'operations_manager'],
+      moduleKey: 'enableUserManagement',
+    },
+    {
+      label: 'Biometric Attendance',
+      subtext: 'GPS Geofence & Live Selfie Radar',
+      href: '/attendance',
+      icon: Camera,
+      roles: ['super_admin', 'operations_manager', 'staff', 'accountant'],
+      moduleKey: 'enableAttendance',
+    },
+    {
+      label: 'Leave Applications',
+      subtext: 'Employee Leave Quotas & Approvals',
+      href: '/leaves',
+      icon: Calendar,
+      roles: ['super_admin', 'operations_manager', 'staff', 'accountant'],
+      moduleKey: 'enableLeaves',
+    },
+    {
+      label: 'Employee Payroll & Salaries',
+      subtext: 'Monthly Register, Payslip PDF & RTGS',
+      href: '/payroll',
+      icon: DollarSign,
+      roles: ['super_admin', 'accountant'],
+      moduleKey: 'enableHrPayroll',
     },
     {
       label: 'Encrypted Ledger (AES-256)',

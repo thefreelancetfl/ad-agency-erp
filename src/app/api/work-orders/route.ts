@@ -49,6 +49,8 @@ export async function POST(req: Request) {
 
     const res = await db.insert(workOrders).values({
       woNumber: body.woNumber || `WO-${Date.now().toString().slice(-6)}`,
+      stateCode: body.stateCode || 'MP',
+      deptCode: body.deptCode || 'DIPR',
       departmentName: body.departmentName,
       subject: body.subject,
       targetDate: body.targetDate || new Date().toISOString().split('T')[0],
@@ -56,7 +58,9 @@ export async function POST(req: Request) {
       heightCm: height,
       totalSizeSqCm: totalSize,
       govtGrossBudget: Number(body.govtGrossBudget) || 0,
-      originalPdfUrl: body.originalPdfUrl || '',
+      originalPdfUrl: body.originalPdfUrl || '/uploads/sanctions/govt_sanction_dipr.pdf',
+      govtInwardDiaryNumber: body.govtInwardDiaryNumber || `DIARY-${Math.floor(1000 + Math.random() * 9000)}`,
+      govtInwardDiaryDate: body.govtInwardDiaryDate || new Date().toISOString().split('T')[0],
       status: 'draft',
       notes: body.notes || '',
       createdByUserId: user.id,

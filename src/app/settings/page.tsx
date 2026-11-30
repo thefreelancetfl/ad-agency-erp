@@ -29,6 +29,10 @@ import {
   ShieldCheck,
   Eye,
   RefreshCw,
+  Users,
+  Calendar,
+  DollarSign,
+  Camera,
 } from 'lucide-react';
 import { useTheme } from '@/components/ThemeProvider';
 import { COLOR_PALETTES, ColorPalette } from '@/lib/palettes';
@@ -96,6 +100,15 @@ export default function SettingsPage() {
     enableConfidentialExpenses: 1,
     enableMediaMaster: 1,
     enableEmailDispatch: 1,
+    enableUserManagement: 1,
+    enableHrPayroll: 1,
+    enableLeaves: 1,
+    enableAttendance: 1,
+
+    // Geofencing Configuration
+    officeLatitude: 23.2332,
+    officeLongitude: 77.4343,
+    geofenceRadiusMeters: 200,
 
     emailProvider: 'mock',
     smtpHost: '',
@@ -244,6 +257,34 @@ export default function SettingsPage() {
       desc: 'SMTP and Resend API pluggable mailing system to deliver RO PDFs directly to newspaper booking desks.',
       icon: Mail,
       color: 'text-rose-600 dark:text-rose-400',
+    },
+    {
+      key: 'enableUserManagement' as const,
+      label: 'User Base & Multi-Tier Team Roles (RBAC)',
+      desc: 'Directory for Super Admin (MD), Branch Managers, Accountants, and Staff Executives with fine-grained access control.',
+      icon: Users,
+      color: 'text-indigo-600 dark:text-indigo-400',
+    },
+    {
+      key: 'enableAttendance' as const,
+      label: 'Geofenced Biometric & Selfie Attendance',
+      desc: 'GPS perimeter radar (200m radius), live camera selfie stream with facial liveliness, and daily attendance logs.',
+      icon: Camera,
+      color: 'text-emerald-600 dark:text-emerald-400',
+    },
+    {
+      key: 'enableLeaves' as const,
+      label: 'Employee Leave Portal & Multi-Tier Approvals',
+      desc: 'Leave applications (CL, SL, EL), quota balances, and manager authorization workflow with remarks.',
+      icon: Calendar,
+      color: 'text-purple-600 dark:text-purple-400',
+    },
+    {
+      key: 'enableHrPayroll' as const,
+      label: 'Payroll, Salary Slips & RTGS Register',
+      desc: 'Salary structure calculation, statutory deductions (PF 12%, TDS), official letterhead payslip PDFs, and RTGS tracking.',
+      icon: DollarSign,
+      color: 'text-blue-600 dark:text-blue-400',
     },
   ];
 
@@ -847,7 +888,66 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        {/* 6. AGENCY PROFILE & LETTERHEAD DETAILS */}
+        {/* 6. ATTENDANCE GEOFENCE & GPS PERIMETER SETTINGS */}
+        <div className="neo-glass-card p-4 md:p-6 space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div className="flex items-center gap-2">
+              <Camera className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+              <h2 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-slate-200">
+                Attendance Geofencing & Office GPS Perimeter
+              </h2>
+            </div>
+            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 dark:bg-emerald-950 px-2.5 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
+              Biometric Radar
+            </span>
+          </div>
+
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Configure your agency headquarters or branch office GPS coordinates. Employees punching within this radius will be marked as &ldquo;Office Geofence Verified&rdquo;.
+          </p>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                Office Latitude (°N)
+              </label>
+              <input
+                type="number"
+                step="0.0001"
+                value={form.officeLatitude}
+                onChange={(e) => setForm({ ...form, officeLatitude: Number(e.target.value) })}
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-mono font-bold text-slate-900 dark:text-white bg-white dark:bg-slate-800"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                Office Longitude (°E)
+              </label>
+              <input
+                type="number"
+                step="0.0001"
+                value={form.officeLongitude}
+                onChange={(e) => setForm({ ...form, officeLongitude: Number(e.target.value) })}
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-mono font-bold text-slate-900 dark:text-white bg-white dark:bg-slate-800"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                Allowed Geofence Radius (Meters)
+              </label>
+              <input
+                type="number"
+                value={form.geofenceRadiusMeters}
+                onChange={(e) => setForm({ ...form, geofenceRadiusMeters: Number(e.target.value) })}
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-mono font-bold text-blue-700 bg-white dark:bg-slate-800"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* 7. AGENCY PROFILE & LETTERHEAD DETAILS */}
         <div className="neo-glass-card p-4 md:p-6 space-y-4">
           <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
             <Building className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />

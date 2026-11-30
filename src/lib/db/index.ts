@@ -186,6 +186,60 @@ export function initDbSchema() {
       date TEXT NOT NULL,
       created_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS attendance (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id),
+      date TEXT NOT NULL,
+      punch_in_time TEXT,
+      punch_out_time TEXT,
+      punch_in_latitude REAL,
+      punch_in_longitude REAL,
+      punch_in_selfie_url TEXT,
+      punch_in_address TEXT,
+      is_inside_geofence INTEGER DEFAULT 1,
+      liveliness_passed INTEGER DEFAULT 1,
+      work_hours REAL DEFAULT 0.0,
+      status TEXT DEFAULT 'Present',
+      notes TEXT,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS leaves (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id),
+      leave_type TEXT NOT NULL,
+      start_date TEXT NOT NULL,
+      end_date TEXT NOT NULL,
+      days_count REAL NOT NULL,
+      reason TEXT NOT NULL,
+      status TEXT DEFAULT 'Pending',
+      approved_by_user_id INTEGER REFERENCES users(id),
+      approved_at TEXT,
+      admin_remarks TEXT,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS salaries (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id),
+      month TEXT NOT NULL,
+      basic_salary REAL NOT NULL,
+      hra REAL DEFAULT 0.0,
+      conveyance REAL DEFAULT 0.0,
+      special_allowance REAL DEFAULT 0.0,
+      total_gross REAL NOT NULL,
+      pf_deduction REAL DEFAULT 0.0,
+      esi_deduction REAL DEFAULT 0.0,
+      tds_deduction REAL DEFAULT 0.0,
+      leaves_deduction REAL DEFAULT 0.0,
+      net_payable REAL NOT NULL,
+      payment_status TEXT DEFAULT 'Pending',
+      paid_date TEXT,
+      payment_mode TEXT DEFAULT 'Bank Transfer / RTGS',
+      transaction_ref TEXT,
+      created_at TEXT NOT NULL
+    );
   `);
 
   // Safely alter existing tables if columns are missing
@@ -196,6 +250,25 @@ export function initDbSchema() {
   try { sqlite.exec("ALTER TABLE proof_and_billing ADD COLUMN voucher_archive_ref TEXT;"); } catch {}
   try { sqlite.exec("ALTER TABLE work_orders ADD COLUMN state_code TEXT DEFAULT 'MP';"); } catch {}
   try { sqlite.exec("ALTER TABLE work_orders ADD COLUMN dept_code TEXT DEFAULT 'DIPR';"); } catch {}
+  try { sqlite.exec("ALTER TABLE work_orders ADD COLUMN original_pdf_url TEXT;"); } catch {}
+  try { sqlite.exec("ALTER TABLE work_orders ADD COLUMN govt_inward_diary_number TEXT;"); } catch {}
+  try { sqlite.exec("ALTER TABLE work_orders ADD COLUMN govt_inward_diary_date TEXT;"); } catch {}
+
+  // User enhancements
+  try { sqlite.exec("ALTER TABLE users ADD COLUMN designation TEXT DEFAULT 'Executive';"); } catch {}
+  try { sqlite.exec("ALTER TABLE users ADD COLUMN branch TEXT DEFAULT 'Head Office';"); } catch {}
+  try { sqlite.exec("ALTER TABLE users ADD COLUMN department TEXT DEFAULT 'Operations';"); } catch {}
+  try { sqlite.exec("ALTER TABLE users ADD COLUMN salary REAL DEFAULT 35000.0;"); } catch {}
+  try { sqlite.exec("ALTER TABLE users ADD COLUMN joining_date TEXT;"); } catch {}
+
+  // Module toggles
+  try { sqlite.exec("ALTER TABLE agency_settings ADD COLUMN enable_user_management INTEGER DEFAULT 1;"); } catch {}
+  try { sqlite.exec("ALTER TABLE agency_settings ADD COLUMN enable_hr_payroll INTEGER DEFAULT 1;"); } catch {}
+  try { sqlite.exec("ALTER TABLE agency_settings ADD COLUMN enable_leaves INTEGER DEFAULT 1;"); } catch {}
+  try { sqlite.exec("ALTER TABLE agency_settings ADD COLUMN enable_attendance INTEGER DEFAULT 1;"); } catch {}
+  try { sqlite.exec("ALTER TABLE agency_settings ADD COLUMN office_latitude REAL DEFAULT 23.2332;"); } catch {}
+  try { sqlite.exec("ALTER TABLE agency_settings ADD COLUMN office_longitude REAL DEFAULT 77.4343;"); } catch {}
+  try { sqlite.exec("ALTER TABLE agency_settings ADD COLUMN geofence_radius_meters REAL DEFAULT 200.0;"); } catch {}
 }
 
 initDbSchema();
