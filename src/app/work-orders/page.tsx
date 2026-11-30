@@ -75,6 +75,7 @@ export default function WorkOrdersListPage() {
                 <th className="px-4 py-3">Subject</th>
                 <th className="px-4 py-3">Release Date</th>
                 <th className="px-4 py-3">Size</th>
+                <th className="px-4 py-3">Artwork</th>
                 <th className="px-4 py-3">Agency ROs</th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3 text-right">Action</th>
@@ -83,11 +84,11 @@ export default function WorkOrdersListPage() {
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-slate-400 text-xs">Loading orders...</td>
+                  <td colSpan={9} className="px-4 py-8 text-center text-slate-400 text-xs">Loading orders...</td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-slate-400 text-xs">No orders found.</td>
+                  <td colSpan={9} className="px-4 py-8 text-center text-slate-400 text-xs">No orders found.</td>
                 </tr>
               ) : (
                 filtered.map((wo) => (
@@ -101,6 +102,15 @@ export default function WorkOrdersListPage() {
                     <td className="px-4 py-3 text-slate-600 max-w-[220px] truncate">{wo.subject}</td>
                     <td className="px-4 py-3 text-slate-800 whitespace-nowrap font-medium">{wo.targetDate}</td>
                     <td className="px-4 py-3 text-slate-600 whitespace-nowrap font-medium">{wo.widthCm}×{wo.heightCm} cm</td>
+                    <td className="px-4 py-3">
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                        (wo.creativesCount || 0) > 0
+                          ? 'bg-purple-50 text-purple-700 border-purple-200/80'
+                          : 'bg-amber-50 text-amber-800 border-amber-200'
+                      }`}>
+                        {(wo.creativesCount || 0) > 0 ? `🟢 ${wo.creativesCount} Arts` : '🟡 Awaited'}
+                      </span>
+                    </td>
                     <td className="px-4 py-3">
                       <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200/60">
                         {wo.rosCount || 0} ROs
@@ -139,9 +149,18 @@ export default function WorkOrdersListPage() {
                   <Link href={`/work-orders/${wo.id}`} className="font-extrabold text-xs text-blue-600">
                     {wo.woNumber}
                   </Link>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/60">
-                    {wo.status}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                      (wo.creativesCount || 0) > 0
+                        ? 'bg-purple-50 text-purple-700 border-purple-200/80'
+                        : 'bg-amber-50 text-amber-800 border-amber-200'
+                    }`}>
+                      {(wo.creativesCount || 0) > 0 ? `🟢 ${wo.creativesCount} Arts` : '🟡 Awaited'}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+                      {wo.status}
+                    </span>
+                  </div>
                 </div>
 
                 <div className="text-xs font-bold text-slate-900 truncate">{wo.departmentName}</div>

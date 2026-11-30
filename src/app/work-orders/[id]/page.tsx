@@ -14,6 +14,10 @@ import {
   Calendar,
   Building,
   Check,
+  UploadCloud,
+  AlertTriangle,
+  FileText,
+  Plus,
 } from 'lucide-react';
 import { calculateRoFigures } from '@/lib/calculations';
 import { generateRoPdf } from '@/lib/pdfGenerator';
@@ -38,6 +42,41 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
 
   const [generating, setGenerating] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
+
+  // Late Creative / Artwork Inward state
+  const [uploadLang, setUploadLang] = useState('Hindi');
+  const [uploadType, setUploadType] = useState('PDF');
+  const [uploadFileName, setUploadFileName] = useState('');
+  const [uploadingCreative, setUploadingCreative] = useState(false);
+  const [creativeMsg, setCreativeMsg] = useState('');
+
+  const handleUploadLateCreative = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!uploadFileName.trim()) return;
+    setUploadingCreative(true);
+    setCreativeMsg('');
+    try {
+      const res = await fetch(`/api/work-orders/${woId}/creatives`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          language: uploadLang,
+          fileType: uploadType,
+          fileName: uploadFileName.trim(),
+          fileUrl: `/uploads/creatives/${uploadFileName.trim()}`,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to link creative');
+      setCreativeMsg('Late creative artwork successfully linked to this Work Order!');
+      setUploadFileName('');
+      await fetchData();
+    } catch (err: any) {
+      alert(err.message);
+    } finally {
+      setUploadingCreative(false);
+    }
+  };
 
   const fetchData = async () => {
     try {
@@ -252,9 +291,135 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
             <div className="text-xs font-extrabold text-slate-900 mt-1">{workOrder.widthCm}×{workOrder.heightCm} cm ({workOrder.totalSizeSqCm} sq cm)</div>
           </div>
           <div className="neo-glass-card p-3.5">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Creatives</span>
-            <div className="text-xs font-extrabold text-purple-700 mt-1">{creatives.length} Files Attached</div>
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Artwork Status</span>
+            <div className={`text-xs font-black mt-1 ${creatives.length > 0 ? 'text-emerald-600' : 'text-amber-600'}`}>
+              {creatives.length > 0 ? `🟢 ${creatives.length} Files Ready` : '🟡 Awaited (Late Mode)'}
+            </div>
           </div>
+        </div>
+
+        {/* Creative Artworks & Late Asset Inward Card */}
+        <div className="neo-glass-card p-4 md:p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-100 gap-2">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-bold text-slate-900 tracking-tight">
+                  Creative Artworks & Late Asset Inward
+                </span>
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                  creatives.length > 0
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : 'bg-amber-50 text-amber-700 border-amber-200'
+                }`}>
+                  {creatives.length > 0 ? `${creatives.length} Artworks Attached` : 'Artwork Pending / Awaited'}
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-400">
+                Manage ad graphics, multilingual translations & late creative uploads for publication
+              </p>
+            </div>
+          </div>
+
+          {creativeMsg && (
+            <div className="rounded-xl bg-emerald-50 p-3 text-xs text-emerald-800 flex items-center gap-2 border border-emerald-200">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+              <span>{creativeMsg}</span>
+            </div>
+          )}
+
+          {/* If no creatives yet (Late Creative Scenario) */}
+          {creatives.length === 0 ? (
+            <div className="rounded-2xl p-4 bg-amber-50/80 border border-amber-200/80 space-y-2">
+              <div className="flex items-center gap-2 text-amber-900 font-bold text-xs">
+                <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0" />
+                <span>Late Creative Notice: Artwork Awaited from Department</span>
+              </div>
+              <p className="text-[11px] text-amber-800 leading-relaxed">
+                The government sanction/work order is recorded so you can pre-book newspaper space and calculate rates. Newspaper deadlines require space to be booked early. As soon as the creative team or department delivers the artwork, upload it below to link with all issued ROs.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+              {creatives.map((c: any) => (
+                <div
+                  key={c.id}
+                  className="p-3 rounded-2xl bg-slate-50/80 border border-slate-200/80 flex items-center justify-between text-xs hover:border-slate-300 transition-colors"
+                >
+                  <div className="flex items-center gap-2.5 truncate">
+                    <div className="h-8 w-8 rounded-xl bg-purple-100 text-purple-700 font-extrabold text-[10px] flex items-center justify-center shrink-0">
+                      {c.language.slice(0, 2).toUpperCase()}
+                    </div>
+                    <div className="truncate">
+                      <div className="font-bold text-slate-900 truncate">{c.fileName}</div>
+                      <div className="text-[10px] text-slate-400">{c.language} • {c.fileType}</div>
+                    </div>
+                  </div>
+                  <a
+                    href={c.fileUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="p-1.5 rounded-lg bg-white border border-slate-200 text-blue-600 hover:text-blue-800 shadow-2xs shrink-0"
+                    title="Download/View Creative"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                  </a>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Late Creative Upload Form */}
+          <form onSubmit={handleUploadLateCreative} className="pt-2 border-t border-slate-100 space-y-2">
+            <span className="text-[11px] font-bold text-slate-700 block">
+              + Inward Late Artwork / Add Another Language Version
+            </span>
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
+              <select
+                value={uploadLang}
+                onChange={(e) => setUploadLang(e.target.value)}
+                className="neo-recessed-well p-2 text-xs font-semibold text-slate-800"
+              >
+                <option value="Hindi">Hindi</option>
+                <option value="English">English</option>
+                <option value="Urdu">Urdu</option>
+                <option value="Gujarati">Gujarati</option>
+                <option value="Marathi">Marathi</option>
+                <option value="Bengali">Bengali</option>
+                <option value="Punjabi">Punjabi</option>
+              </select>
+
+              <select
+                value={uploadType}
+                onChange={(e) => setUploadType(e.target.value)}
+                className="neo-recessed-well p-2 text-xs font-semibold text-slate-800"
+              >
+                <option value="PDF">High-Res PDF</option>
+                <option value="CDR">CorelDraw CDR</option>
+                <option value="EPS">Vector EPS</option>
+                <option value="JPG">300 DPI JPG</option>
+                <option value="TIFF">CMYK TIFF</option>
+              </select>
+
+              <div className="sm:col-span-2 flex gap-1.5">
+                <input
+                  type="text"
+                  required
+                  value={uploadFileName}
+                  onChange={(e) => setUploadFileName(e.target.value)}
+                  placeholder="e.g. approved_campaign_hindi.pdf"
+                  className="neo-recessed-well flex-1 p-2 text-xs font-medium text-slate-800"
+                />
+                <button
+                  type="submit"
+                  disabled={uploadingCreative}
+                  className="neo-btn-primary px-3.5 py-2 text-white rounded-xl text-xs font-bold shrink-0 cursor-pointer inline-flex items-center gap-1.5 shadow-xs disabled:opacity-50"
+                >
+                  <UploadCloud className="h-3.5 w-3.5" />
+                  <span>{uploadingCreative ? 'Attaching...' : 'Attach Artwork'}</span>
+                </button>
+              </div>
+            </div>
+          </form>
         </div>
 
         {/* Issued ROs Section */}

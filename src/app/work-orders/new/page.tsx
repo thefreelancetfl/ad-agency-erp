@@ -46,11 +46,12 @@ export default function NewWorkOrderPage() {
     notes: 'Publication strictly on scheduled date with full hardcopy newspaper vouchers.',
   });
 
-  const [creatives, setCreatives] = useState([
+  const [creatives, setCreatives] = useState<any[]>([
     { language: 'Hindi', fileType: 'PDF', fileName: 'campaign_hindi.pdf', fileUrl: '/uploads/creatives/hindi.pdf' },
     { language: 'English', fileType: 'PDF', fileName: 'campaign_english.pdf', fileUrl: '/uploads/creatives/english.pdf' }
   ]);
 
+  const [isCreativePending, setIsCreativePending] = useState(false);
   const [newLang, setNewLang] = useState('Urdu');
   const [newType, setNewType] = useState('PDF');
   const [newFileName, setNewFileName] = useState('');
@@ -337,76 +338,114 @@ export default function NewWorkOrderPage() {
                 <h3 className="text-sm font-bold text-slate-900 tracking-tight">Creative Artworks</h3>
                 <p className="text-[11px] text-slate-400">Attached files mapped to publication languages</p>
               </div>
-              <span className="text-[10px] font-bold px-2.5 py-1 rounded-full badge-3d-purple">
-                {creatives.length} Files Linked
+              <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full ${isCreativePending || creatives.length === 0 ? 'bg-amber-100 text-amber-800 border border-amber-200' : 'badge-3d-purple'}`}>
+                {isCreativePending || creatives.length === 0 ? '🟡 Artwork Awaited' : `🟢 ${creatives.length} Files Linked`}
               </span>
             </div>
 
-            <div className="space-y-2">
-              {creatives.map((c, idx) => (
-                <div
-                  key={idx}
-                  className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50/80 border border-slate-100 text-xs hover:border-slate-300 transition-colors shadow-2xs"
-                >
-                  <div className="flex items-center gap-2 truncate">
-                    <span className="px-2 py-0.5 rounded-md font-bold text-[10px] bg-purple-100 text-purple-800 shrink-0">
-                      {c.language}
-                    </span>
-                    <span className="font-semibold text-slate-800 truncate">{c.fileName}</span>
-                    <span className="text-[10px] text-slate-400">({c.fileType})</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveCreative(idx)}
-                    className="text-slate-400 hover:text-red-500 p-1 rounded-lg transition-colors cursor-pointer"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              ))}
-            </div>
-
-            {/* Add New Creative */}
-            <div className="p-3 rounded-xl bg-slate-50/80 border border-slate-200/70 grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
-              <select
-                value={newLang}
-                onChange={(e) => setNewLang(e.target.value)}
-                className="neo-recessed-well p-2 text-xs font-semibold"
-              >
-                <option value="Hindi">Hindi</option>
-                <option value="English">English</option>
-                <option value="Urdu">Urdu</option>
-                <option value="Regional">Regional</option>
-              </select>
-
-              <select
-                value={newType}
-                onChange={(e) => setNewType(e.target.value)}
-                className="neo-recessed-well p-2 text-xs font-semibold"
-              >
-                <option value="PDF">PDF</option>
-                <option value="CDR">CDR</option>
-                <option value="JPG">JPG</option>
-              </select>
-
-              <div className="sm:col-span-2 flex gap-1.5">
+            {/* Late Creative / Artwork Awaited Toggle Box */}
+            <div className={`p-3.5 rounded-2xl border transition-all ${
+              isCreativePending 
+                ? 'bg-amber-50/90 border-amber-200 text-amber-900' 
+                : 'bg-slate-50/70 border-slate-200/80 text-slate-700'
+            }`}>
+              <label className="flex items-start gap-2.5 cursor-pointer">
                 <input
-                  type="text"
-                  value={newFileName}
-                  onChange={(e) => setNewFileName(e.target.value)}
-                  placeholder="e.g. campaign_urdu.pdf"
-                  className="neo-recessed-well flex-1 p-2 text-xs font-medium"
+                  type="checkbox"
+                  checked={isCreativePending}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setIsCreativePending(checked);
+                    if (checked) {
+                      setCreatives([]);
+                    } else if (creatives.length === 0) {
+                      setCreatives([
+                        { language: 'Hindi', fileType: 'PDF', fileName: 'campaign_hindi.pdf', fileUrl: '/uploads/creatives/hindi.pdf' }
+                      ]);
+                    }
+                  }}
+                  className="mt-0.5 rounded text-amber-600 focus:ring-amber-500 h-4 w-4"
                 />
-                <button
-                  type="button"
-                  onClick={handleAddCreative}
-                  className="neo-btn-primary px-3 py-2 text-white rounded-xl text-xs font-bold shrink-0 cursor-pointer inline-flex items-center gap-1"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>Add</span>
-                </button>
-              </div>
+                <div>
+                  <span className="text-xs font-bold text-slate-900 block">
+                    Creative / Artwork Awaited (Late Creative Mode)
+                  </span>
+                  <span className="text-[11px] text-slate-500">
+                    Check this if Government Sanction/WO has arrived first to block newspaper space, but creative artwork is still being designed or awaiting final approval. You can attach artwork anytime later.
+                  </span>
+                </div>
+              </label>
             </div>
+
+            {!isCreativePending && (
+              <>
+                <div className="space-y-2">
+                  {creatives.map((c, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50/80 border border-slate-100 text-xs hover:border-slate-300 transition-colors shadow-2xs"
+                    >
+                      <div className="flex items-center gap-2 truncate">
+                        <span className="px-2 py-0.5 rounded-md font-bold text-[10px] bg-purple-100 text-purple-800 shrink-0">
+                          {c.language}
+                        </span>
+                        <span className="font-semibold text-slate-800 truncate">{c.fileName}</span>
+                        <span className="text-[10px] text-slate-400">({c.fileType})</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveCreative(idx)}
+                        className="text-slate-400 hover:text-red-500 p-1 rounded-lg transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Add New Creative */}
+                <div className="p-3 rounded-xl bg-slate-50/80 border border-slate-200/70 grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
+                  <select
+                    value={newLang}
+                    onChange={(e) => setNewLang(e.target.value)}
+                    className="neo-recessed-well p-2 text-xs font-semibold"
+                  >
+                    <option value="Hindi">Hindi</option>
+                    <option value="English">English</option>
+                    <option value="Urdu">Urdu</option>
+                    <option value="Regional">Regional</option>
+                  </select>
+
+                  <select
+                    value={newType}
+                    onChange={(e) => setNewType(e.target.value)}
+                    className="neo-recessed-well p-2 text-xs font-semibold"
+                  >
+                    <option value="PDF">PDF</option>
+                    <option value="CDR">CDR</option>
+                    <option value="JPG">JPG</option>
+                  </select>
+
+                  <div className="sm:col-span-2 flex gap-1.5">
+                    <input
+                      type="text"
+                      value={newFileName}
+                      onChange={(e) => setNewFileName(e.target.value)}
+                      placeholder="e.g. campaign_urdu.pdf"
+                      className="neo-recessed-well flex-1 p-2 text-xs font-medium"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddCreative}
+                      className="neo-btn-primary px-3 py-2 text-white rounded-xl text-xs font-bold shrink-0 cursor-pointer inline-flex items-center gap-1"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>Add</span>
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
           </div>
 
           {/* Form Actions */}
