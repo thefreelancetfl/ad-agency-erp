@@ -13,10 +13,27 @@ export const agencySettings = sqliteTable('agency_settings', {
   bankName: text('bank_name').default('State Bank of India'),
   bankAccountNo: text('bank_account_no').default('309812456789'),
   bankIfsc: text('bank_ifsc').default('SBIN0001234'),
+  brandName: text('brand_name').default('National Media ERP'),
+  faviconUrl: text('favicon_url').default(''),
+  colorPalette: text('color_palette').default('indigo_violet'),
   logoUrl: text('logo_url').default(''),
   letterheadTemplate: text('letterhead_template').default('modern'),
+  letterheadHeaderUrl: text('letterhead_header_url').default(''),
+  letterheadFooterUrl: text('letterhead_footer_url').default(''),
+  letterheadWatermarkUrl: text('letterhead_watermark_url').default(''),
+  letterheadStyle: text('letterhead_style').default('modern_digital'),
   defaultCommissionPct: real('default_commission_pct').default(15.0),
+  
+  // Granular Super Admin Feature Toggles
+  enableWorkOrders: integer('enable_work_orders').default(1),
+  enableRoGeneration: integer('enable_ro_generation').default(1),
+  enableMakerChecker: integer('enable_maker_checker').default(1),
+  enableStaffTracker: integer('enable_staff_tracker').default(1),
+  enableBillingModule: integer('enable_billing_module').default(1),
   enableConfidentialExpenses: integer('enable_confidential_expenses').default(1),
+  enableMediaMaster: integer('enable_media_master').default(1),
+  enableEmailDispatch: integer('enable_email_dispatch').default(1),
+
   emailProvider: text('email_provider').default('mock'),
   smtpHost: text('smtp_host').default(''),
   smtpPort: integer('smtp_port').default(587),
@@ -183,4 +200,14 @@ export const confidentialLedger = sqliteTable('confidential_ledger', {
   paymentMode: text('payment_mode').default('Cash'),
   date: text('date').notNull(),
   createdAt: text('created_at').notNull(),
+});
+
+// 10. Login Security & Brute-Force Audit Logs
+export const loginSecurityLogs = sqliteTable('login_security_logs', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  ipAddress: text('ip_address').notNull(),
+  email: text('email'),
+  attemptTime: text('attempt_time').notNull(),
+  status: text('status').notNull(), // 'SUCCESS' | 'FAILED_PASSWORD' | 'LOCKED_OUT' | 'HONEYPOT_BOT_BLOCKED'
+  userAgent: text('user_agent'),
 });

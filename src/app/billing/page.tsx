@@ -296,7 +296,7 @@ export default function BillingPage() {
               <BookmarkCheck className="h-4 w-4 text-blue-600" />
               <div>
                 <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                  Government Inward Diary Number & Date (आवक डायरी पंजी)
+                  Government Inward Diary Number & Date (Official Inward Registry)
                 </h3>
                 <p className="text-[11px] text-slate-400">
                   Assigned by DIPR / DAVP dispatch window upon physical receipt of bill & newspaper vouchers

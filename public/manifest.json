@@ -1,11 +1,11 @@
 {
-  "name": "राष्ट्र मीडिया विज्ञापन ERP",
-  "short_name": "Ad Agency ERP",
-  "description": "सरकारी विज्ञापन एजेंसी ऑटोमेशन और RO प्रबंधन पोर्टल",
+  "name": "National Media Advertising Agency ERP",
+  "short_name": "National Media ERP",
+  "description": "Government Advertising Agency Automation and RO Management Portal",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0f172a",
-  "theme_color": "#2563eb",
+  "theme_color": "#4f46e5",
   "icons": [
     {
       "src": "/icon.svg",

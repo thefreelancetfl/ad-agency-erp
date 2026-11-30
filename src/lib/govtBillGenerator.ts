@@ -17,6 +17,11 @@ export interface GovtBillData {
   departmentName: string;
   subject: string;
   targetDate: string;
+  letterheadStyle?: string;
+  letterheadHeaderUrl?: string;
+  letterheadFooterUrl?: string;
+  letterheadWatermarkUrl?: string;
+  logoUrl?: string;
   items: Array<{
     newspaperName: string;
     edition: string;
@@ -35,35 +40,68 @@ export function generateGovtBillPdf(data: GovtBillData): jsPDF {
     format: 'a4',
   });
 
-  // Header
-  doc.setFillColor(30, 58, 138);
-  doc.rect(0, 0, 210, 8, 'F');
+  let contentStartY = 38;
 
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(16);
-  doc.setTextColor(30, 58, 138);
-  doc.text(data.agencyName, 14, 18);
+  // 1. Full Stationery Watermark / Background
+  if (data.letterheadWatermarkUrl && data.letterheadWatermarkUrl.startsWith('data:image/')) {
+    try {
+      doc.addImage(data.letterheadWatermarkUrl, 'PNG', 0, 0, 210, 297);
+      contentStartY = 45;
+    } catch (e) {
+      console.warn('Could not render watermark image:', e);
+    }
+  }
 
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
-  doc.setTextColor(71, 85, 105);
-  doc.text(data.agencyAddress, 14, 23);
-  doc.text(`GSTIN: ${data.agencyGst} | PAN: ${data.agencyPan} | Email: ${data.agencyEmail}`, 14, 27);
+  // 2. Custom Graphic Header Banner
+  if (data.letterheadHeaderUrl && data.letterheadHeaderUrl.startsWith('data:image/')) {
+    try {
+      // 210mm width x 32mm height banner
+      doc.addImage(data.letterheadHeaderUrl, 'PNG', 0, 0, 210, 32);
+      contentStartY = 36;
+    } catch (e) {
+      console.warn('Could not render header banner:', e);
+    }
+  } else {
+    // Standard Modern Digital Letterhead
+    doc.setFillColor(30, 58, 138);
+    doc.rect(0, 0, 210, 6, 'F');
 
-  doc.setDrawColor(203, 213, 225);
-  doc.line(14, 30, 196, 30);
+    // Logo if present
+    if (data.logoUrl && data.logoUrl.startsWith('data:image/')) {
+      try {
+        doc.addImage(data.logoUrl, 'PNG', 14, 10, 16, 16);
+      } catch (e) {}
+    }
+
+    const textIndent = data.logoUrl ? 34 : 14;
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(15);
+    doc.setTextColor(30, 58, 138);
+    doc.text(data.agencyName, textIndent, 16);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(71, 85, 105);
+    doc.text(data.agencyAddress, textIndent, 21);
+    doc.text(`GSTIN: ${data.agencyGst} | PAN: ${data.agencyPan} | Email: ${data.agencyEmail} | Phone: ${data.agencyPhone}`, textIndent, 25);
+
+    doc.setDrawColor(203, 213, 225);
+    doc.line(14, 29, 196, 29);
+    contentStartY = 33;
+  }
 
   // Title Box
   doc.setFillColor(241, 245, 249);
-  doc.roundedRect(14, 33, 182, 8, 2, 2, 'F');
+  doc.roundedRect(14, contentStartY, 182, 8, 2, 2, 'F');
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(11);
+  doc.setFontSize(10.5);
   doc.setTextColor(15, 23, 42);
-  doc.text('OFFICIAL GOVERNMENT TAX INVOICE', 105, 38.5, { align: 'center' });
+  doc.text('OFFICIAL GOVERNMENT TAX INVOICE', 105, contentStartY + 5.5, { align: 'center' });
 
-  // Bill & Dept Meta
+  // Bill & Dept Meta Table
   autoTable(doc, {
-    startY: 44,
+    startY: contentStartY + 10,
     margin: { left: 14, right: 14 },
     theme: 'plain',
     styles: { fontSize: 8.5, cellPadding: 1.5 },
@@ -141,6 +179,13 @@ export function generateGovtBillPdf(data: GovtBillData): jsPDF {
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7);
   doc.text('Authorized Signatory / Finance Officer', 140, bankY + 22);
+
+  // Custom Graphic Footer Banner if provided
+  if (data.letterheadFooterUrl && data.letterheadFooterUrl.startsWith('data:image/')) {
+    try {
+      doc.addImage(data.letterheadFooterUrl, 'PNG', 0, 280, 210, 17);
+    } catch (e) {}
+  }
 
   return doc;
 }

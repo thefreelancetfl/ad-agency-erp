@@ -41,7 +41,21 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }
 
   return (
-    <div className="flex h-screen overflow-hidden w-full max-w-full">
+    <div className="flex h-screen overflow-hidden w-full max-w-full relative">
+      {/* Ambient Light Pastel Mesh Gradient Orbs (ref_1, ref_2, ref_3) - Dimmed in dark mode */}
+      <div className="fixed inset-0 pointer-events-none -z-10 overflow-hidden transition-opacity duration-300 dark:opacity-25">
+        {/* Top-left soft peach/rose glow */}
+        <div className="absolute -top-[12%] -left-[8%] w-[55vw] max-w-[650px] h-[55vw] max-h-[650px] rounded-full bg-gradient-to-br from-pink-300/35 via-rose-200/25 to-transparent blur-[120px]" />
+        {/* Top-right warm amber sunset glow */}
+        <div className="absolute -top-[5%] -right-[8%] w-[50vw] max-w-[600px] h-[50vw] max-h-[600px] rounded-full bg-gradient-to-bl from-amber-200/35 via-orange-100/25 to-transparent blur-[110px]" />
+        {/* Center-left soft lavender/indigo glow */}
+        <div className="absolute top-[35%] left-[10%] w-[50vw] max-w-[600px] h-[50vw] max-h-[600px] rounded-full bg-gradient-to-tr from-indigo-200/30 via-purple-200/25 to-transparent blur-[130px]" />
+        {/* Bottom-left sky/cyan fresh glow */}
+        <div className="absolute -bottom-[8%] -left-[5%] w-[45vw] max-w-[550px] h-[45vw] max-h-[550px] rounded-full bg-gradient-to-tr from-sky-200/40 via-cyan-100/25 to-transparent blur-[120px]" />
+        {/* Bottom-right violet/magenta twilight glow */}
+        <div className="absolute -bottom-[10%] -right-[5%] w-[50vw] max-w-[600px] h-[50vw] max-h-[600px] rounded-full bg-gradient-to-tl from-purple-200/35 via-pink-200/25 to-transparent blur-[120px]" />
+      </div>
+
       <Sidebar
         userRole={user?.role}
         isOpen={sidebarOpen}
