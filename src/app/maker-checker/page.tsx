@@ -11,23 +11,33 @@ import {
   X,
   Building,
   AlertTriangle,
+  Download,
+  FileDown,
+  Sparkles,
+  FileText,
 } from 'lucide-react';
+import { generateRoPdf } from '@/lib/pdfGenerator';
 
 export default function MakerCheckerPage() {
   const [ros, setRos] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [dispatching, setDispatching] = useState(false);
+  const [downloadingRos, setDownloadingRos] = useState(false);
   const [previewRo, setPreviewRo] = useState<any | null>(null);
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
+  const [agencySettings, setAgencySettings] = useState<any>(null);
 
   const fetchRos = async () => {
     try {
-      const res = await fetch('/api/ros');
-      const data = await res.json();
-      const list = data.runOrders || [];
+      const [roRes, setRes] = await Promise.all([
+        fetch('/api/ros').then((r) => r.json()),
+        fetch('/api/settings').then((r) => r.json()).catch(() => ({ settings: null })),
+      ]);
+      const list = roRes.runOrders || [];
       setRos(list);
+      setAgencySettings(setRes?.settings || null);
 
       const unsent = list.filter((r: any) => r.emailStatus !== 'Sent').map((r: any) => r.id);
       setSelectedIds(unsent);
@@ -41,6 +51,64 @@ export default function MakerCheckerPage() {
   useEffect(() => {
     fetchRos();
   }, []);
+
+  const handleDownloadSelectedRos = async () => {
+    const selectedRos = ros.filter((r) => selectedIds.includes(r.id));
+    if (selectedRos.length === 0) {
+      alert('Please select at least one RO to download.');
+      return;
+    }
+
+    setDownloadingRos(true);
+    setSuccessMsg('');
+
+    try {
+      const agencyName = agencySettings?.agencyName || 'National Media Advertising Agency';
+      const agencyAddress = agencySettings?.address || 'Plot 42, Zone-1, Press Complex, MP Nagar, Bhopal - 462011';
+      const agencyPhone = agencySettings?.phone || '+91 755 2468000';
+      const agencyEmail = agencySettings?.email || 'contact@nationalmedia.in';
+      const agencyGst = agencySettings?.gstNumber || '23AAACR1234F1Z9';
+
+      for (const ro of selectedRos) {
+        const doc = generateRoPdf({
+          agencyName,
+          agencyAddress,
+          agencyPhone,
+          agencyEmail,
+          agencyGst,
+          roNumber: ro.roNumber,
+          date: ro.createdAt ? new Date(ro.createdAt).toLocaleDateString('en-GB') : new Date().toLocaleDateString('en-GB'),
+          newspaperName: ro.newspaperName || 'Newspaper',
+          edition: ro.edition || 'Main Edition',
+          language: ro.language || 'Hindi',
+          departmentName: ro.departmentName || 'Directorate of Information & Public Relations',
+          subject: ro.subject || 'Government Publication',
+          targetDate: ro.targetDate || new Date().toISOString().split('T')[0],
+          widthCm: ro.widthCm || 16,
+          heightCm: ro.heightCm || 25,
+          totalSizeSqCm: ro.totalSizeSqCm || 400,
+          position: ro.position || 'Any / Inside Page',
+          printType: ro.printType || 'Color',
+          baseRate: ro.baseRate || 120,
+          effectiveRate: ro.effectiveRate || 150,
+          grossAmount: ro.grossAmount || 60000,
+          agencyDiscountPct: ro.agencyDiscountPct || 15,
+          discountAmount: ro.discountAmount || 9000,
+          netPayable: ro.netPayable || 51000,
+        });
+
+        doc.save(`RO_${ro.roNumber}_${(ro.newspaperName || 'Paper').replace(/\s+/g, '_')}.pdf`);
+        // Small interval to let browser trigger downloads cleanly
+        await new Promise((resolve) => setTimeout(resolve, 300));
+      }
+
+      setSuccessMsg(`✓ Successfully generated and downloaded ${selectedRos.length} Release Order PDFs!`);
+    } catch (err: any) {
+      alert('Error downloading ROs: ' + err.message);
+    } finally {
+      setDownloadingRos(false);
+    }
+  };
 
   const handleToggleSelect = (id: number) => {
     if (selectedIds.includes(id)) {
@@ -105,14 +173,26 @@ export default function MakerCheckerPage() {
             </p>
           </div>
 
-          <button
-            onClick={() => setConfirmModalOpen(true)}
-            disabled={dispatching || selectedIds.length === 0}
-            className="neo-btn-primary inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-extrabold shadow-md disabled:opacity-50 transition cursor-pointer self-start sm:self-auto"
-          >
-            <Send className="h-4 w-4" />
-            <span>{dispatching ? 'Sending Emails...' : `Authorize & Dispatch (${selectedIds.length})`}</span>
-          </button>
+          <div className="flex items-center gap-2.5 flex-wrap self-start sm:self-auto">
+            <button
+              onClick={handleDownloadSelectedRos}
+              disabled={downloadingRos || selectedIds.length === 0}
+              className="px-4 py-2.5 rounded-xl border-2 border-indigo-200 dark:border-indigo-800 bg-white/90 dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 text-xs font-black shadow-xs transition inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+              title="Download selected Release Orders as official printable PDFs"
+            >
+              <Download className="h-4 w-4 text-indigo-600" />
+              <span>{downloadingRos ? 'Generating PDFs...' : `Download All Approved ROs (${selectedIds.length})`}</span>
+            </button>
+
+            <button
+              onClick={() => setConfirmModalOpen(true)}
+              disabled={dispatching || selectedIds.length === 0}
+              className="neo-btn-primary inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-extrabold shadow-md disabled:opacity-50 transition cursor-pointer"
+            >
+              <Send className="h-4 w-4" />
+              <span>{dispatching ? 'Sending Emails...' : `Authorize & Dispatch (${selectedIds.length})`}</span>
+            </button>
+          </div>
         </div>
 
         {successMsg && (
@@ -330,10 +410,21 @@ export default function MakerCheckerPage() {
               <div className="text-xs space-y-2.5 p-3.5 border border-slate-200 rounded-xl bg-white max-h-52 overflow-y-auto">
                 <p className="font-bold text-slate-900">Dear Advertisement Manager, {previewRo.newspaperName}</p>
                 <p className="text-slate-600">Please release the official advertisement under RO #{previewRo.roNumber} on {previewRo.targetDate}.</p>
-                <div className="p-2.5 bg-slate-50 rounded-lg text-[11px] space-y-1 border border-slate-100">
+                <div className="p-2.5 bg-slate-50 dark:bg-slate-800 rounded-lg text-[11px] space-y-1.5 border border-slate-100 dark:border-slate-700">
                   <div><strong>Subject:</strong> {previewRo.subject}</div>
                   <div><strong>Dimensions:</strong> {previewRo.totalSizeSqCm} sq cm ({previewRo.position})</div>
-                  <div><strong>Creative:</strong> {previewRo.language} ad attached</div>
+                  <div>
+                    <strong>Creative: </strong>
+                    {previewRo.matchedCreative ? (
+                      <span className="text-emerald-700 dark:text-emerald-400 font-bold">
+                        ✓ {previewRo.matchedCreative.fileName} ({previewRo.matchedCreative.language} attached)
+                      </span>
+                    ) : (
+                      <span className="text-amber-700 dark:text-amber-400 font-bold bg-amber-50 dark:bg-amber-950/50 px-2 py-0.5 rounded border border-amber-200 dark:border-amber-800 inline-block">
+                        ⚠️ Will send creative later (Late Creative Mode — reserve space)
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <p className="text-[11px] text-slate-500 italic">
                   Note: Hardcopy vouchers (full newspaper) required for bill settlement.

@@ -64,6 +64,67 @@ export default function NewWorkOrderPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  // AI & OCR Sanction Extraction State
+  const [parsingPdf, setParsingPdf] = useState(false);
+  const [extractSuccess, setExtractSuccess] = useState('');
+  const [suggestedPapers, setSuggestedPapers] = useState<any[]>([]);
+
+  const handleProcessSanctionPdf = async (file?: File, demoFileName?: string) => {
+    setParsingPdf(true);
+    setExtractSuccess('');
+    setError('');
+
+    try {
+      let res;
+      if (file) {
+        const formData = new FormData();
+        formData.append('file', file);
+        res = await fetch('/api/work-orders/parse-sanction-pdf', {
+          method: 'POST',
+          body: formData,
+        });
+      } else {
+        res = await fetch('/api/work-orders/parse-sanction-pdf', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fileName: demoFileName || 'DIPR_MP_Sanction_Order_9104.pdf' }),
+        });
+      }
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to parse sanction PDF');
+
+      const ext = data.extractedData;
+      setOriginalPdfName(data.fileName || 'Govt_Sanction_Order.pdf');
+      setOriginalPdfUrl(`/uploads/sanctions/${data.fileName || 'Govt_Sanction_Order.pdf'}`);
+      setWoNumber(ext.woNumber);
+      setStateCode(ext.stateCode);
+      setDeptCode(ext.deptCode);
+      setDepartmentName(ext.departmentName);
+      setGovtInwardDiaryNumber(ext.govtInwardDiaryNumber);
+      setGovtInwardDiaryDate(ext.govtInwardDiaryDate);
+      setTargetDate(ext.targetDate);
+      setForm((prev) => ({
+        ...prev,
+        subject: ext.subject,
+        widthCm: ext.widthCm,
+        heightCm: ext.heightCm,
+        govtGrossBudget: ext.govtGrossBudget,
+        notes: ext.notes,
+      }));
+
+      if (ext.suggestedNewspapers && ext.suggestedNewspapers.length > 0) {
+        setSuggestedPapers(ext.suggestedNewspapers);
+      }
+
+      setExtractSuccess(`✓ Official Sanction PDF analyzed! Form auto-filled: WO #${ext.woNumber} (${ext.totalSizeSqCm} sq cm, ${ext.departmentName.slice(0, 35)}...)`);
+    } catch (err: any) {
+      setError(err.message || 'Error parsing sanction order');
+    } finally {
+      setParsingPdf(false);
+    }
+  };
+
   const handleDeptSelect = (code: string) => {
     setDeptCode(code);
     const found = DEPARTMENTS.find((d) => d.code === code);
@@ -242,43 +303,100 @@ export default function NewWorkOrderPage() {
               </div>
             </div>
 
-            {/* Prominent High-Visibility PDF Dropzone & Upload Button */}
+            {/* Prominent High-Visibility PDF Dropzone & Upload Button with Auto-Extract */}
             <div className="p-4 sm:p-5 rounded-2xl border-2 border-dashed border-indigo-300 dark:border-indigo-800 bg-indigo-50/50 dark:bg-indigo-950/20 flex flex-col sm:flex-row items-center justify-between gap-3">
               <div className="flex items-center gap-3.5">
-                <div className="h-12 w-12 rounded-2xl bg-rose-100 text-rose-700 flex flex-col items-center justify-center font-black text-xs shrink-0 shadow-xs">
+                <div className="h-12 w-12 rounded-2xl bg-rose-100 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 flex flex-col items-center justify-center font-black text-xs shrink-0 shadow-xs">
                   <FileText className="h-5 w-5" />
                   <span className="text-[9px] uppercase font-bold">PDF</span>
                 </div>
                 <div>
                   <div className="font-extrabold text-xs text-slate-900 dark:text-white flex items-center gap-1.5 flex-wrap">
                     <span>{originalPdfName}</span>
-                    <span className="text-[10px] text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full font-bold">
-                      ✓ Ready & Attached
+                    <span className="text-[10px] text-emerald-700 bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300 px-2 py-0.5 rounded-full font-bold">
+                      ✓ Sanction Order Loaded
                     </span>
                   </div>
                   <span className="text-[11px] text-slate-500 block mt-0.5">
-                    Official Government Sanction Letter Scan (PDF, JPG, PNG)
+                    Official Government Sanction Letter Scan (PDF, JPG, PNG) — Auto-scanned & extracted
                   </span>
                 </div>
               </div>
 
-              <label className="neo-btn-primary px-4 py-2.5 text-white rounded-xl text-xs font-black shrink-0 cursor-pointer inline-flex items-center gap-2 shadow-md hover:scale-[1.02] transition">
-                <UploadCloud className="h-4 w-4" />
-                <span>Choose / Change PDF</span>
-                <input
-                  type="file"
-                  accept=".pdf,.png,.jpg,.jpeg"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) {
-                      setOriginalPdfName(file.name);
-                      setOriginalPdfUrl(`/uploads/sanctions/${file.name}`);
-                    }
-                  }}
-                  className="hidden"
-                />
-              </label>
+              <div className="flex items-center gap-2 flex-wrap">
+                <label className="neo-btn-primary px-4 py-2.5 text-white rounded-xl text-xs font-black shrink-0 cursor-pointer inline-flex items-center gap-2 shadow-md hover:scale-[1.02] transition">
+                  <UploadCloud className="h-4 w-4" />
+                  <span>{parsingPdf ? 'Scanning PDF...' : 'Upload Govt Sanction PDF'}</span>
+                  <input
+                    type="file"
+                    accept=".pdf,.png,.jpg,.jpeg"
+                    disabled={parsingPdf}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        handleProcessSanctionPdf(file);
+                      }
+                    }}
+                    className="hidden"
+                  />
+                </label>
+
+                <button
+                  type="button"
+                  onClick={() => handleProcessSanctionPdf(undefined, 'DIPR_MP_Sanction_Order_9104.pdf')}
+                  disabled={parsingPdf}
+                  className="px-3 py-2.5 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-white/90 dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 text-xs font-extrabold shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer"
+                  title="Simulate scanning a real DIPR Government Sanction letter"
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+                  <span>Sample DIPR Auto-Fill</span>
+                </button>
+              </div>
             </div>
+
+            {/* Scanning / Extraction Progress Indicator */}
+            {parsingPdf && (
+              <div className="p-3.5 rounded-xl bg-indigo-50/90 dark:bg-indigo-950/60 border border-indigo-200 text-xs flex items-center gap-3 animate-pulse">
+                <div className="h-4 w-4 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin shrink-0" />
+                <div>
+                  <span className="font-extrabold text-indigo-900 dark:text-indigo-200 block">
+                    AI & OCR Sanction Engine is Scanning Document...
+                  </span>
+                  <span className="text-[11px] text-indigo-700 dark:text-indigo-300">
+                    Extracting Bill/WO Ref, Department, Campaign Subject, Release Date, Ad Dimensions (sq cm) & Approved Newspapers...
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {/* Extracted Success Badge & Approved Newspapers Summary */}
+            {extractSuccess && !parsingPdf && (
+              <div className="p-3.5 rounded-xl bg-emerald-50/90 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-xs space-y-2">
+                <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300 font-bold">
+                  <Sparkles className="h-4 w-4 text-emerald-600" />
+                  <span>{extractSuccess}</span>
+                </div>
+
+                {suggestedPapers.length > 0 && (
+                  <div className="pt-1 border-t border-emerald-200/60 dark:border-emerald-800/60">
+                    <span className="text-[10px] uppercase font-bold text-emerald-900 dark:text-emerald-400 block mb-1">
+                      Approved Newspapers & Placement Extracted from Sanction Order:
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {suggestedPapers.map((p, idx) => (
+                        <span
+                          key={idx}
+                          className="px-2 py-0.5 rounded-md bg-white/90 dark:bg-slate-900 text-slate-800 dark:text-slate-200 border border-emerald-300 dark:border-emerald-700 text-[10px] font-semibold flex items-center gap-1 shadow-2xs"
+                        >
+                          <span className="font-bold text-blue-600">{p.name}</span>
+                          <span className="text-slate-400">({p.position})</span>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Main Sanction Details Card with VisionOS Glass & macOS Traffic Lights */}

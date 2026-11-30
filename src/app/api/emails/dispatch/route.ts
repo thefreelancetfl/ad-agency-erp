@@ -49,7 +49,14 @@ export async function POST(req: Request) {
 
       // Find matching creative by newspaper language
       const woCreatives = await db.select().from(creatives).where(eq(creatives.workOrderId, ro.workOrderId || 0));
-      const matchedCreative = woCreatives.find(c => c.language.toLowerCase() === (ro.language || 'hindi').toLowerCase()) || woCreatives[0];
+      const hasCreative = woCreatives.length > 0;
+      const matchedCreative = hasCreative
+        ? woCreatives.find((c) => (c.language || '').toLowerCase() === (ro.language || 'hindi').toLowerCase()) || woCreatives[0]
+        : null;
+
+      const creativeHtmlRow = hasCreative && matchedCreative
+        ? `<tr style="background: #f0fdf4;"><td style="padding: 10px; border: 1px solid #bbf7d0; font-weight: bold; color: #166534;">Creative Artwork:</td><td style="padding: 10px; border: 1px solid #bbf7d0; color: #15803d; font-weight: bold;">✓ ${matchedCreative.fileName} (${matchedCreative.language} Creative Attached)</td></tr>`
+        : `<tr style="background: #fffbeb;"><td style="padding: 10px; border: 1px solid #fde68a; font-weight: bold; color: #b45309;">Creative Artwork:</td><td style="padding: 10px; border: 1px solid #fde68a; color: #b45309; font-weight: bold;">⚠️ Creative Artwork Awaited / Late Creative Mode — Will send creative artwork separately by 6:00 PM (Kindly block & reserve approved space).</td></tr>`;
 
       const htmlBody = `
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #1e293b; max-width: 650px; margin: auto; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; background: #ffffff;">
@@ -68,9 +75,9 @@ export async function POST(req: Request) {
             <tr><td style="padding: 10px; border: 1px solid #cbd5e1; font-weight: bold;">Government Department:</td><td style="padding: 10px; border: 1px solid #cbd5e1;">${ro.departmentName}</td></tr>
             <tr style="background: #f8fafc;"><td style="padding: 10px; border: 1px solid #cbd5e1; font-weight: bold;">Campaign Subject:</td><td style="padding: 10px; border: 1px solid #cbd5e1;">${ro.subject}</td></tr>
             <tr><td style="padding: 10px; border: 1px solid #cbd5e1; font-weight: bold;">Mandatory Publication Date:</td><td style="padding: 10px; border: 1px solid #cbd5e1; color: #dc2626; font-weight: bold;">${ro.targetDate} (Strict)</td></tr>
-            <tr style="background: #f8fafc;"><td style="padding: 10px; border: 1px solid #cbd5e1; font-weight: bold;">Size:</td><td style="padding: 10px; border: 1px solid #cbd5e1;">${ro.widthCm} cm (W) × ${ro.heightCm} cm (H) = <strong>${ro.totalSizeSqCm} sq cm</strong></td></tr>
+            <tr style="background: #f8fafc;"><td style="padding: 10px; border: 1px solid #cbd5e1; font-weight: bold;">Size:</td><td style="padding: 10px; border: 1px solid #cbd5e1;">${ro.widthCm || 16} cm (W) × ${ro.heightCm || 25} cm (H) = <strong>${ro.totalSizeSqCm} sq cm</strong></td></tr>
             <tr><td style="padding: 10px; border: 1px solid #cbd5e1; font-weight: bold;">Position & Print:</td><td style="padding: 10px; border: 1px solid #cbd5e1;">${ro.position} | ${ro.printType}</td></tr>
-            <tr style="background: #f8fafc;"><td style="padding: 10px; border: 1px solid #cbd5e1; font-weight: bold;">Attached Creative:</td><td style="padding: 10px; border: 1px solid #cbd5e1;">${matchedCreative ? `${matchedCreative.fileName} (${matchedCreative.language})` : 'Standard Creative Attached'}</td></tr>
+            ${creativeHtmlRow}
           </table>
 
           <div style="background: #eff6ff; border-left: 4px solid #2563eb; padding: 12px; margin: 16px 0; font-size: 12px; border-radius: 4px;">

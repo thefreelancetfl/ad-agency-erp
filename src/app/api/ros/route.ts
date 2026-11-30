@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { runOrders, workOrders, mediaMaster, rateCards, proofAndBilling } from '@/lib/db/schema';
+import { runOrders, workOrders, mediaMaster, rateCards, proofAndBilling, creatives } from '@/lib/db/schema';
 import { eq, desc } from 'drizzle-orm';
 import { getCurrentUser } from '@/lib/auth';
 import { calculateRoFigures } from '@/lib/calculations';
@@ -42,6 +42,8 @@ export async function GET(req: Request) {
       subject: workOrders.subject,
       targetDate: workOrders.targetDate,
       totalSizeSqCm: workOrders.totalSizeSqCm,
+      widthCm: workOrders.widthCm,
+      heightCm: workOrders.heightCm,
     })
       .from(runOrders)
       .leftJoin(mediaMaster, eq(runOrders.newspaperId, mediaMaster.id))
@@ -49,7 +51,23 @@ export async function GET(req: Request) {
       .orderBy(desc(runOrders.id));
 
     const list = await query;
-    return NextResponse.json({ runOrders: list });
+    const allCreatives = await db.select().from(creatives);
+
+    const listWithCreatives = list.map((ro) => {
+      const roCreatives = allCreatives.filter((c) => c.workOrderId === ro.workOrderId);
+      const matchedCreative =
+        roCreatives.find((c) => (c.language || '').toLowerCase() === (ro.language || 'hindi').toLowerCase()) ||
+        roCreatives[0] ||
+        null;
+      return {
+        ...ro,
+        creativesCount: roCreatives.length,
+        matchedCreative,
+        allCreatives: roCreatives,
+      };
+    });
+
+    return NextResponse.json({ runOrders: listWithCreatives });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }

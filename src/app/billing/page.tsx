@@ -16,8 +16,13 @@ import {
   Check,
   Percent,
   BookmarkCheck,
+  Sparkles,
+  Layers,
+  Eye,
+  Clock,
 } from 'lucide-react';
 import { generateGovtBillPdf } from '@/lib/govtBillGenerator';
+import { generateRoPdf } from '@/lib/pdfGenerator';
 
 export default function BillingPage() {
   const [workOrders, setWorkOrders] = useState<any[]>([]);
@@ -25,6 +30,8 @@ export default function BillingPage() {
   const [billingRecords, setBillingRecords] = useState<any[]>([]);
   const [agencySettings, setAgencySettings] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [activeCreatives, setActiveCreatives] = useState<any[]>([]);
+  const [activeRos, setActiveRos] = useState<any[]>([]);
 
   // Inward Diary tracking state
   const [diaryNumber, setDiaryNumber] = useState('DIPR/INW/2026/8421');
@@ -67,6 +74,54 @@ export default function BillingPage() {
   useEffect(() => {
     fetchData();
   }, []);
+
+  useEffect(() => {
+    if (selectedWoId) {
+      fetch(`/api/work-orders/${selectedWoId}`)
+        .then((r) => r.json())
+        .then((data) => {
+          if (data.creatives) setActiveCreatives(data.creatives);
+          else setActiveCreatives([]);
+          if (data.runOrders) setActiveRos(data.runOrders);
+          else setActiveRos([]);
+        })
+        .catch((err) => console.error(err));
+    }
+  }, [selectedWoId]);
+
+  const handleDownloadSingleRo = (ro: any) => {
+    try {
+      const doc = generateRoPdf({
+        agencyName: agencySettings?.agencyName || 'National Media Advertising Agency',
+        agencyAddress: agencySettings?.address || 'Plot 42, Zone-1, Press Complex, MP Nagar, Bhopal - 462011',
+        agencyPhone: agencySettings?.phone || '+91 755 2468000',
+        agencyEmail: agencySettings?.email || 'contact@nationalmedia.in',
+        agencyGst: agencySettings?.gstNumber || '23AAACR1234F1Z9',
+        roNumber: ro.roNumber,
+        date: ro.createdAt ? new Date(ro.createdAt).toLocaleDateString('en-GB') : new Date().toLocaleDateString('en-GB'),
+        newspaperName: ro.newspaperName || 'Newspaper',
+        edition: ro.edition || 'Main Edition',
+        language: ro.language || 'Hindi',
+        departmentName: activeWo?.departmentName || ro.departmentName || 'Government Directorate',
+        subject: activeWo?.subject || ro.subject || 'Government Advertisement',
+        targetDate: activeWo?.targetDate || ro.targetDate || new Date().toISOString().split('T')[0],
+        widthCm: ro.widthCm || activeWo?.widthCm || 16,
+        heightCm: ro.heightCm || activeWo?.heightCm || 25,
+        totalSizeSqCm: ro.totalSizeSqCm || activeWo?.totalSizeSqCm || 400,
+        position: ro.position || 'Any / Inside Page',
+        printType: ro.printType || 'Color',
+        baseRate: ro.baseRate || 120,
+        effectiveRate: ro.effectiveRate || 150,
+        grossAmount: ro.grossAmount || 60000,
+        agencyDiscountPct: ro.agencyDiscountPct || 15,
+        discountAmount: ro.discountAmount || 9000,
+        netPayable: ro.netPayable || 51000,
+      });
+      doc.save(`RO_${ro.roNumber}_${(ro.newspaperName || 'Paper').replace(/\s+/g, '_')}.pdf`);
+    } catch (err: any) {
+      alert('Error downloading RO: ' + err.message);
+    }
+  };
 
   // Filter records strictly belonging to the currently selected Work Order
   const activeWo = workOrders.find((w) => w.id === selectedWoId) || workOrders[0];
@@ -281,11 +336,243 @@ export default function BillingPage() {
             <button
               onClick={handleGenerateInvoicePdf}
               disabled={activeRecords.length === 0}
-              className="w-full py-3 px-4 rounded-xl neo-btn-glow text-white font-bold text-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              className="w-full py-3.5 px-4 rounded-xl neo-btn-glow text-white font-extrabold text-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 shadow-lg hover:scale-[1.01] transition"
             >
               <Download className="h-4 w-4" />
-              <span>Generate Official Government Invoice PDF for {activeWo.woNumber}</span>
+              <span>Generate Official Government Tax Invoice & 2-Page Submission Docket (PDF)</span>
             </button>
+            <p className="text-[11px] text-slate-300 text-center">
+              ✓ Includes Page 1: Official Tax Invoice with 5% GST & Bank Details + Page 2: Certified Newspaper Voucher Verification Docket ready for Directorate/Treasury submission.
+            </p>
+          </div>
+        )}
+
+        {/* MANDATORY 4-POINT GOVERNMENT SUBMISSION CHECKLIST (User Request) */}
+        {activeWo && (
+          <div className="neo-glass-card p-4 md:p-6 space-y-4 border-2 border-indigo-200/80 dark:border-indigo-900 shadow-md">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 border border-indigo-200">
+                  <ShieldCheck className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-black text-slate-900 dark:text-white tracking-tight">
+                    Government Directorate Submission Dossier Checklist
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    विभागीय बिल जमा करने से पहले ये 4 अनिवार्य दस्तावेज सत्यापित करें
+                  </p>
+                </div>
+              </div>
+              <span className={`text-[10px] font-black px-3 py-1 rounded-full border ${
+                fullNewspapersReceivedCount === activeRecords.length && activeRecords.length > 0
+                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                  : 'bg-amber-50 text-amber-800 border-amber-200'
+              }`}>
+                {fullNewspapersReceivedCount === activeRecords.length && activeRecords.length > 0
+                  ? '✓ 100% Ready for Submission'
+                  : `⚠️ ${fullNewspapersReceivedCount}/${activeRecords.length} Vouchers Ready`}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 text-xs">
+              {/* Checkpoint 1: Govt Sanction Order */}
+              <div className="p-3.5 rounded-2xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700 flex items-start gap-3">
+                <div className="p-1.5 rounded-lg bg-emerald-100 text-emerald-700 font-bold shrink-0 mt-0.5">
+                  <Check className="h-4 w-4" />
+                </div>
+                <div>
+                  <div className="font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
+                    <span>1. Official Govt Sanction Order</span>
+                    <span className="text-[9px] text-emerald-700 font-bold bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">Verified</span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    Sanction WO: <strong>{activeWo.woNumber}</strong> ({activeWo.departmentName.slice(0, 32)}...)
+                  </p>
+                  <span className="text-[10px] text-blue-600 font-medium block mt-1">
+                    Diary No: {diaryNumber || activeWo.govtInwardDiaryNumber || 'DIARY/2026/8841'}
+                  </span>
+                </div>
+              </div>
+
+              {/* Checkpoint 2: Agency Release Orders */}
+              <div className="p-3.5 rounded-2xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700 flex items-start gap-3">
+                <div className="p-1.5 rounded-lg bg-emerald-100 text-emerald-700 font-bold shrink-0 mt-0.5">
+                  <Check className="h-4 w-4" />
+                </div>
+                <div>
+                  <div className="font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
+                    <span>2. Agency Release Orders (ROs)</span>
+                    <span className="text-[9px] text-emerald-700 font-bold bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">Issued</span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    Total {activeRecords.length} Release Orders generated with DAVP rates and authorized agency signature.
+                  </p>
+                  <span className="text-[10px] text-indigo-600 font-medium block mt-1">
+                    ROs: {activeRecords.map(r => r.roNumber).join(', ')}
+                  </span>
+                </div>
+              </div>
+
+              {/* Checkpoint 3: Physical Newspaper Vouchers */}
+              <div className="p-3.5 rounded-2xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700 flex items-start gap-3">
+                <div className={`p-1.5 rounded-lg font-bold shrink-0 mt-0.5 ${
+                  fullNewspapersReceivedCount === activeRecords.length && activeRecords.length > 0
+                    ? 'bg-emerald-100 text-emerald-700'
+                    : 'bg-amber-100 text-amber-700'
+                }`}>
+                  {fullNewspapersReceivedCount === activeRecords.length && activeRecords.length > 0 ? (
+                    <Check className="h-4 w-4" />
+                  ) : (
+                    <AlertTriangle className="h-4 w-4" />
+                  )}
+                </div>
+                <div>
+                  <div className="font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
+                    <span>3. Physical Newspaper Vouchers (Full Papers)</span>
+                    <span className={`text-[9px] font-bold px-1.5 py-0.2 rounded border ${
+                      fullNewspapersReceivedCount === activeRecords.length && activeRecords.length > 0
+                        ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
+                        : 'text-amber-800 bg-amber-50 border-amber-200'
+                    }`}>
+                      {fullNewspapersReceivedCount} / {activeRecords.length} In Hand
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    Mandatory 2 full original copies from each publication required by Government Auditor for bill passing.
+                  </p>
+                </div>
+              </div>
+
+              {/* Checkpoint 4: Creative Artwork & Size Match */}
+              <div className="p-3.5 rounded-2xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700 flex items-start gap-3">
+                <div className={`p-1.5 rounded-lg font-bold shrink-0 mt-0.5 ${
+                  activeCreatives.length > 0
+                    ? 'bg-emerald-100 text-emerald-700'
+                    : 'bg-amber-100 text-amber-700'
+                }`}>
+                  {activeCreatives.length > 0 ? <Check className="h-4 w-4" /> : <Clock className="h-4 w-4" />}
+                </div>
+                <div>
+                  <div className="font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
+                    <span>4. Creative Artwork & Ad Size Verification</span>
+                    <span className={`text-[9px] font-bold px-1.5 py-0.2 rounded border ${
+                      activeCreatives.length > 0
+                        ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
+                        : 'text-amber-800 bg-amber-50 border-amber-200'
+                    }`}>
+                      {activeCreatives.length > 0 ? `${activeCreatives.length} Attached` : 'Late Creative Mode'}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    Sanctioned Size: {activeWo.totalSizeSqCm} sq cm ({activeWo.widthCm}cm × {activeWo.heightCm}cm).
+                    {activeCreatives.length > 0
+                      ? ` Artwork: ${activeCreatives.map(c => c.fileName).join(', ')}`
+                      : ' ⚠️ Creative artwork was awaited during release (Late Creative).'}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ATTACHED RELEASE ORDERS (ROS) & CREATIVES DOSSIER (User Request) */}
+        {activeWo && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Attached Creatives Dossier */}
+            <div className="neo-glass-card p-4 md:p-5 space-y-3">
+              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
+                <div className="flex items-center gap-2">
+                  <FileText className="h-4 w-4 text-purple-600" />
+                  <h3 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-slate-200">
+                    Attached Creative Artworks ({activeCreatives.length})
+                  </h3>
+                </div>
+                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                  activeCreatives.length > 0 ? 'badge-3d-purple' : 'bg-amber-100 text-amber-800 border border-amber-200'
+                }`}>
+                  {activeCreatives.length > 0 ? 'Files Linked' : 'Artwork Awaited'}
+                </span>
+              </div>
+
+              {activeCreatives.length === 0 ? (
+                <div className="p-3.5 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-300 space-y-1">
+                  <div className="font-bold flex items-center gap-1.5">
+                    <Clock className="h-3.5 w-3.5" />
+                    <span>Late Creative Mode (Artwork Awaited)</span>
+                  </div>
+                  <p className="text-[11px] text-amber-700 dark:text-amber-400">
+                    Space was booked in newspapers prior to creative approval. Creative artwork can be attached from Work Order details.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {activeCreatives.map((c, idx) => (
+                    <div
+                      key={idx}
+                      className="p-2.5 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700 text-xs flex items-center justify-between shadow-2xs"
+                    >
+                      <div className="flex items-center gap-2 truncate">
+                        <span className="badge-3d-purple px-2 py-0.5 rounded-md text-[9px] font-black uppercase shrink-0">
+                          {c.language}
+                        </span>
+                        <span className="font-bold text-slate-900 dark:text-white truncate">{c.fileName}</span>
+                        <span className="text-[10px] text-slate-400">({c.fileType})</span>
+                      </div>
+                      <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 shrink-0">
+                        ✓ Linked
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Attached Release Orders Dossier with 1-Click Download */}
+            <div className="neo-glass-card p-4 md:p-5 space-y-3">
+              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
+                <div className="flex items-center gap-2">
+                  <FileDown className="h-4 w-4 text-blue-600" />
+                  <h3 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-slate-200">
+                    Attached Release Orders (ROs) ({activeRecords.length})
+                  </h3>
+                </div>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full badge-3d-blue">
+                  Authorized ROs
+                </span>
+              </div>
+
+              <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                {activeRecords.map((r) => (
+                  <div
+                    key={r.id}
+                    className="p-2.5 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700 text-xs flex items-center justify-between shadow-2xs"
+                  >
+                    <div>
+                      <div className="font-extrabold text-blue-600 text-xs flex items-center gap-1.5">
+                        <span>{r.roNumber}</span>
+                        <span className="text-[10px] font-bold text-slate-800 dark:text-slate-200">
+                          — {r.newspaperName}
+                        </span>
+                      </div>
+                      <div className="text-[10px] text-slate-400">
+                        {r.edition} • Gross: ₹{r.grossAmount?.toLocaleString('en-IN')}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleDownloadSingleRo(r)}
+                      className="px-2.5 py-1 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 text-[10px] font-black inline-flex items-center gap-1 shadow-2xs cursor-pointer transition"
+                      title="Download printable Release Order PDF"
+                    >
+                      <Download className="h-3 w-3" />
+                      <span>Download RO</span>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         )}
 

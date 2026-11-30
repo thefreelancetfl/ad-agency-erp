@@ -1068,6 +1068,171 @@ export default function SettingsPage() {
           </div>
         </div>
 
+        {/* 9. AUTOMATED EMAIL DISPATCH & SMTP CONFIGURATION */}
+        <div className="neo-glass-card p-4 md:p-6 space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div className="flex items-center gap-2">
+              <Mail className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+              <div>
+                <h2 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-slate-200">
+                  Automated Email Dispatch & Newspaper Booking SMTP
+                </h2>
+                <p className="text-[11px] text-slate-500">
+                  Configure automatic RO dispatch to newspaper booking departments
+                </p>
+              </div>
+            </div>
+            <span className="text-[10px] font-black px-2.5 py-1 rounded-full badge-3d-purple">
+              Maker-Checker Delivery Gate
+            </span>
+          </div>
+
+          <div className="space-y-3.5">
+            <div>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                Dispatch Engine Mode
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setForm({ ...form, emailProvider: 'mock' })}
+                  className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+                    form.emailProvider === 'mock'
+                      ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/40 ring-2 ring-indigo-600'
+                      : 'border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                  }`}
+                >
+                  <div className="font-extrabold text-xs text-slate-900 dark:text-white flex items-center gap-1.5">
+                    <span>⚡ Direct Instant Dispatch (Default)</span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    Zero setup required. Official ROs are dispatched and tracked automatically in background.
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setForm({ ...form, emailProvider: 'smtp' })}
+                  className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+                    form.emailProvider === 'smtp'
+                      ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/40 ring-2 ring-indigo-600'
+                      : 'border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                  }`}
+                >
+                  <div className="font-extrabold text-xs text-slate-900 dark:text-white flex items-center gap-1.5">
+                    <span>🏢 Custom Agency SMTP Server</span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    Send emails from your own domain mail server, Google Workspace, or Outlook.
+                  </p>
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-1">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Official Dispatch Sender Name
+                </label>
+                <input
+                  type="text"
+                  value={form.brandName || form.agencyName || 'National Media Operations'}
+                  onChange={(e) => setForm({ ...form, brandName: e.target.value })}
+                  placeholder="e.g. National Media Dispatch Team"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs text-slate-900 dark:text-white bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Sender From Email Address *
+                </label>
+                <input
+                  type="email"
+                  value={form.smtpFromEmail || form.email || 'dispatch@nationalmedia.in'}
+                  onChange={(e) => setForm({ ...form, smtpFromEmail: e.target.value })}
+                  placeholder="e.g. dispatch@youragency.com"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-mono text-slate-900 dark:text-white bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                />
+              </div>
+            </div>
+
+            {form.emailProvider === 'smtp' && (
+              <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
+                <span className="text-[10px] font-black uppercase text-indigo-700 dark:text-indigo-400 block tracking-wider">
+                  SMTP Server Credentials
+                </span>
+
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
+                  <div className="md:col-span-2">
+                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      SMTP Host
+                    </label>
+                    <input
+                      type="text"
+                      value={form.smtpHost}
+                      onChange={(e) => setForm({ ...form, smtpHost: e.target.value })}
+                      placeholder="e.g. smtp.gmail.com or mail.agency.com"
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-mono bg-white dark:bg-slate-800"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      Port
+                    </label>
+                    <input
+                      type="number"
+                      value={form.smtpPort}
+                      onChange={(e) => setForm({ ...form, smtpPort: Number(e.target.value) })}
+                      placeholder="587"
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-mono bg-white dark:bg-slate-800"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      Encryption
+                    </label>
+                    <select className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-semibold bg-white dark:bg-slate-800">
+                      <option>STARTTLS (Port 587)</option>
+                      <option>SSL/TLS (Port 465)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      SMTP Username
+                    </label>
+                    <input
+                      type="text"
+                      value={form.smtpUser}
+                      onChange={(e) => setForm({ ...form, smtpUser: e.target.value })}
+                      placeholder="e.g. booking@youragency.com"
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-mono bg-white dark:bg-slate-800"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      SMTP Password / App Password
+                    </label>
+                    <input
+                      type="password"
+                      value={form.smtpPass}
+                      onChange={(e) => setForm({ ...form, smtpPass: e.target.value })}
+                      placeholder="••••••••••••"
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-mono bg-white dark:bg-slate-800"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
         {/* Bottom Save Bar */}
         <div className="flex justify-end pt-2">
           <button
