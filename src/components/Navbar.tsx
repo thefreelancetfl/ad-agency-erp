@@ -16,11 +16,11 @@ interface NavbarProps {
   onToggleSidebar?: () => void;
 }
 
-export const roleLabels: Record<string, { label: string; badgeClass: string }> = {
-  super_admin: { label: 'Super Admin', badgeClass: 'badge-3d-purple' },
-  operations_manager: { label: 'Operations', badgeClass: 'badge-3d-blue' },
-  staff: { label: 'Staff Executive', badgeClass: 'badge-3d-green' },
-  accountant: { label: 'Accounts Lead', badgeClass: 'badge-3d-amber' },
+export const roleLabels: Record<string, { label: string; labelHi: string; badgeClass: string; icon: string }> = {
+  super_admin: { label: 'Managing Director (MD)', labelHi: 'प्रबंध निदेशक (MD)', badgeClass: 'badge-3d-purple', icon: '👑' },
+  operations_manager: { label: 'Branch Operations Manager', labelHi: 'शाखा प्रबंधक (Ops)', badgeClass: 'badge-3d-blue', icon: '🏢' },
+  staff: { label: 'Media & Field Executive', labelHi: 'मीडिया एग्जीक्यूटिव', badgeClass: 'badge-3d-green', icon: '👤' },
+  accountant: { label: 'Chief Accountant & Finance', labelHi: 'लेखा एवं वित्त प्रमुख', badgeClass: 'badge-3d-amber', icon: '📊' },
 };
 
 export default function Navbar({ user, onToggleSidebar }: NavbarProps) {
@@ -38,7 +38,7 @@ export default function Navbar({ user, onToggleSidebar }: NavbarProps) {
     }
   };
 
-  const roleInfo = user?.role ? roleLabels[user.role] : { label: 'User', badgeClass: 'bg-slate-200 text-slate-800' };
+  const roleInfo = user?.role ? (roleLabels[user.role] || { label: user.role, labelHi: user.role, badgeClass: 'bg-slate-200 text-slate-800', icon: '👤' }) : { label: 'User', labelHi: 'यूजर', badgeClass: 'bg-slate-200 text-slate-800', icon: '👤' };
 
   return (
     <header className="sticky top-0 z-30 w-full mx-0 my-0 lg:top-2 lg:mx-6 lg:w-auto lg:my-2 lg:rounded-2xl app-header px-4 md:px-5 py-2.5 flex items-center justify-between border-b lg:border border-slate-200/90 dark:border-slate-800 shadow-xs transition-colors">
@@ -97,9 +97,9 @@ export default function Navbar({ user, onToggleSidebar }: NavbarProps) {
 
         {user && (
           <>
-            <span className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${roleInfo.badgeClass}`}>
-              <ShieldCheck className="h-3 w-3" />
-              <span className="truncate max-w-[85px] sm:max-w-none">{t(`role_${user.role}`) || roleInfo.label}</span>
+            <span className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full text-[10.5px] font-extrabold tracking-wide ${roleInfo.badgeClass}`}>
+              <span className="text-xs">{roleInfo.icon}</span>
+              <span className="truncate max-w-[130px] sm:max-w-none">{lang === 'hi' ? roleInfo.labelHi : roleInfo.label}</span>
             </span>
 
             <div className="flex items-center gap-2 pl-2 border-l border-slate-200/80 dark:border-slate-700">
