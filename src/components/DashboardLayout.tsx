@@ -74,6 +74,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         <MobileBottomNav
           userRole={user?.role}
+          sidebarOpen={sidebarOpen}
           onOpenMore={() => setSidebarOpen(true)}
         />
       </div>

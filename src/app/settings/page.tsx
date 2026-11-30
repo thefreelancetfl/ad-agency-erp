@@ -124,6 +124,7 @@ export default function SettingsPage() {
     r2PublicDomain: '',
   });
 
+  const [currentUser, setCurrentUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
@@ -131,10 +132,13 @@ export default function SettingsPage() {
 
   const fetchSettings = async () => {
     try {
-      const [setRes, secRes] = await Promise.all([
+      const [setRes, secRes, meRes] = await Promise.all([
         fetch('/api/settings').then((r) => r.json()),
         fetch('/api/security/logs').then((r) => r.json()).catch(() => ({ logs: [] })),
+        fetch('/api/auth/me').then((r) => r.json()).catch(() => ({ user: null })),
       ]);
+
+      if (meRes?.user) setCurrentUser(meRes.user);
 
       if (setRes.settings) {
         setForm((prev) => ({
@@ -290,6 +294,29 @@ export default function SettingsPage() {
 
   return (
     <DashboardLayout>
+      {currentUser && currentUser.role !== 'super_admin' ? (
+        <div className="max-w-xl mx-auto my-12 neo-glass-card p-6 md:p-8 text-center space-y-4 border border-rose-200 dark:border-rose-900 shadow-xl">
+          <div className="h-16 w-16 mx-auto rounded-3xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center shadow-inner">
+            <Lock className="h-8 w-8" />
+          </div>
+          <div>
+            <h2 className="text-lg font-black text-slate-900 dark:text-white">
+              Access Restricted — Managing Director (Super Admin) Only
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
+              Only the Super Admin / MD has authorization to configure Agency Letterheads, White-label themes, Feature Toggles, and Security settings.
+            </p>
+          </div>
+          <div className="pt-2">
+            <a
+              href="/"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold text-xs shadow-md hover:scale-105 transition"
+            >
+              Return to Operations Dashboard →
+            </a>
+          </div>
+        </div>
+      ) : (
       <div className="max-w-4xl mx-auto space-y-5 pb-20">
         {/* Header with macOS Traffic Lights */}
         <div className="neo-glass-card p-4 md:p-5 flex items-center justify-between">
@@ -1245,6 +1272,7 @@ export default function SettingsPage() {
           </button>
         </div>
       </div>
+      )}
     </DashboardLayout>
   );
 }

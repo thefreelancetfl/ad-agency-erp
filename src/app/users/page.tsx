@@ -35,6 +35,7 @@ const BRANCHES = [
 ];
 
 export default function UsersManagementPage() {
+  const [currentUser, setCurrentUser] = useState<any>(null);
   const [usersList, setUsersList] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -60,9 +61,12 @@ export default function UsersManagementPage() {
 
   const fetchUsers = async () => {
     try {
-      const res = await fetch('/api/users');
-      const data = await res.json();
-      setUsersList(data.users || []);
+      const [uRes, meRes] = await Promise.all([
+        fetch('/api/users').then((r) => r.json()),
+        fetch('/api/auth/me').then((r) => r.json()),
+      ]);
+      if (meRes?.user) setCurrentUser(meRes.user);
+      setUsersList(uRes.users || []);
     } catch (err) {
       console.error(err);
     } finally {
@@ -178,7 +182,31 @@ export default function UsersManagementPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-4 md:space-y-6">
+      {currentUser && currentUser.role !== 'super_admin' ? (
+        <div className="max-w-xl mx-auto my-12 neo-glass-card p-6 md:p-8 text-center space-y-4 border border-rose-200 dark:border-rose-900 shadow-xl">
+          <div className="h-16 w-16 mx-auto rounded-3xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center shadow-inner">
+            <Lock className="h-8 w-8" />
+          </div>
+          <div>
+            <h2 className="text-lg font-black text-slate-900 dark:text-white">
+              Access Restricted — Super Admin / MD Only
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
+              Only the Managing Director (Super Admin) is authorized to view company salary records, configure user credentials, and assign administrative roles.
+            </p>
+          </div>
+          <div className="pt-2">
+            <a
+              href="/"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold text-xs shadow-md hover:scale-105 transition"
+            >
+              Return to Operations Dashboard →
+            </a>
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="space-y-4 md:space-y-6">
         {/* Header with macOS Traffic Lights & VisionOS Glass */}
         <div className="neo-glass-card p-4 md:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
@@ -563,6 +591,8 @@ export default function UsersManagementPage() {
             </form>
           </div>
         </div>
+      )}
+        </>
       )}
     </DashboardLayout>
   );

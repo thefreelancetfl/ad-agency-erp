@@ -8,8 +8,8 @@ import bcrypt from 'bcryptjs';
 export async function GET() {
   try {
     const currentUser = await getCurrentUser();
-    if (!currentUser) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    if (!currentUser || currentUser.role !== 'super_admin') {
+      return NextResponse.json({ error: 'Unauthorized: Only Super Admin / Managing Director can access the Team Directory & Roles.' }, { status: 403 });
     }
 
     const list = await db.select({

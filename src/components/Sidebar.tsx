@@ -53,7 +53,7 @@ interface NavGroup {
   items: NavItem[];
 }
 
-export default function Sidebar({ userRole = 'super_admin', isOpen = false, onClose }: SidebarProps) {
+export default function Sidebar({ userRole, isOpen = false, onClose }: SidebarProps) {
   const pathname = usePathname();
   const { branding } = useTheme();
   const { t } = useLanguage();
@@ -75,6 +75,16 @@ export default function Sidebar({ userRole = 'super_admin', isOpen = false, onCl
       })
       .catch(() => {});
   }, []);
+
+  // Strict RBAC: never default to super_admin!
+  const effectiveRole = userRole || currentUser?.role || 'staff';
+
+  const roleNameMap: Record<string, string> = {
+    super_admin: 'Managing Director (MD)',
+    operations_manager: 'Branch Operations Manager',
+    accountant: 'Senior Accounts Officer',
+    staff: 'Operations Executive',
+  };
 
   const navGroups: NavGroup[] = [
     {
@@ -159,7 +169,7 @@ export default function Sidebar({ userRole = 'super_admin', isOpen = false, onCl
           subtextKey: 'nav_users_sub',
           href: '/users',
           icon: Users,
-          roles: ['super_admin', 'operations_manager'],
+          roles: ['super_admin'],
           badge: 'RBAC',
           badgeColor: 'badge-3d-purple',
           moduleKey: 'enableUserManagement',
@@ -209,7 +219,7 @@ export default function Sidebar({ userRole = 'super_admin', isOpen = false, onCl
           subtextKey: 'nav_invoicing_sub',
           href: '/billing',
           icon: Receipt,
-          roles: ['super_admin', 'accountant'],
+          roles: ['super_admin', 'operations_manager', 'accountant'],
           moduleKey: 'enableBillingModule',
         },
         {
@@ -295,7 +305,7 @@ export default function Sidebar({ userRole = 'super_admin', isOpen = false, onCl
           <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-4 scrollbar-thin">
             {navGroups.map((group) => {
               const allowedItems = group.items.filter((item) => {
-                if (!item.roles.includes(userRole)) return false;
+                if (!item.roles.includes(effectiveRole)) return false;
                 if (item.moduleKey && settings && settings[item.moduleKey] === 0) return false;
                 return true;
               });
@@ -390,7 +400,7 @@ export default function Sidebar({ userRole = 'super_admin', isOpen = false, onCl
                     {currentUser.name}
                   </span>
                   <span className="text-[9.5px] font-semibold text-slate-400 dark:text-slate-400 block truncate mt-0.5">
-                    {currentUser.designation || currentUser.role}
+                    {currentUser.designation || roleNameMap[currentUser.role] || currentUser.role}
                   </span>
                 </div>
               </div>

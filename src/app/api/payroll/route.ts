@@ -45,6 +45,11 @@ export async function GET(req: Request) {
       .where(eq(salaries.month, month))
       .orderBy(desc(salaries.id));
 
+    if (currentUser.role !== 'super_admin' && currentUser.role !== 'accountant') {
+      const selfList = list.filter((s) => s.userId === currentUser.id);
+      return NextResponse.json({ salaries: selfList, currentUser, isSelfOnly: true });
+    }
+
     return NextResponse.json({ salaries: list, currentUser });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
