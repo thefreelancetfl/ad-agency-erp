@@ -134,7 +134,7 @@ export default function ConfidentialPage() {
             </p>
           </div>
           <span className="badge-3d-purple text-xs font-bold px-3.5 py-1.5 rounded-full self-start sm:self-auto shadow-md">
-            Super Admin Restricted
+            MD Restricted
           </span>
         </div>
 
@@ -288,7 +288,7 @@ export default function ConfidentialPage() {
                 Decrypted Ledger Audit ({data?.expenses?.length || 0})
               </span>
               <span className="text-[10px] text-slate-400 font-medium">
-                Real-time on-the-fly decryption exclusively for Super Admin session
+                Real-time on-the-fly decryption exclusively for MD session
               </span>
             </div>
             <span className="badge-3d-green text-[10px] font-bold px-2.5 py-1 rounded-full shadow-xs">

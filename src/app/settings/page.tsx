@@ -243,10 +243,10 @@ export default function SettingsPage() {
     {
       key: 'enableConfidentialExpenses' as const,
       label: 'AES-256 Encrypted Confidential Liaison Ledger',
-      desc: 'Secret liaison and government officer entertainment expenses ledger accessible solely to Super Admin.',
+      desc: 'Secret liaison and government officer entertainment expenses ledger accessible solely to the MD.',
       icon: Lock,
       color: 'text-amber-600 dark:text-amber-400',
-      badge: 'Super Admin Only',
+      badge: 'MD Only',
     },
     {
       key: 'enableMediaMaster' as const,
@@ -265,7 +265,7 @@ export default function SettingsPage() {
     {
       key: 'enableUserManagement' as const,
       label: 'User Base & Multi-Tier Team Roles (RBAC)',
-      desc: 'Directory for Super Admin (MD), Branch Managers, Accountants, and Staff Executives with fine-grained access control.',
+      desc: 'Directory for MD, Branch Managers, Media Managers, and Accountants with fine-grained access control.',
       icon: Users,
       color: 'text-indigo-600 dark:text-indigo-400',
     },
@@ -301,15 +301,15 @@ export default function SettingsPage() {
           </div>
           <div>
             <h2 className="text-lg font-black text-slate-900 dark:text-white">
-              Access Restricted — Managing Director (Super Admin) Only
+              Access Restricted — MD (Managing Director) Only
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
-              Only the Super Admin / MD has authorization to configure Agency Letterheads, White-label themes, Feature Toggles, and Security settings.
+              Only the MD (Managing Director) has authorization to configure Agency Letterheads, White-label themes, Feature Toggles, and Security settings.
             </p>
           </div>
           <div className="pt-2">
             <a
-              href="/"
+              href="/dashboard"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold text-xs shadow-md hover:scale-105 transition"
             >
               Return to Operations Dashboard →
