@@ -862,10 +862,10 @@ export default function SettingsPage() {
             <div className="flex items-center gap-2">
               <Sliders className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
               <h2 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-slate-200">
-                Feature & Module Control Matrix (Super Admin)
+                Feature & Module Control Matrix (MD)
               </h2>
             </div>
-            <span className="text-[10px] font-bold text-slate-400">8 Configurable Modules</span>
+            <span className="text-[10px] font-bold text-slate-400">{featureList.length} Configurable Modules</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

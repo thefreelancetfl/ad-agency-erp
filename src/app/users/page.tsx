@@ -189,15 +189,15 @@ export default function UsersManagementPage() {
           </div>
           <div>
             <h2 className="text-lg font-black text-slate-900 dark:text-white">
-              Access Restricted — Super Admin / MD Only
+              Access Restricted — MD (Managing Director) Only
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
-              Only the Managing Director (Super Admin) is authorized to view company salary records, configure user credentials, and assign administrative roles.
+              Only the Managing Director (MD) is authorized to view company salary records, configure user credentials, and assign administrative roles.
             </p>
           </div>
           <div className="pt-2">
             <a
-              href="/"
+              href="/dashboard"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold text-xs shadow-md hover:scale-105 transition"
             >
               Return to Operations Dashboard →
