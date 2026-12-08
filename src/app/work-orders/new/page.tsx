@@ -39,10 +39,10 @@ export default function NewWorkOrderPage() {
   const [targetDate, setTargetDate] = useState('2026-11-28');
 
   // Government Official Sanction PDF & Diary Tracking
-  const [originalPdfUrl, setOriginalPdfUrl] = useState('/uploads/sanctions/dipr_sanction_order_9104.pdf');
-  const [originalPdfName, setOriginalPdfName] = useState('Govt_Sanction_DIPR_MP_9104.pdf');
-  const [govtInwardDiaryNumber, setGovtInwardDiaryNumber] = useState('DIARY/2026/8841');
-  const [govtInwardDiaryDate, setGovtInwardDiaryDate] = useState('2026-11-28');
+  const [originalPdfUrl, setOriginalPdfUrl] = useState('');
+  const [originalPdfName, setOriginalPdfName] = useState('No PDF selected yet');
+  const [govtInwardDiaryNumber, setGovtInwardDiaryNumber] = useState(`DIARY/2026/${Math.floor(4000 + Math.random() * 5999)}`);
+  const [govtInwardDiaryDate, setGovtInwardDiaryDate] = useState(new Date().toISOString().split('T')[0]);
 
   const [form, setForm] = useState({
     subject: 'Public Welfare & Development Campaign',
@@ -52,22 +52,71 @@ export default function NewWorkOrderPage() {
     notes: 'Publication strictly on scheduled date with full hardcopy newspaper vouchers.',
   });
 
-  const [creatives, setCreatives] = useState<any[]>([
-    { language: 'Hindi', fileType: 'PDF', fileName: 'campaign_hindi.pdf', fileUrl: '/uploads/creatives/hindi.pdf' },
-    { language: 'English', fileType: 'PDF', fileName: 'campaign_english.pdf', fileUrl: '/uploads/creatives/english.pdf' }
-  ]);
+  const [creatives, setCreatives] = useState<any[]>([]);
 
   const [isCreativePending, setIsCreativePending] = useState(false);
-  const [newLang, setNewLang] = useState('Urdu');
+  const [newLang, setNewLang] = useState('Hindi');
   const [newType, setNewType] = useState('PDF');
   const [newFileName, setNewFileName] = useState('');
+  const [newFileUrl, setNewFileUrl] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  // AI & OCR Sanction Extraction State
+  // AI & OCR Sanction Extraction State & Zero-Touch Auto-Pipeline
+  const [autoPipeline, setAutoPipeline] = useState(true);
   const [parsingPdf, setParsingPdf] = useState(false);
   const [extractSuccess, setExtractSuccess] = useState('');
   const [suggestedPapers, setSuggestedPapers] = useState<any[]>([]);
+
+  const runZeroTouchPipeline = async (ext: any, pdfName: string, pdfUrl: string) => {
+    const resWo = await fetch('/api/work-orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        woNumber: ext.woNumber,
+        stateCode: ext.stateCode,
+        deptCode: ext.deptCode,
+        departmentName: ext.departmentName,
+        subject: ext.subject,
+        targetDate: ext.targetDate,
+        widthCm: Number(ext.widthCm) || 16,
+        heightCm: Number(ext.heightCm) || 25,
+        totalSizeSqCm: Number(ext.totalSizeSqCm) || 400,
+        govtGrossBudget: ext.govtGrossBudget,
+        originalPdfUrl: pdfUrl || pdfName,
+        govtInwardDiaryNumber: ext.govtInwardDiaryNumber,
+        govtInwardDiaryDate: ext.govtInwardDiaryDate,
+        notes: ext.notes,
+        creatives: isCreativePending ? [] : creatives,
+      }),
+    });
+
+    const woData = await resWo.json();
+    if (!resWo.ok) throw new Error(woData.error || 'Failed to auto-create work order');
+
+    const papersWithIds = (ext.suggestedNewspapers || []).filter((p: any) => p.newspaperId);
+    if (papersWithIds.length > 0) {
+      const resRo = await fetch('/api/ros', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          workOrderId: woData.workOrderId,
+          items: papersWithIds.map((p: any) => ({
+            newspaperId: p.newspaperId,
+            position: p.position || 'Inside Page',
+            printType: 'Color',
+          })),
+        }),
+      });
+      const roData = await resRo.json();
+      if (!resRo.ok) throw new Error(roData.error || 'Failed to auto-generate Release Orders');
+
+      router.push(`/maker-checker?auto=1&wo=${encodeURIComponent(ext.woNumber)}&ros=${papersWithIds.length}`);
+      return;
+    }
+
+    router.push(`/work-orders/${woData.workOrderId}`);
+  };
 
   const handleProcessSanctionPdf = async (file?: File, demoFileName?: string) => {
     setParsingPdf(true);
@@ -95,8 +144,10 @@ export default function NewWorkOrderPage() {
       if (!res.ok) throw new Error(data.error || 'Failed to parse sanction PDF');
 
       const ext = data.extractedData;
-      setOriginalPdfName(data.fileName || 'Govt_Sanction_Order.pdf');
-      setOriginalPdfUrl(`/uploads/sanctions/${data.fileName || 'Govt_Sanction_Order.pdf'}`);
+      const pdfName = data.fileName || 'Govt_Sanction_Order.pdf';
+      const pdfUrl = pdfName;
+      setOriginalPdfName(pdfName);
+      setOriginalPdfUrl(pdfUrl);
       setWoNumber(ext.woNumber);
       setStateCode(ext.stateCode);
       setDeptCode(ext.deptCode);
@@ -117,7 +168,13 @@ export default function NewWorkOrderPage() {
         setSuggestedPapers(ext.suggestedNewspapers);
       }
 
-      setExtractSuccess(`✓ Official Sanction PDF analyzed! Form auto-filled: WO #${ext.woNumber} (${ext.totalSizeSqCm} sq cm, ${ext.departmentName.slice(0, 35)}...)`);
+      if (autoPipeline && ext.suggestedNewspapers?.some((p: any) => p.newspaperId)) {
+        setExtractSuccess(`✓ Sanction PDF parsed! Auto-creating Work Order #${ext.woNumber} & Release Orders for Approval...`);
+        await runZeroTouchPipeline(ext, pdfName, pdfUrl);
+        return;
+      }
+
+      setExtractSuccess(`✓ Official Sanction PDF analyzed! Form auto-filled: WO #${ext.woNumber} (${ext.totalSizeSqCm} sq cm)`);
     } catch (err: any) {
       setError(err.message || 'Error parsing sanction order');
     } finally {
@@ -149,10 +206,33 @@ export default function NewWorkOrderPage() {
         language: newLang,
         fileType: newType,
         fileName: newFileName.trim(),
-        fileUrl: `/uploads/creatives/${newFileName.trim()}`,
+        fileUrl: newFileUrl || newFileName.trim(),
       },
     ]);
     setNewFileName('');
+    setNewFileUrl('');
+  };
+
+  const handleCreativeFilePick = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const ext = file.name.split('.').pop()?.toUpperCase() || 'PDF';
+    const typeGuess = ['PDF', 'CDR', 'JPG'].includes(ext) ? ext : 'PDF';
+    const reader = new FileReader();
+    reader.onload = () => {
+      setCreatives((prev) => [
+        ...prev,
+        {
+          language: newLang,
+          fileType: typeGuess,
+          fileName: file.name,
+          fileSize: file.size,
+          fileUrl: typeof reader.result === 'string' && reader.result.length < 400000 ? reader.result : file.name,
+        },
+      ]);
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
   };
 
   const handleRemoveCreative = (index: number) => {
@@ -303,6 +383,26 @@ export default function NewWorkOrderPage() {
               </div>
             </div>
 
+            {/* Zero-Touch Auto-Pipeline Toggle */}
+            <div className="p-3 rounded-2xl bg-gradient-to-r from-indigo-50/90 to-purple-50/90 dark:from-indigo-950/40 dark:to-purple-950/40 border border-indigo-200 dark:border-indigo-800 flex items-center justify-between gap-3">
+              <label className="flex items-start gap-2.5 cursor-pointer flex-1">
+                <input
+                  type="checkbox"
+                  checked={autoPipeline}
+                  onChange={(e) => setAutoPipeline(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded text-indigo-600 focus:ring-indigo-500"
+                />
+                <div className="text-xs">
+                  <span className="font-black text-indigo-950 dark:text-indigo-200 block">
+                    ⚡ Zero-Touch Auto-Pipeline (PDF Upload ➔ Auto Create WO + All ROs ➔ Approval Gate)
+                  </span>
+                  <span className="text-[11px] text-indigo-700 dark:text-indigo-300 block">
+                    ऑन रखने पर PDF अपलोड होते ही वर्क ऑर्डर और सभी अखबारों के RO अपने आप बन जाएंगे — बस 1-क्लिक Approval देकर मेल भेजें!
+                  </span>
+                </div>
+              </label>
+            </div>
+
             {/* Prominent High-Visibility PDF Dropzone & Upload Button with Auto-Extract */}
             <div className="p-4 sm:p-5 rounded-2xl border-2 border-dashed border-indigo-300 dark:border-indigo-800 bg-indigo-50/50 dark:bg-indigo-950/20 flex flex-col sm:flex-row items-center justify-between gap-3">
               <div className="flex items-center gap-3.5">
@@ -313,9 +413,11 @@ export default function NewWorkOrderPage() {
                 <div>
                   <div className="font-extrabold text-xs text-slate-900 dark:text-white flex items-center gap-1.5 flex-wrap">
                     <span>{originalPdfName}</span>
-                    <span className="text-[10px] text-emerald-700 bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300 px-2 py-0.5 rounded-full font-bold">
-                      ✓ Sanction Order Loaded
-                    </span>
+                    {originalPdfUrl && (
+                      <span className="text-[10px] text-emerald-700 bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300 px-2 py-0.5 rounded-full font-bold">
+                        ✓ Sanction Order Loaded
+                      </span>
+                    )}
                   </div>
                   <span className="text-[11px] text-slate-500 block mt-0.5">
                     Official Government Sanction Letter Scan (PDF, JPG, PNG) — Auto-scanned & extracted
@@ -594,10 +696,6 @@ export default function NewWorkOrderPage() {
                     setIsCreativePending(checked);
                     if (checked) {
                       setCreatives([]);
-                    } else if (creatives.length === 0) {
-                      setCreatives([
-                        { language: 'Hindi', fileType: 'PDF', fileName: 'campaign_hindi.pdf', fileUrl: '/uploads/creatives/hindi.pdf' }
-                      ]);
                     }
                   }}
                   className="mt-0.5 rounded text-amber-600 focus:ring-amber-500 h-4 w-4"
@@ -639,45 +737,57 @@ export default function NewWorkOrderPage() {
                   ))}
                 </div>
 
-                {/* Add New Creative */}
-                <div className="p-3 rounded-xl bg-slate-50/80 border border-slate-200/70 grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
-                  <select
-                    value={newLang}
-                    onChange={(e) => setNewLang(e.target.value)}
-                    className="neo-recessed-well p-2 text-xs font-semibold"
-                  >
-                    <option value="Hindi">Hindi</option>
-                    <option value="English">English</option>
-                    <option value="Urdu">Urdu</option>
-                    <option value="Regional">Regional</option>
-                  </select>
-
-                  <select
-                    value={newType}
-                    onChange={(e) => setNewType(e.target.value)}
-                    className="neo-recessed-well p-2 text-xs font-semibold"
-                  >
-                    <option value="PDF">PDF</option>
-                    <option value="CDR">CDR</option>
-                    <option value="JPG">JPG</option>
-                  </select>
-
-                  <div className="sm:col-span-2 flex gap-1.5">
-                    <input
-                      type="text"
-                      value={newFileName}
-                      onChange={(e) => setNewFileName(e.target.value)}
-                      placeholder="e.g. campaign_urdu.pdf"
-                      className="neo-recessed-well flex-1 p-2 text-xs font-medium"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleAddCreative}
-                      className="neo-btn-primary px-3 py-2 text-white rounded-xl text-xs font-bold shrink-0 cursor-pointer inline-flex items-center gap-1"
+                {/* Add / Upload Real Creative */}
+                <div className="p-3 rounded-xl bg-slate-50/80 border border-slate-200/70 space-y-2 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                    <select
+                      value={newLang}
+                      onChange={(e) => setNewLang(e.target.value)}
+                      className="neo-recessed-well p-2 text-xs font-semibold"
                     >
-                      <Plus className="h-3.5 w-3.5" />
-                      <span>Add</span>
-                    </button>
+                      <option value="Hindi">Hindi</option>
+                      <option value="English">English</option>
+                      <option value="Urdu">Urdu</option>
+                      <option value="Regional">Regional</option>
+                    </select>
+
+                    <select
+                      value={newType}
+                      onChange={(e) => setNewType(e.target.value)}
+                      className="neo-recessed-well p-2 text-xs font-semibold"
+                    >
+                      <option value="PDF">PDF</option>
+                      <option value="CDR">CDR</option>
+                      <option value="JPG">JPG</option>
+                    </select>
+
+                    <div className="sm:col-span-2 flex gap-1.5">
+                      <label className="neo-btn-primary px-3 py-2 text-white rounded-xl text-xs font-bold shrink-0 cursor-pointer inline-flex items-center gap-1.5">
+                        <UploadCloud className="h-3.5 w-3.5" />
+                        <span>Upload Creative File</span>
+                        <input
+                          type="file"
+                          accept=".pdf,.jpg,.jpeg,.png,.cdr"
+                          onChange={handleCreativeFilePick}
+                          className="hidden"
+                        />
+                      </label>
+                      <input
+                        type="text"
+                        value={newFileName}
+                        onChange={(e) => setNewFileName(e.target.value)}
+                        placeholder="Or filename e.g. ad_hindi.pdf"
+                        className="neo-recessed-well flex-1 p-2 text-xs font-medium"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleAddCreative}
+                        className="px-3 py-2 rounded-xl border border-indigo-200 bg-white text-indigo-700 text-xs font-bold shrink-0 cursor-pointer inline-flex items-center gap-1"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>Add</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               </>

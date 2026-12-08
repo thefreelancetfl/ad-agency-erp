@@ -50,6 +50,16 @@ export default function MakerCheckerPage() {
 
   useEffect(() => {
     fetchRos();
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('auto') === '1') {
+        const wo = params.get('wo') || 'Sanction Order';
+        const count = params.get('ros') || 'all';
+        setSuccessMsg(
+          `✓ Auto-Pipeline Complete! Work Order ${wo} and ${count} Release Orders generated automatically. Review below and click "Authorize & Dispatch" to send all emails!`
+        );
+      }
+    }
   }, []);
 
   const handleDownloadSelectedRos = async () => {

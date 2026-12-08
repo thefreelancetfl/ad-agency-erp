@@ -60,7 +60,7 @@ export async function POST(req: Request) {
       heightCm: height,
       totalSizeSqCm: totalSize,
       govtGrossBudget: Number(body.govtGrossBudget) || 0,
-      originalPdfUrl: body.originalPdfUrl || '/uploads/sanctions/govt_sanction_dipr.pdf',
+      originalPdfUrl: body.originalPdfUrl || '',
       govtInwardDiaryNumber: body.govtInwardDiaryNumber || `DIARY-${Math.floor(1000 + Math.random() * 9000)}`,
       govtInwardDiaryDate: body.govtInwardDiaryDate || new Date().toISOString().split('T')[0],
       status: 'draft',
@@ -74,13 +74,14 @@ export async function POST(req: Request) {
     // If initial creatives were passed
     if (Array.isArray(body.creatives)) {
       for (const c of body.creatives) {
+        if (!c.fileName) continue;
         await db.insert(creatives).values({
           workOrderId: woId,
           language: c.language || 'Hindi',
           fileType: c.fileType || 'PDF',
-          fileUrl: c.fileUrl || '/uploads/creatives/sample.pdf',
-          fileName: c.fileName || `${c.language}_creative.pdf`,
-          fileSize: c.fileSize || 1024000,
+          fileUrl: c.fileUrl || '',
+          fileName: c.fileName,
+          fileSize: c.fileSize || 0,
           createdAt: new Date().toISOString(),
         });
       }

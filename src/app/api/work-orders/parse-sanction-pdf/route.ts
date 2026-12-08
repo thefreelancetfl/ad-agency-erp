@@ -1,6 +1,9 @@
 export const runtime = 'edge';
 
 import { NextResponse } from 'next/server';
+import { db } from '@/lib/db';
+import { mediaMaster, rateCards } from '@/lib/db/schema';
+import { eq } from 'drizzle-orm';
 
 export async function POST(req: Request) {
   try {
@@ -13,10 +16,8 @@ export async function POST(req: Request) {
       const file = formData.get('file') as File | null;
       if (file) {
         fileName = file.name;
-        // In real-world parsing, if it's text/pdf or has text content, we extract text
         try {
           const buffer = await file.arrayBuffer();
-          // Extract plain text ASCII strings if available in the PDF
           const rawStr = new TextDecoder('utf-8', { fatal: false }).decode(buffer);
           fileText = rawStr;
         } catch {
@@ -29,7 +30,6 @@ export async function POST(req: Request) {
       fileText = json.text || '';
     }
 
-    // Pattern Recognition for Government Sanction Orders (DIPR, DAVP, PWD, Health, etc.)
     const lowerName = fileName.toLowerCase();
     const lowerText = fileText.toLowerCase();
 
@@ -39,11 +39,11 @@ export async function POST(req: Request) {
     else if (lowerName.includes('delhi') || lowerName.includes('dl') || lowerText.includes('delhi')) stateCode = 'DL';
     else if (lowerName.includes('rj') || lowerName.includes('rajasthan') || lowerText.includes('jaipur')) stateCode = 'RJ';
     else if (lowerName.includes('mh') || lowerName.includes('maharashtra') || lowerText.includes('mumbai')) stateCode = 'MH';
-    else if (lowerName.includes('central') || lowerName.includes('davp') || lowerName.includes('cbc')) stateCode = 'CENTRAL';
+    else if (lowerName.includes('central') || lowerText.includes('davp') || lowerText.includes('cbc')) stateCode = 'CENTRAL';
 
     // 2. Detect Department
     let deptCode = 'DIPR';
-    let deptName = 'Directorate of Information & Public Relations (DIPR), MP State';
+    let deptName = `Directorate of Information & Public Relations (DIPR), ${stateCode} State`;
     if (lowerName.includes('health') || lowerText.includes('swasthya') || lowerText.includes('health')) {
       deptCode = 'HEALTH';
       deptName = `Department of Public Health & Family Welfare, ${stateCode} State`;
@@ -59,8 +59,6 @@ export async function POST(req: Request) {
     } else if (lowerName.includes('tourism') || lowerText.includes('paryatan')) {
       deptCode = 'TOURISM';
       deptName = `State Tourism Development Corporation, ${stateCode} State`;
-    } else {
-      deptName = `Directorate of Information & Public Relations (DIPR), ${stateCode} State`;
     }
 
     // 3. Extract or Generate Sanction WO Number
@@ -78,12 +76,22 @@ export async function POST(req: Request) {
     const diaryNum = `DIARY/2026/${Math.floor(4000 + Math.random() * 5999)}`;
     const today = new Date().toISOString().split('T')[0];
 
-    // 5. Target Release Date (Default tomorrow or within 3 days for urgent govt ads)
-    const releaseDate = new Date(Date.now() + 86400000 * 2).toISOString().split('T')[0];
+    // 5. Target Release Date (try extracting YYYY-MM-DD or DD/MM/YYYY from PDF, else +2 days)
+    let releaseDate = new Date(Date.now() + 86400000 * 2).toISOString().split('T')[0];
+    const isoDateMatch = fileText.match(/\b(202[5-9]-\d{2}-\d{2})\b/);
+    const dmyDateMatch = fileText.match(/\b(\d{2})[\/-](\d{2})[\/-](202[5-9])\b/);
+    if (isoDateMatch) {
+      releaseDate = isoDateMatch[1];
+    } else if (dmyDateMatch) {
+      releaseDate = `${dmyDateMatch[3]}-${dmyDateMatch[2]}-${dmyDateMatch[1]}`;
+    }
 
     // 6. Campaign Subject Extraction
     let subject = 'Public Welfare & Development Schemes Mega Campaign';
-    if (deptCode === 'HEALTH') {
+    const subjectLineMatch = fileText.match(/(?:Subject|Vishay|Campaign)\s*[:\-]\s*([^\r\n]{6,100})/i);
+    if (subjectLineMatch) {
+      subject = subjectLineMatch[1].trim();
+    } else if (deptCode === 'HEALTH') {
       subject = 'National Health Mission & Pulse Polio Immunization Campaign';
     } else if (deptCode === 'PWD') {
       subject = 'State Highway & Infrastructure Projects Tender Notice';
@@ -93,10 +101,14 @@ export async function POST(req: Request) {
       subject = 'Incredible State Tourism & Heritage Festival Promotion';
     }
 
-    // 7. Extract Ad Dimensions (Standard Govt Ad Sizes)
+    // 7. Extract Ad Dimensions (e.g. "20 x 30 cm", "16cm * 25cm", or keywords)
     let widthCm = '16';
     let heightCm = '25';
-    if (lowerText.includes('half page') || lowerName.includes('half_page')) {
+    const dimMatch = fileText.match(/(\d+(?:\.\d+)?)\s*(?:cm)?\s*[x×*]\s*(\d+(?:\.\d+)?)\s*(?:cm|sq)/i);
+    if (dimMatch) {
+      widthCm = dimMatch[1];
+      heightCm = dimMatch[2];
+    } else if (lowerText.includes('half page') || lowerName.includes('half_page')) {
       widthCm = '33';
       heightCm = '25';
     } else if (lowerText.includes('full page') || lowerName.includes('full_page')) {
@@ -107,15 +119,43 @@ export async function POST(req: Request) {
       heightCm = '13';
     }
 
-    // 8. Approved Newspapers mentioned in Government Sanction Letter
-    const suggestedNewspapers = [
-      { name: 'Dainik Bhaskar', edition: 'Bhopal / Indore / Gwalior / Jabalpur', position: 'Front Page', language: 'Hindi' },
-      { name: 'Patrika', edition: 'State Combined Edition', position: 'Page 3', language: 'Hindi' },
-      { name: 'Navbharat', edition: 'Main State Edition', position: 'Any / Inside Page', language: 'Hindi' },
-      { name: 'The Times of India', edition: 'MP-CG Metro Edition', position: 'Any / Inside Page', language: 'English' }
-    ];
+    // 8. Query real newspapers from Media Master and match against PDF text
+    const allPapers = await db.select().from(mediaMaster).where(eq(mediaMaster.isActive, 1));
+    const allRates = await db.select().from(rateCards);
 
-    const grossBudget = (Number(widthCm) * Number(heightCm) * 145 * suggestedNewspapers.length).toString();
+    let matchedPapers = allPapers.filter((p) => {
+      const nLower = p.newspaperName.toLowerCase();
+      return lowerText.includes(nLower) || lowerName.includes(nLower.replace(/\s+/g, '_'));
+    });
+
+    // If no specific newspaper names appeared in raw PDF stream (e.g. scanned/compressed PDF), default to active empanelled papers
+    if (matchedPapers.length === 0) {
+      matchedPapers = allPapers.slice(0, 5);
+    }
+
+    const suggestedNewspapers = matchedPapers.map((p, idx) => {
+      const rate = allRates.find((r) => r.newspaperId === p.id);
+      let position = 'Inside Page';
+      if (lowerText.includes('front page') && idx === 0) position = 'Front Page';
+      else if (idx === 0) position = 'Front Page';
+      else if (idx === 1) position = 'Page 3';
+
+      return {
+        newspaperId: p.id,
+        name: p.newspaperName,
+        edition: p.edition,
+        position,
+        language: p.language || 'Hindi',
+        bookingEmail: p.bookingEmail,
+        baseRateSqCm: rate?.baseRateSqCm || 145,
+      };
+    });
+
+    const totalSize = Math.round(Number(widthCm) * Number(heightCm) * 100) / 100;
+    const estimatedGrossBudget = suggestedNewspapers.reduce(
+      (sum, p) => sum + Math.round(totalSize * p.baseRateSqCm),
+      0
+    );
 
     return NextResponse.json({
       success: true,
@@ -131,11 +171,11 @@ export async function POST(req: Request) {
         subject,
         widthCm,
         heightCm,
-        totalSizeSqCm: Number(widthCm) * Number(heightCm),
-        govtGrossBudget: grossBudget,
+        totalSizeSqCm: totalSize,
+        govtGrossBudget: String(estimatedGrossBudget || totalSize * 145 * 4),
         suggestedNewspapers,
-        notes: `Extracted from Government Sanction Order: ${fileName}. Insertion approved under DAVP/DIPR schedule rates with 2 original tear-sheets/vouchers required per paper.`,
-      }
+        notes: `Auto-extracted from Government Sanction Order: ${fileName}. Empanelled newspapers matched with Media Master rates; 2 full original newspaper vouchers required per insertion.`,
+      },
     });
   } catch (error: any) {
     return NextResponse.json({ error: error.message || 'Failed to parse sanction PDF' }, { status: 500 });
