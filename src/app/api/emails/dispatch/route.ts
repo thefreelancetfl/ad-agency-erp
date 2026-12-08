@@ -144,9 +144,11 @@ export async function POST(req: Request) {
           emailDeliveryStatus:
             mailResult.provider === 'google_script'
               ? 'Delivered_Gmail'
-              : mailResult.provider === 'resend'
-                ? 'Delivered_API'
-                : 'Simulated_OK',
+              : mailResult.provider === 'zoho'
+                ? 'Delivered_Zoho'
+                : mailResult.provider === 'resend'
+                  ? 'Delivered_API'
+                  : 'Simulated_OK',
           emailSentAt: new Date().toISOString(),
         })
         .where(eq(runOrders.id, ro.id));
@@ -166,8 +168,10 @@ export async function POST(req: Request) {
 
     const modeNote =
       activeProvider === 'google_script'
-        ? 'via Live Free Gmail Relay'
-        : '(Simulation Mode — configure Free Gmail Relay in Admin Settings for live delivery)';
+        ? 'via Normal Email / Google Pool'
+        : activeProvider === 'zoho'
+          ? 'via Zoho Domain Email Pool'
+          : '(Simulation Mode — configure Normal Email or Zoho Mail in Admin Settings for live delivery)';
 
     return NextResponse.json({
       success: true,

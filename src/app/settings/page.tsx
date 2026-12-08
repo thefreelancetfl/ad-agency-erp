@@ -33,6 +33,9 @@ import {
   Calendar,
   DollarSign,
   Camera,
+  Plus,
+  Trash2,
+  Copy,
 } from 'lucide-react';
 import { useTheme } from '@/components/ThemeProvider';
 import { COLOR_PALETTES, ColorPalette } from '@/lib/palettes';
@@ -129,6 +132,36 @@ export default function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
   const [securityLogs, setSecurityLogs] = useState<any[]>([]);
+  const [googleAccounts, setGoogleAccounts] = useState<{ email: string; url: string }[]>([{ email: '', url: '' }]);
+  const [zohoAccounts, setZohoAccounts] = useState<{ email: string; region: 'in' | 'com'; accountId: string; token: string }[]>([
+    { email: '', region: 'in', accountId: '', token: '' },
+  ]);
+  const [copiedScript, setCopiedScript] = useState(false);
+
+  const APPS_SCRIPT_TEMPLATE = `function doPost(e) {
+  var body = JSON.parse(e.postData.contents || '{}');
+  if (body.secret !== 'colorsads_mail_2026_secret') {
+    return ContentService.createTextOutput(JSON.stringify({ success: false, error: 'Unauthorized' })).setMimeType(ContentService.MimeType.JSON);
+  }
+  MailApp.sendEmail({
+    to: body.to,
+    cc: body.cc || '',
+    subject: body.subject,
+    htmlBody: body.html,
+    name: body.fromName || 'Ad Agency ERP'
+  });
+  return ContentService.createTextOutput(JSON.stringify({ success: true })).setMimeType(ContentService.MimeType.JSON);
+}`;
+
+  const updateGoogleAccounts = (next: { email: string; url: string }[]) => {
+    setGoogleAccounts(next);
+    setForm((prev) => ({ ...prev, smtpHost: JSON.stringify(next) }));
+  };
+
+  const updateZohoAccounts = (next: { email: string; region: 'in' | 'com'; accountId: string; token: string }[]) => {
+    setZohoAccounts(next);
+    setForm((prev) => ({ ...prev, smtpHost: JSON.stringify(next) }));
+  };
 
   const fetchSettings = async () => {
     try {
@@ -141,13 +174,48 @@ export default function SettingsPage() {
       if (meRes?.user) setCurrentUser(meRes.user);
 
       if (setRes.settings) {
+        const s = setRes.settings;
         setForm((prev) => ({
           ...prev,
-          ...setRes.settings,
-          brandName: setRes.settings.brandName || setRes.settings.agencyName || 'National Media ERP',
-          colorPalette: setRes.settings.colorPalette || 'indigo_violet',
-          letterheadStyle: setRes.settings.letterheadStyle || 'modern_digital',
+          ...s,
+          brandName: s.brandName || s.agencyName || 'National Media ERP',
+          colorPalette: s.colorPalette || 'indigo_violet',
+          letterheadStyle: s.letterheadStyle || 'modern_digital',
         }));
+
+        const rawHost = (s.smtpHost || '').trim();
+        if (s.emailProvider === 'zoho' && rawHost.startsWith('[')) {
+          try {
+            const parsed = JSON.parse(rawHost);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              setZohoAccounts(
+                parsed.map((item: any) => ({
+                  email: item.email || '',
+                  region: item.region === 'com' ? 'com' : 'in',
+                  accountId: item.accountId || '',
+                  token: item.token || '',
+                }))
+              );
+            }
+          } catch {}
+        } else if (rawHost) {
+          if (rawHost.startsWith('[')) {
+            try {
+              const parsed = JSON.parse(rawHost);
+              if (Array.isArray(parsed) && parsed.length > 0) {
+                setGoogleAccounts(parsed.map((item: any) => ({ email: item.email || '', url: item.url || '' })));
+              }
+            } catch {}
+          } else {
+            const urls = rawHost
+              .split(/[\n,]+/)
+              .map((u: string) => u.trim())
+              .filter(Boolean);
+            if (urls.length > 0) {
+              setGoogleAccounts(urls.map((url: string, idx: number) => ({ email: idx === 0 ? s.smtpFromEmail || '' : '', url })));
+            }
+          }
+        }
       }
 
       if (secRes.logs) {
@@ -258,7 +326,7 @@ export default function SettingsPage() {
     {
       key: 'enableEmailDispatch' as const,
       label: 'Direct Automated Email Dispatch Engine',
-      desc: '100% Free Multi-Gmail Relay Pool mailing system with automatic failover to deliver RO PDFs directly to newspaper booking desks.',
+      desc: 'Multi-Account Zoho Domain Email & Normal Google/Gmail Relay Pool with automatic failover to deliver ROs directly to newspaper booking desks.',
       icon: Mail,
       color: 'text-rose-600 dark:text-rose-400',
     },
@@ -1119,10 +1187,10 @@ export default function SettingsPage() {
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                 Dispatch Engine Mode
               </label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <button
                   type="button"
-                  onClick={() => setForm({ ...form, emailProvider: 'google_script' })}
+                  onClick={() => setForm({ ...form, emailProvider: 'google_script', smtpHost: JSON.stringify(googleAccounts) })}
                   className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
                     form.emailProvider === 'google_script'
                       ? 'border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/40 ring-2 ring-emerald-600'
@@ -1130,10 +1198,27 @@ export default function SettingsPage() {
                   }`}
                 >
                   <div className="font-extrabold text-xs text-slate-900 dark:text-white flex items-center gap-1.5">
-                    <span>📧 Free Gmail Relay Pool (₹0 Lifetime)</span>
+                    <span>📧 Normal Email / Google Pool</span>
                   </div>
                   <p className="text-[11px] text-slate-500 mt-1">
-                    100% Free real emails via Google Apps Script. Add 1 or multiple Gmail URLs for automatic rotation & higher daily quota (no domain needed).
+                    Gmail (100/day) या Google Workspace Domain (1,500/day) — एक या कई ईमेल (+ Add) जोड़ें।
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setForm({ ...form, emailProvider: 'zoho', smtpHost: JSON.stringify(zohoAccounts) })}
+                  className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+                    form.emailProvider === 'zoho'
+                      ? 'border-amber-600 bg-amber-50/70 dark:bg-amber-950/40 ring-2 ring-amber-600'
+                      : 'border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                  }`}
+                >
+                  <div className="font-extrabold text-xs text-slate-900 dark:text-white flex items-center gap-1.5">
+                    <span>🏢 Zoho Domain Email Pool</span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    Zoho Mail / ZeptoMail (@company.com) — कई Zoho ईमेल खाते जोड़कर ऑटो-रोटेट करें।
                   </p>
                 </button>
 
@@ -1172,13 +1257,13 @@ export default function SettingsPage() {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Sender From Email Address *
+                  Primary Reply-To / Fallback Email *
                 </label>
                 <input
                   type="email"
-                  value={form.smtpFromEmail || form.email || 'thefreelancetfl@gmail.com'}
+                  value={form.smtpFromEmail || form.email || ''}
                   onChange={(e) => setForm({ ...form, smtpFromEmail: e.target.value })}
-                  placeholder="e.g. dispatch@youragency.com"
+                  placeholder="e.g. ro@youragency.com"
                   className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-mono text-slate-900 dark:text-white bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-600"
                 />
               </div>
@@ -1187,38 +1272,195 @@ export default function SettingsPage() {
             {form.emailProvider === 'google_script' && (
               <div className="p-4 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[10px] font-black uppercase text-emerald-700 dark:text-emerald-400 tracking-wider">
-                    Free Gmail Relay Pool (Auto-Rotation & Failover)
-                  </span>
-                  <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                    1 URL = 100/day Free • Add multiple URLs (comma or new line) to scale free quota
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-                  <div className="md:col-span-2">
-                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Google Apps Script Web App URL(s)
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={form.smtpHost}
-                      onChange={(e) => setForm({ ...form, smtpHost: e.target.value })}
-                      placeholder="https://script.google.com/macros/s/.../exec (एक से ज़्यादा फ्री Gmail जोड़ने के लिए कॉमा या नई लाइन से लिखें)"
-                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-mono bg-white dark:bg-slate-800"
-                    />
-                  </div>
                   <div>
-                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Relay Secret Key
-                    </label>
-                    <input
-                      type="password"
-                      value={form.smtpPass}
-                      onChange={(e) => setForm({ ...form, smtpPass: e.target.value })}
-                      placeholder="colorsads_mail_2026_secret"
-                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-mono bg-white dark:bg-slate-800"
-                    />
+                    <span className="text-[10px] font-black uppercase text-emerald-700 dark:text-emerald-400 tracking-wider block">
+                      Normal Email / Google Workspace Pool ({googleAccounts.filter((a) => a.url.trim()).length} Active)
+                    </span>
+                    <span className="text-[10px] text-emerald-800 dark:text-emerald-300">
+                      Free Gmail: 100/day • Google Workspace Domain: 1,500/day • Add multiple accounts below for automatic rotation
+                    </span>
                   </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(APPS_SCRIPT_TEMPLATE);
+                        setCopiedScript(true);
+                        setTimeout(() => setCopiedScript(false), 2500);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-emerald-300 dark:border-emerald-700 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100/60 cursor-pointer"
+                    >
+                      <Copy className="h-3 w-3" />
+                      <span>{copiedScript ? 'Script Copied!' : 'Copy Google Relay Script'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => updateGoogleAccounts([...googleAccounts, { email: '', url: '' }])}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold hover:bg-emerald-700 cursor-pointer"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>Add Email</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-2.5">
+                  {googleAccounts.map((acc, idx) => (
+                    <div key={idx} className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center bg-white/80 dark:bg-slate-900/60 p-2.5 rounded-xl border border-emerald-200/70 dark:border-emerald-800/70 text-xs">
+                      <div className="md:col-span-4">
+                        <label className="block text-[10px] font-bold text-slate-500 mb-0.5">Email #{idx + 1} (Optional Label)</label>
+                        <input
+                          type="email"
+                          value={acc.email}
+                          onChange={(e) => {
+                            const next = [...googleAccounts];
+                            next[idx] = { ...next[idx], email: e.target.value };
+                            updateGoogleAccounts(next);
+                          }}
+                          placeholder="e.g. ro@agency.com or desk@gmail.com"
+                          className="w-full rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs font-mono bg-white dark:bg-slate-800"
+                        />
+                      </div>
+                      <div className="md:col-span-7">
+                        <label className="block text-[10px] font-bold text-slate-500 mb-0.5">Google Apps Script Web App URL</label>
+                        <input
+                          type="url"
+                          value={acc.url}
+                          onChange={(e) => {
+                            const next = [...googleAccounts];
+                            next[idx] = { ...next[idx], url: e.target.value };
+                            updateGoogleAccounts(next);
+                          }}
+                          placeholder="https://script.google.com/macros/s/.../exec"
+                          className="w-full rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs font-mono bg-white dark:bg-slate-800"
+                        />
+                      </div>
+                      <div className="md:col-span-1 flex justify-end pt-3 md:pt-4">
+                        {googleAccounts.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => updateGoogleAccounts(googleAccounts.filter((_, i) => i !== idx))}
+                            className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 cursor-pointer"
+                            title="Remove email"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="max-w-xs text-xs">
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Shared Relay Secret Key
+                  </label>
+                  <input
+                    type="password"
+                    value={form.smtpPass}
+                    onChange={(e) => setForm({ ...form, smtpPass: e.target.value })}
+                    placeholder="colorsads_mail_2026_secret"
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-mono bg-white dark:bg-slate-800"
+                  />
+                </div>
+              </div>
+            )}
+
+            {form.emailProvider === 'zoho' && (
+              <div className="p-4 rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span className="text-[10px] font-black uppercase text-amber-800 dark:text-amber-400 tracking-wider block">
+                      Zoho Domain Email Pool ({zohoAccounts.filter((a) => a.email.trim() && a.token.trim()).length} Active)
+                    </span>
+                    <span className="text-[10px] text-amber-900/80 dark:text-amber-300">
+                      Supports Zoho ZeptoMail (Send Mail Token, leave Account ID blank) & Zoho Mail REST API (Account ID + OAuth Token). Add multiple Zoho senders for auto-rotation.
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => updateZohoAccounts([...zohoAccounts, { email: '', region: 'in', accountId: '', token: '' }])}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-amber-600 text-white text-[11px] font-bold hover:bg-amber-700 cursor-pointer"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Add Zoho Email</span>
+                  </button>
+                </div>
+
+                <div className="space-y-2.5">
+                  {zohoAccounts.map((acc, idx) => (
+                    <div key={idx} className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center bg-white/85 dark:bg-slate-900/60 p-2.5 rounded-xl border border-amber-200/70 dark:border-amber-800/70 text-xs">
+                      <div className="md:col-span-3">
+                        <label className="block text-[10px] font-bold text-slate-500 mb-0.5">Zoho Email #{idx + 1}</label>
+                        <input
+                          type="email"
+                          value={acc.email}
+                          onChange={(e) => {
+                            const next = [...zohoAccounts];
+                            next[idx] = { ...next[idx], email: e.target.value };
+                            updateZohoAccounts(next);
+                          }}
+                          placeholder="ro@youragency.in"
+                          className="w-full rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs font-mono bg-white dark:bg-slate-800"
+                        />
+                      </div>
+                      <div className="md:col-span-2">
+                        <label className="block text-[10px] font-bold text-slate-500 mb-0.5">Region</label>
+                        <select
+                          value={acc.region}
+                          onChange={(e) => {
+                            const next = [...zohoAccounts];
+                            next[idx] = { ...next[idx], region: e.target.value === 'com' ? 'com' : 'in' };
+                            updateZohoAccounts(next);
+                          }}
+                          className="w-full rounded-lg border border-slate-200 dark:border-slate-700 px-2 py-1.5 text-xs bg-white dark:bg-slate-800"
+                        >
+                          <option value="in">India (.in)</option>
+                          <option value="com">Global (.com)</option>
+                        </select>
+                      </div>
+                      <div className="md:col-span-2">
+                        <label className="block text-[10px] font-bold text-slate-500 mb-0.5">Account ID (Opt.)</label>
+                        <input
+                          type="text"
+                          value={acc.accountId}
+                          onChange={(e) => {
+                            const next = [...zohoAccounts];
+                            next[idx] = { ...next[idx], accountId: e.target.value };
+                            updateZohoAccounts(next);
+                          }}
+                          placeholder="Blank = ZeptoMail"
+                          className="w-full rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs font-mono bg-white dark:bg-slate-800"
+                        />
+                      </div>
+                      <div className="md:col-span-4">
+                        <label className="block text-[10px] font-bold text-slate-500 mb-0.5">Zoho API / Send Mail Token</label>
+                        <input
+                          type="password"
+                          value={acc.token}
+                          onChange={(e) => {
+                            const next = [...zohoAccounts];
+                            next[idx] = { ...next[idx], token: e.target.value };
+                            updateZohoAccounts(next);
+                          }}
+                          placeholder="Zoho-enczapikey / OAuth token"
+                          className="w-full rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs font-mono bg-white dark:bg-slate-800"
+                        />
+                      </div>
+                      <div className="md:col-span-1 flex justify-end pt-3 md:pt-4">
+                        {zohoAccounts.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => updateZohoAccounts(zohoAccounts.filter((_, i) => i !== idx))}
+                            className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 cursor-pointer"
+                            title="Remove Zoho email"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}

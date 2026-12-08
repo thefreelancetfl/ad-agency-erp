@@ -23,6 +23,67 @@ export interface SendEmailResult {
   error?: string;
 }
 
+export interface GoogleRelayAccount {
+  email?: string;
+  url: string;
+}
+
+export interface ZohoAccountConfig {
+  email: string;
+  region?: 'in' | 'com' | 'eu' | 'com.au';
+  accountId?: string;
+  token: string;
+}
+
+function parseGoogleRelayAccounts(raw?: string): GoogleRelayAccount[] {
+  if (!raw || !raw.trim()) return [];
+  const trimmed = raw.trim();
+  if (trimmed.startsWith('[')) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (Array.isArray(parsed)) {
+        return parsed
+          .map((item) => ({
+            email: typeof item?.email === 'string' ? item.email.trim() : '',
+            url: typeof item?.url === 'string' ? item.url.trim() : '',
+          }))
+          .filter((item) => item.url.startsWith('https://script.google.com/'));
+      }
+    } catch {
+      // Fallback to newline/comma parsing
+    }
+  }
+  return trimmed
+    .split(/[\n,]+/)
+    .map((u) => u.trim())
+    .filter((u) => u.startsWith('https://script.google.com/'))
+    .map((url) => ({ url }));
+}
+
+function parseZohoAccounts(raw?: string, fallbackEmail?: string, fallbackToken?: string): ZohoAccountConfig[] {
+  if (raw && raw.trim().startsWith('[')) {
+    try {
+      const parsed = JSON.parse(raw.trim());
+      if (Array.isArray(parsed)) {
+        return parsed
+          .map((item) => ({
+            email: typeof item?.email === 'string' ? item.email.trim() : '',
+            region: (item?.region === 'com' || item?.region === 'eu' || item?.region === 'com.au' ? item.region : 'in') as ZohoAccountConfig['region'],
+            accountId: typeof item?.accountId === 'string' ? item.accountId.trim() : '',
+            token: typeof item?.token === 'string' ? item.token.trim() : '',
+          }))
+          .filter((item) => item.email && item.token);
+      }
+    } catch {
+      // Fallback
+    }
+  }
+  if (fallbackEmail && fallbackToken) {
+    return [{ email: fallbackEmail.trim(), region: 'in', token: fallbackToken.trim() }];
+  }
+  return [];
+}
+
 export async function sendEmail(options: SendEmailOptions): Promise<SendEmailResult> {
   const provider = (options.provider || process.env.EMAIL_PROVIDER || 'mock').toLowerCase();
   const resendApiKey = options.apiKey || process.env.RESEND_API_KEY;
@@ -33,28 +94,104 @@ export async function sendEmail(options: SendEmailOptions): Promise<SendEmailRes
 
   console.log(`[Email Dispatcher] Target: ${options.to} | Subject: "${options.subject}" | Provider: ${provider}`);
 
-  // 1. Free Google Apps Script Gmail Relay Pool (100% Free, Multi-Account Auto-Rotation & Failover)
-  const relayUrls = (webhookUrl || '')
-    .split(/[\n,]+/)
-    .map((u) => u.trim())
-    .filter((u) => u.startsWith('https://script.google.com/'));
-
-  if (provider === 'google_script' || (relayUrls.length > 0 && provider !== 'mock' && provider !== 'resend')) {
-    if (relayUrls.length === 0) {
+  // 1. Zoho Domain Email Pool (Zoho ZeptoMail API & Zoho Mail REST API — Multi-Account Rotation & Failover)
+  if (provider === 'zoho') {
+    const zohoAccounts = parseZohoAccounts(webhookUrl, fromEmail, webhookSecret);
+    if (zohoAccounts.length === 0) {
       return {
         success: false,
-        provider: 'google_script',
-        error: 'Google Apps Script Web App URL is missing in Settings.',
+        provider: 'zoho',
+        error: 'No Zoho email account configured in Settings. Please add at least one Zoho sender email & token.',
       };
     }
 
-    const startOffset = relayUrls.length > 1 ? Math.floor(Math.random() * relayUrls.length) : 0;
+    const startOffset = zohoAccounts.length > 1 ? Math.floor(Math.random() * zohoAccounts.length) : 0;
+    let lastZohoError = 'Zoho dispatch rejected email';
+
+    for (let i = 0; i < zohoAccounts.length; i++) {
+      const acc = zohoAccounts[(startOffset + i) % zohoAccounts.length];
+      const region = acc.region || 'in';
+
+      try {
+        if (acc.accountId) {
+          // Zoho Mail REST API (mail.zoho.in / mail.zoho.com)
+          const res = await fetch(`https://mail.zoho.${region}/api/accounts/${encodeURIComponent(acc.accountId)}/messages`, {
+            method: 'POST',
+            headers: {
+              Authorization: `Zoho-oauthtoken ${acc.token}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              fromAddress: acc.email,
+              toAddress: options.to,
+              ...(options.cc ? { ccAddress: options.cc } : {}),
+              subject: options.subject,
+              content: options.html,
+              mailFormat: 'html',
+            }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok) {
+            return { success: true, provider: 'zoho', messageId: data?.data?.messageId || `zoho_${Date.now()}` };
+          }
+          lastZohoError = data?.data?.moreInfo || data?.status?.description || `Zoho Mail HTTP ${res.status}`;
+        } else {
+          // Zoho ZeptoMail API (api.zeptomail.in / api.zeptomail.com)
+          const ccList = options.cc
+            ? options.cc
+                .split(',')
+                .map((s) => s.trim())
+                .filter(Boolean)
+                .map((address) => ({ email_address: { address } }))
+            : undefined;
+          const res = await fetch(`https://api.zeptomail.${region}/v1.1/email`, {
+            method: 'POST',
+            headers: {
+              Accept: 'application/json',
+              'Content-Type': 'application/json',
+              Authorization: `Zoho-enczapikey ${acc.token}`,
+            },
+            body: JSON.stringify({
+              from: { address: acc.email, name: options.fromName || 'National Media Advertising Agency' },
+              to: [{ email_address: { address: options.to } }],
+              ...(ccList && ccList.length > 0 ? { cc: ccList } : {}),
+              subject: options.subject,
+              htmlbody: options.html,
+            }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok) {
+            return { success: true, provider: 'zoho', messageId: data?.request_id || `zeptomail_${Date.now()}` };
+          }
+          lastZohoError = data?.error?.details?.[0]?.message || data?.error?.message || `ZeptoMail HTTP ${res.status}`;
+        }
+      } catch (err: unknown) {
+        lastZohoError = err instanceof Error ? err.message : 'Zoho API network error';
+      }
+    }
+
+    return { success: false, provider: 'zoho', error: lastZohoError };
+  }
+
+  // 2. Normal Email / Google Pool (Gmail & Google Workspace Relay — Multi-Account Auto-Rotation & Failover)
+  const relayAccounts = parseGoogleRelayAccounts(webhookUrl);
+
+  if (provider === 'google_script' || (relayAccounts.length > 0 && provider !== 'mock' && provider !== 'resend')) {
+    if (relayAccounts.length === 0) {
+      return {
+        success: false,
+        provider: 'google_script',
+        error: 'No Gmail / Google Workspace Relay URL configured in Settings.',
+      };
+    }
+
+    const startOffset = relayAccounts.length > 1 ? Math.floor(Math.random() * relayAccounts.length) : 0;
     let lastRelayError = 'Apps Script rejected email';
 
-    for (let i = 0; i < relayUrls.length; i++) {
-      const targetUrl = relayUrls[(startOffset + i) % relayUrls.length];
+    for (let i = 0; i < relayAccounts.length; i++) {
+      const target = relayAccounts[(startOffset + i) % relayAccounts.length];
       try {
-        const res = await fetch(targetUrl, {
+        const res = await fetch(target.url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           redirect: 'follow',
