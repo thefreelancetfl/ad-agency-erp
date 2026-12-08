@@ -123,6 +123,8 @@ export async function POST(req: Request) {
         html: htmlBody,
         provider: settings?.emailProvider || undefined,
         apiKey: settings?.resendApiKey || undefined,
+        webhookUrl: settings?.smtpHost || undefined,
+        webhookSecret: settings?.smtpPass || undefined,
         fromEmail: settings?.smtpFromEmail || settings?.email || undefined,
         fromName: agencyName,
       });
@@ -139,7 +141,12 @@ export async function POST(req: Request) {
         .update(runOrders)
         .set({
           emailStatus: 'Sent',
-          emailDeliveryStatus: mailResult.provider === 'resend' ? 'Delivered_API' : 'Simulated_OK',
+          emailDeliveryStatus:
+            mailResult.provider === 'google_script'
+              ? 'Delivered_Gmail'
+              : mailResult.provider === 'resend'
+                ? 'Delivered_API'
+                : 'Simulated_OK',
           emailSentAt: new Date().toISOString(),
         })
         .where(eq(runOrders.id, ro.id));
@@ -158,9 +165,11 @@ export async function POST(req: Request) {
     }
 
     const modeNote =
-      activeProvider === 'resend'
-        ? 'via Live Resend SMTP/API'
-        : '(Simulation Mode — configure Resend API Key in Admin Settings for live delivery)';
+      activeProvider === 'google_script'
+        ? 'via Live Free Gmail Relay'
+        : activeProvider === 'resend'
+          ? 'via Live Resend SMTP/API'
+          : '(Simulation Mode — configure Free Gmail Relay or Resend API in Admin Settings for live delivery)';
 
     return NextResponse.json({
       success: true,

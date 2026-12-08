@@ -1119,7 +1119,41 @@ export default function SettingsPage() {
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                 Dispatch Engine Mode
               </label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setForm({ ...form, emailProvider: 'google_script' })}
+                  className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+                    form.emailProvider === 'google_script'
+                      ? 'border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/40 ring-2 ring-emerald-600'
+                      : 'border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                  }`}
+                >
+                  <div className="font-extrabold text-xs text-slate-900 dark:text-white flex items-center gap-1.5">
+                    <span>📧 Free Gmail Relay (Active)</span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    100% Free real emails sent via Google Apps Script Gmail webhook (no domain needed).
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setForm({ ...form, emailProvider: 'resend' })}
+                  className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+                    form.emailProvider === 'resend'
+                      ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/40 ring-2 ring-indigo-600'
+                      : 'border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                  }`}
+                >
+                  <div className="font-extrabold text-xs text-slate-900 dark:text-white flex items-center gap-1.5">
+                    <span>🚀 Resend Cloud API</span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    High-volume branded domain email dispatch using Resend API key.
+                  </p>
+                </button>
+
                 <button
                   type="button"
                   onClick={() => setForm({ ...form, emailProvider: 'mock' })}
@@ -1130,27 +1164,10 @@ export default function SettingsPage() {
                   }`}
                 >
                   <div className="font-extrabold text-xs text-slate-900 dark:text-white flex items-center gap-1.5">
-                    <span>⚡ Direct Instant Dispatch (Default)</span>
+                    <span>⚡ Simulation / Test Mode</span>
                   </div>
                   <p className="text-[11px] text-slate-500 mt-1">
-                    Zero setup required. Official ROs are dispatched and tracked automatically in background.
-                  </p>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setForm({ ...form, emailProvider: 'smtp' })}
-                  className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
-                    form.emailProvider === 'smtp'
-                      ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/40 ring-2 ring-indigo-600'
-                      : 'border-slate-200 dark:border-slate-700 hover:border-slate-300'
-                  }`}
-                >
-                  <div className="font-extrabold text-xs text-slate-900 dark:text-white flex items-center gap-1.5">
-                    <span>🏢 Custom Agency SMTP Server</span>
-                  </div>
-                  <p className="text-[11px] text-slate-500 mt-1">
-                    Send emails from your own domain mail server, Google Workspace, or Outlook.
+                    Zero external emails sent. Ideal for training and internal demos.
                   </p>
                 </button>
               </div>
@@ -1176,7 +1193,7 @@ export default function SettingsPage() {
                 </label>
                 <input
                   type="email"
-                  value={form.smtpFromEmail || form.email || 'dispatch@nationalmedia.in'}
+                  value={form.smtpFromEmail || form.email || 'thefreelancetfl@gmail.com'}
                   onChange={(e) => setForm({ ...form, smtpFromEmail: e.target.value })}
                   placeholder="e.g. dispatch@youragency.com"
                   className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-mono text-slate-900 dark:text-white bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-600"
@@ -1184,77 +1201,52 @@ export default function SettingsPage() {
               </div>
             </div>
 
-            {form.emailProvider === 'smtp' && (
-              <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
-                <span className="text-[10px] font-black uppercase text-indigo-700 dark:text-indigo-400 block tracking-wider">
-                  SMTP Server Credentials
+            {form.emailProvider === 'google_script' && (
+              <div className="p-4 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 space-y-3">
+                <span className="text-[10px] font-black uppercase text-emerald-700 dark:text-emerald-400 block tracking-wider">
+                  Free Gmail Relay (Google Apps Script Web App)
                 </span>
-
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
                   <div className="md:col-span-2">
                     <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      SMTP Host
+                      Google Apps Script Web App URL
                     </label>
                     <input
-                      type="text"
+                      type="url"
                       value={form.smtpHost}
                       onChange={(e) => setForm({ ...form, smtpHost: e.target.value })}
-                      placeholder="e.g. smtp.gmail.com or mail.agency.com"
+                      placeholder="https://script.google.com/macros/s/.../exec"
                       className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-mono bg-white dark:bg-slate-800"
                     />
                   </div>
-
                   <div>
                     <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Port
-                    </label>
-                    <input
-                      type="number"
-                      value={form.smtpPort}
-                      onChange={(e) => setForm({ ...form, smtpPort: Number(e.target.value) })}
-                      placeholder="587"
-                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-mono bg-white dark:bg-slate-800"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Encryption
-                    </label>
-                    <select className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-semibold bg-white dark:bg-slate-800">
-                      <option>STARTTLS (Port 587)</option>
-                      <option>SSL/TLS (Port 465)</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                  <div>
-                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      SMTP Username
-                    </label>
-                    <input
-                      type="text"
-                      value={form.smtpUser}
-                      onChange={(e) => setForm({ ...form, smtpUser: e.target.value })}
-                      placeholder="e.g. booking@youragency.com"
-                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-mono bg-white dark:bg-slate-800"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      SMTP Password / App Password
+                      Relay Secret Key
                     </label>
                     <input
                       type="password"
                       value={form.smtpPass}
                       onChange={(e) => setForm({ ...form, smtpPass: e.target.value })}
-                      placeholder="••••••••••••"
+                      placeholder="colorsads_mail_2026_secret"
                       className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-mono bg-white dark:bg-slate-800"
                     />
                   </div>
                 </div>
+              </div>
+            )}
+
+            {form.emailProvider === 'resend' && (
+              <div className="p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800 space-y-3">
+                <span className="text-[10px] font-black uppercase text-indigo-700 dark:text-indigo-400 block tracking-wider">
+                  Resend API Key
+                </span>
+                <input
+                  type="password"
+                  value={form.resendApiKey}
+                  onChange={(e) => setForm({ ...form, resendApiKey: e.target.value })}
+                  placeholder="re_xxxxxxxxxxxxxxxxxxxxxxxx"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-mono bg-white dark:bg-slate-800"
+                />
               </div>
             )}
           </div>
