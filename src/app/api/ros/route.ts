@@ -1,3 +1,5 @@
+export const runtime = 'edge';
+
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { runOrders, workOrders, mediaMaster, rateCards, proofAndBilling, creatives } from '@/lib/db/schema';

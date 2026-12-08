@@ -1,61 +1,65 @@
 import { NextResponse } from 'next/server';
-import { sqlite } from '@/lib/db';
+import { db } from '@/lib/db';
+import { proofAndBilling, runOrders, mediaMaster, workOrders } from '@/lib/db/schema';
+import { eq, desc } from 'drizzle-orm';
 import { getCurrentUser } from '@/lib/auth';
+
+export const runtime = 'edge';
 
 export async function GET() {
   try {
-    const sql = `
-      SELECT 
-        p.id,
-        p.ro_id as roId,
-        p.work_order_id as workOrderId,
-        p.is_published as isPublished,
-        p.published_date as publishedDate,
-        p.is_full_newspaper_received as isFullNewspaperReceived,
-        p.voucher_copies_count as voucherCopiesCount,
-        p.voucher_archive_ref as voucherArchiveRef,
-        p.tear_sheet_url as tearSheetUrl,
-        p.newspaper_bill_number as newspaperBillNumber,
-        p.newspaper_bill_date as newspaperBillDate,
-        p.newspaper_bill_amount as newspaperBillAmount,
-        p.govt_bill_number as govtBillNumber,
-        p.govt_bill_date as govtBillDate,
-        p.govt_inward_diary_number as govtInwardDiaryNumber,
-        p.govt_inward_diary_date as govtInwardDiaryDate,
-        p.payment_status as paymentStatus,
-        p.objection_status as objectionStatus,
-        p.objection_remarks as objectionRemarks,
-        p.updated_at as updatedAt,
-        r.ro_number as roNumber,
-        r.position,
-        r.print_type as printType,
-        r.gross_amount as grossAmount,
-        r.discount_amount as discountAmount,
-        r.net_payable as netPayable,
-        r.call_confirmation_status as callConfirmationStatus,
-        m.newspaper_name as newspaperName,
-        m.edition,
-        m.language,
-        m.contact_number as contactNumber,
-        m.contact_person as contactPerson,
-        w.wo_number as woNumber,
-        w.state_code as stateCode,
-        w.dept_code as deptCode,
-        w.department_name as departmentName,
-        w.subject,
-        COALESCE(w.target_date, w.targetDate) as targetDate,
-        COALESCE(w.total_size_sq_cm, w.totalSizeSqCm) as totalSizeSqCm
-      FROM proof_and_billing p
-      LEFT JOIN run_orders r ON p.ro_id = r.id
-      LEFT JOIN media_master m ON r.newspaper_id = m.id
-      LEFT JOIN work_orders w ON p.work_order_id = w.id
-      ORDER BY p.id DESC
-    `;
+    const list = await db
+      .select({
+        id: proofAndBilling.id,
+        roId: proofAndBilling.roId,
+        workOrderId: proofAndBilling.workOrderId,
+        isPublished: proofAndBilling.isPublished,
+        publishedDate: proofAndBilling.publishedDate,
+        isFullNewspaperReceived: proofAndBilling.isFullNewspaperReceived,
+        voucherCopiesCount: proofAndBilling.voucherCopiesCount,
+        voucherArchiveRef: proofAndBilling.voucherArchiveRef,
+        tearSheetUrl: proofAndBilling.tearSheetUrl,
+        newspaperBillNumber: proofAndBilling.newspaperBillNumber,
+        newspaperBillDate: proofAndBilling.newspaperBillDate,
+        newspaperBillAmount: proofAndBilling.newspaperBillAmount,
+        govtBillNumber: proofAndBilling.govtBillNumber,
+        govtBillDate: proofAndBilling.govtBillDate,
+        govtInwardDiaryNumber: proofAndBilling.govtInwardDiaryNumber,
+        govtInwardDiaryDate: proofAndBilling.govtInwardDiaryDate,
+        paymentStatus: proofAndBilling.paymentStatus,
+        objectionStatus: proofAndBilling.objectionStatus,
+        objectionRemarks: proofAndBilling.objectionRemarks,
+        updatedAt: proofAndBilling.updatedAt,
+        roNumber: runOrders.roNumber,
+        position: runOrders.position,
+        printType: runOrders.printType,
+        grossAmount: runOrders.grossAmount,
+        discountAmount: runOrders.discountAmount,
+        netPayable: runOrders.netPayable,
+        callConfirmationStatus: runOrders.callConfirmationStatus,
+        newspaperName: mediaMaster.newspaperName,
+        edition: mediaMaster.edition,
+        language: mediaMaster.language,
+        contactNumber: mediaMaster.contactNumber,
+        contactPerson: mediaMaster.contactPerson,
+        woNumber: workOrders.woNumber,
+        stateCode: workOrders.stateCode,
+        deptCode: workOrders.deptCode,
+        departmentName: workOrders.departmentName,
+        subject: workOrders.subject,
+        targetDate: workOrders.targetDate,
+        totalSizeSqCm: workOrders.totalSizeSqCm,
+      })
+      .from(proofAndBilling)
+      .leftJoin(runOrders, eq(proofAndBilling.roId, runOrders.id))
+      .leftJoin(mediaMaster, eq(runOrders.newspaperId, mediaMaster.id))
+      .leftJoin(workOrders, eq(proofAndBilling.workOrderId, workOrders.id))
+      .orderBy(desc(proofAndBilling.id));
 
-    const list = sqlite.prepare(sql).all();
     return NextResponse.json({ billingRecords: list });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Failed to load billing records';
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }
 
@@ -83,83 +87,48 @@ export async function POST(req: Request) {
       govtInwardDiaryDate,
       paymentStatus,
       objectionStatus,
-      objectionRemarks
+      objectionRemarks,
     } = body;
 
-    let targetId = id;
+    let targetId = id ? Number(id) : undefined;
     if (!targetId && roId) {
-      const row = sqlite.prepare('SELECT id FROM proof_and_billing WHERE ro_id = ? LIMIT 1').get(roId) as { id: number } | undefined;
-      if (row) targetId = row.id;
+      const rows = await db
+        .select({ id: proofAndBilling.id })
+        .from(proofAndBilling)
+        .where(eq(proofAndBilling.roId, Number(roId)))
+        .limit(1);
+      if (rows[0]) targetId = rows[0].id;
     }
 
     if (targetId) {
-      const updates: string[] = ['updated_at = ?'];
-      const params: any[] = [new Date().toISOString()];
+      const updateData: Record<string, unknown> = {
+        updatedAt: new Date().toISOString(),
+      };
 
-      if (isPublished !== undefined) {
-        updates.push('is_published = ?');
-        params.push(isPublished ? 1 : 0);
-      }
-      if (publishedDate !== undefined) {
-        updates.push('published_date = ?');
-        params.push(publishedDate);
-      }
-      if (isFullNewspaperReceived !== undefined) {
-        updates.push('is_full_newspaper_received = ?');
-        params.push(isFullNewspaperReceived ? 1 : 0);
-      }
-      if (voucherCopiesCount !== undefined) {
-        updates.push('voucher_copies_count = ?');
-        params.push(Number(voucherCopiesCount));
-      }
-      if (voucherArchiveRef !== undefined) {
-        updates.push('voucher_archive_ref = ?');
-        params.push(voucherArchiveRef);
-      }
-      if (newspaperBillNumber !== undefined) {
-        updates.push('newspaper_bill_number = ?');
-        params.push(newspaperBillNumber);
-      }
-      if (newspaperBillDate !== undefined) {
-        updates.push('newspaper_bill_date = ?');
-        params.push(newspaperBillDate);
-      }
-      if (newspaperBillAmount !== undefined) {
-        updates.push('newspaper_bill_amount = ?');
-        params.push(Number(newspaperBillAmount));
-      }
-      if (govtBillNumber !== undefined) {
-        updates.push('govt_bill_number = ?');
-        params.push(govtBillNumber);
-      }
-      if (govtInwardDiaryNumber !== undefined) {
-        updates.push('govt_inward_diary_number = ?');
-        params.push(govtInwardDiaryNumber);
-      }
-      if (govtInwardDiaryDate !== undefined) {
-        updates.push('govt_inward_diary_date = ?');
-        params.push(govtInwardDiaryDate);
-      }
-      if (paymentStatus !== undefined) {
-        updates.push('payment_status = ?');
-        params.push(paymentStatus);
-      }
-      if (objectionStatus !== undefined) {
-        updates.push('objection_status = ?');
-        params.push(objectionStatus);
-      }
-      if (objectionRemarks !== undefined) {
-        updates.push('objection_remarks = ?');
-        params.push(objectionRemarks);
-      }
+      if (isPublished !== undefined) updateData.isPublished = isPublished ? 1 : 0;
+      if (publishedDate !== undefined) updateData.publishedDate = publishedDate;
+      if (isFullNewspaperReceived !== undefined) updateData.isFullNewspaperReceived = isFullNewspaperReceived ? 1 : 0;
+      if (voucherCopiesCount !== undefined) updateData.voucherCopiesCount = Number(voucherCopiesCount);
+      if (voucherArchiveRef !== undefined) updateData.voucherArchiveRef = voucherArchiveRef;
+      if (newspaperBillNumber !== undefined) updateData.newspaperBillNumber = newspaperBillNumber;
+      if (newspaperBillDate !== undefined) updateData.newspaperBillDate = newspaperBillDate;
+      if (newspaperBillAmount !== undefined) updateData.newspaperBillAmount = Number(newspaperBillAmount);
+      if (govtBillNumber !== undefined) updateData.govtBillNumber = govtBillNumber;
+      if (govtInwardDiaryNumber !== undefined) updateData.govtInwardDiaryNumber = govtInwardDiaryNumber;
+      if (govtInwardDiaryDate !== undefined) updateData.govtInwardDiaryDate = govtInwardDiaryDate;
+      if (paymentStatus !== undefined) updateData.paymentStatus = paymentStatus;
+      if (objectionStatus !== undefined) updateData.objectionStatus = objectionStatus;
+      if (objectionRemarks !== undefined) updateData.objectionRemarks = objectionRemarks;
 
-      params.push(targetId);
-      const updateSql = `UPDATE proof_and_billing SET ${updates.join(', ')} WHERE id = ?`;
-      sqlite.prepare(updateSql).run(...params);
+      await db
+        .update(proofAndBilling)
+        .set(updateData)
+        .where(eq(proofAndBilling.id, targetId));
     }
 
     return NextResponse.json({ success: true, message: 'Record updated successfully' });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Failed to update billing record';
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }

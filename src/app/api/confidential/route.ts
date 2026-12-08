@@ -1,3 +1,5 @@
+export const runtime = 'edge';
+
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { confidentialLedger, workOrders, runOrders, agencySettings } from '@/lib/db/schema';
@@ -35,24 +37,26 @@ export async function GET() {
 
     let totalConfidentialAmount = 0;
 
-    const decryptedList = list.map((item) => {
-      const decAmount = Number(decryptText(item.amountEncrypted)) || 0;
-      totalConfidentialAmount += decAmount;
+    const decryptedList = await Promise.all(
+      list.map(async (item) => {
+        const decAmount = Number(await decryptText(item.amountEncrypted)) || 0;
+        totalConfidentialAmount += decAmount;
 
-      return {
-        id: item.id,
-        workOrderId: item.workOrderId,
-        woNumber: item.woNumber,
-        departmentName: item.departmentName,
-        subject: item.subject,
-        expenseTitle: item.expenseTitle,
-        description: decryptText(item.descriptionEncrypted),
-        amount: decAmount,
-        paymentMode: item.paymentMode,
-        date: item.date,
-        createdAt: item.createdAt,
-      };
-    });
+        return {
+          id: item.id,
+          workOrderId: item.workOrderId,
+          woNumber: item.woNumber,
+          departmentName: item.departmentName,
+          subject: item.subject,
+          expenseTitle: item.expenseTitle,
+          description: await decryptText(item.descriptionEncrypted),
+          amount: decAmount,
+          paymentMode: item.paymentMode,
+          date: item.date,
+          createdAt: item.createdAt,
+        };
+      })
+    );
 
     // Real financial totals
     const allRos = await db.select().from(runOrders);
@@ -91,8 +95,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Work order and amount are required.' }, { status: 400 });
     }
 
-    const encryptedDesc = encryptText(description || '');
-    const encryptedAmount = encryptText(String(amount));
+    const encryptedDesc = await encryptText(description || '');
+    const encryptedAmount = await encryptText(String(amount));
 
     const res = await db.insert(confidentialLedger).values({
       workOrderId: Number(workOrderId),

@@ -1,0 +1,9 @@
+name = "colorsads"
+compatibility_date = "2025-05-05"
+compatibility_flags = ["nodejs_compat"]
+pages_build_output_dir = ".vercel/output/static"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ad-agency-db"
+database_id = "77da9568-f421-4d7e-a21e-df6b9d065c4f"

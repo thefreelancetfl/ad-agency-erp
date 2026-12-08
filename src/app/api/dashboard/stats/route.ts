@@ -1,3 +1,5 @@
+export const runtime = 'edge';
+
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { workOrders, runOrders, mediaMaster, proofAndBilling, confidentialLedger } from '@/lib/db/schema';
@@ -37,7 +39,7 @@ export async function GET() {
     if (user.role === 'super_admin') {
       const allConfidential = await db.select().from(confidentialLedger);
       for (const c of allConfidential) {
-        totalConfidential += Number(decryptText(c.amountEncrypted)) || 0;
+        totalConfidential += Number(await decryptText(c.amountEncrypted)) || 0;
       }
     }
     const realNetProfit = grossAgencyMargin - totalConfidential;

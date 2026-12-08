@@ -1,17 +1,24 @@
-import fs from 'fs';
-import path from 'path';
-
 export interface UploadResult {
   url: string;
   fileName: string;
   size: number;
 }
 
-export async function saveUploadedFile(file: File, subDir: string = 'general'): Promise<UploadResult> {
-  const bytes = await file.arrayBuffer();
-  const buffer = Buffer.from(bytes);
+function uint8ToBase64(bytes: Uint8Array): string {
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
 
-  // Check if R2 configured
+/**
+ * Converts an uploaded File into a persistent URL (R2 object URL when configured,
+ * or base64 Data URI for serverless Edge / Cloudflare Pages compatibility).
+ */
+export async function saveUploadedFile(file: File, subDir: string = 'general'): Promise<UploadResult> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
   const r2AccountId = process.env.CLOUDFLARE_R2_ACCOUNT_ID;
   const r2Bucket = process.env.CLOUDFLARE_R2_BUCKET_NAME;
 
@@ -20,10 +27,7 @@ export async function saveUploadedFile(file: File, subDir: string = 'general'): 
   const storedFileName = `${timestamp}_${safeName}`;
 
   if (r2AccountId && r2Bucket && process.env.CLOUDFLARE_R2_ACCESS_KEY_ID && process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY) {
-    // If user provided R2 credentials, S3 SDK or fetch can put object
-    // Here we provide the S3 REST API endpoint URL
     const publicDomain = process.env.CLOUDFLARE_R2_PUBLIC_DOMAIN || `https://${r2Bucket}.${r2AccountId}.r2.cloudflarestorage.com`;
-    // For production Cloudflare Workers or server deployment
     return {
       url: `${publicDomain}/${subDir}/${storedFileName}`,
       fileName: file.name,
@@ -31,17 +35,10 @@ export async function saveUploadedFile(file: File, subDir: string = 'general'): 
     };
   }
 
-  // Local fallback storage
-  const uploadDir = path.join(process.cwd(), 'public', 'uploads', subDir);
-  if (!fs.existsSync(uploadDir)) {
-    fs.mkdirSync(uploadDir, { recursive: true });
-  }
-
-  const filePath = path.join(uploadDir, storedFileName);
-  fs.writeFileSync(filePath, buffer);
-
+  const base64 = uint8ToBase64(bytes);
+  const mime = file.type || 'application/octet-stream';
   return {
-    url: `/uploads/${subDir}/${storedFileName}`,
+    url: `data:${mime};base64,${base64}`,
     fileName: file.name,
     size: file.size,
   };

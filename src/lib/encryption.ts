@@ -1,44 +1,68 @@
-import crypto from 'crypto';
-
-const ALGORITHM = 'aes-256-gcm';
 const SECRET_KEY = process.env.ENCRYPTION_SECRET || 'ad-agency-erp-super-secret-key-32-chars!!';
 
-// Ensure key is 32 bytes
-function getKey(): Buffer {
-  return crypto.createHash('sha256').update(SECRET_KEY).digest();
+function toHex(bytes: Uint8Array): string {
+  return Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
 }
 
-export function encryptText(plainText: string): string {
+function fromHex(hex: string): Uint8Array {
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < bytes.length; i++) {
+    bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  return bytes;
+}
+
+async function getAesKey(): Promise<CryptoKey> {
+  const keyMaterial = new TextEncoder().encode(SECRET_KEY);
+  const hash = await crypto.subtle.digest('SHA-256', keyMaterial);
+  return crypto.subtle.importKey('raw', hash, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+}
+
+export async function encryptText(plainText: string): Promise<string> {
   if (!plainText) return '';
-  const iv = crypto.randomBytes(12);
-  const key = getKey();
-  const cipher = crypto.createCipheriv(ALGORITHM, key, iv);
-  
-  let encrypted = cipher.update(plainText, 'utf8', 'hex');
-  encrypted += cipher.final('hex');
-  const authTag = cipher.getAuthTag().toString('hex');
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await getAesKey();
+  const encoded = new TextEncoder().encode(plainText);
+  const encryptedBuffer = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv, tagLength: 128 },
+    key,
+    encoded
+  );
 
-  // Format: iv:authTag:encrypted
-  return `${iv.toString('hex')}:${authTag}:${encrypted}`;
+  const encryptedBytes = new Uint8Array(encryptedBuffer);
+  // AES-GCM appends the 16-byte authentication tag at the end
+  const cipherPart = encryptedBytes.slice(0, encryptedBytes.length - 16);
+  const authTagPart = encryptedBytes.slice(encryptedBytes.length - 16);
+
+  return `${toHex(iv)}:${toHex(authTagPart)}:${toHex(cipherPart)}`;
 }
 
-export function decryptText(cipherString: string): string {
+export async function decryptText(cipherString: string): Promise<string> {
   if (!cipherString) return '';
   try {
     const parts = cipherString.split(':');
     if (parts.length !== 3) return cipherString; // fallback if plain
 
     const [ivHex, authTagHex, encryptedHex] = parts;
-    const iv = Buffer.from(ivHex, 'hex');
-    const authTag = Buffer.from(authTagHex, 'hex');
-    const key = getKey();
+    const iv = fromHex(ivHex);
+    const authTag = fromHex(authTagHex);
+    const cipherBytes = fromHex(encryptedHex);
 
-    const decipher = crypto.createDecipheriv(ALGORITHM, key, iv);
-    decipher.setAuthTag(authTag);
+    // Web Crypto AES-GCM expects ciphertext + 16-byte authTag concatenated
+    const combined = new Uint8Array(cipherBytes.length + authTag.length);
+    combined.set(cipherBytes, 0);
+    combined.set(authTag, cipherBytes.length);
 
-    let decrypted = decipher.update(encryptedHex, 'hex', 'utf8');
-    decrypted += decipher.final('utf8');
-    return decrypted;
+    const key = await getAesKey();
+    const decryptedBuffer = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: new Uint8Array(iv), tagLength: 128 },
+      key,
+      combined
+    );
+
+    return new TextDecoder().decode(decryptedBuffer);
   } catch (err) {
     console.error('Decryption failed:', err);
     return '[Encrypted Error]';
