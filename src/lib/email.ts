@@ -33,9 +33,14 @@ export async function sendEmail(options: SendEmailOptions): Promise<SendEmailRes
 
   console.log(`[Email Dispatcher] Target: ${options.to} | Subject: "${options.subject}" | Provider: ${provider}`);
 
-  // 1. Free Google Apps Script Gmail Relay (100% Free, sends to ANY email via Gmail!)
-  if (provider === 'google_script' || (webhookUrl && webhookUrl.includes('script.google.com') && provider !== 'mock')) {
-    if (!webhookUrl || !webhookUrl.startsWith('https://script.google.com/')) {
+  // 1. Free Google Apps Script Gmail Relay Pool (100% Free, Multi-Account Auto-Rotation & Failover)
+  const relayUrls = (webhookUrl || '')
+    .split(/[\n,]+/)
+    .map((u) => u.trim())
+    .filter((u) => u.startsWith('https://script.google.com/'));
+
+  if (provider === 'google_script' || (relayUrls.length > 0 && provider !== 'mock' && provider !== 'resend')) {
+    if (relayUrls.length === 0) {
       return {
         success: false,
         provider: 'google_script',
@@ -43,41 +48,48 @@ export async function sendEmail(options: SendEmailOptions): Promise<SendEmailRes
       };
     }
 
-    try {
-      const res = await fetch(webhookUrl.trim(), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        redirect: 'follow',
-        body: JSON.stringify({
-          secret: webhookSecret,
-          to: options.to,
-          cc: options.cc || '',
-          subject: options.subject,
-          html: options.html,
-          fromName: options.fromName || 'National Media Advertising Agency',
-        }),
-      });
+    const startOffset = relayUrls.length > 1 ? Math.floor(Math.random() * relayUrls.length) : 0;
+    let lastRelayError = 'Apps Script rejected email';
 
-      const rawText = await res.text();
-      let data: { success?: boolean; messageId?: string; error?: string } = {};
+    for (let i = 0; i < relayUrls.length; i++) {
+      const targetUrl = relayUrls[(startOffset + i) % relayUrls.length];
       try {
-        data = JSON.parse(rawText);
-      } catch {
-        if (!res.ok) {
-          return { success: false, provider: 'google_script', error: `Apps Script HTTP ${res.status}` };
+        const res = await fetch(targetUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          redirect: 'follow',
+          body: JSON.stringify({
+            secret: webhookSecret,
+            to: options.to,
+            cc: options.cc || '',
+            subject: options.subject,
+            html: options.html,
+            fromName: options.fromName || 'National Media Advertising Agency',
+          }),
+        });
+
+        const rawText = await res.text();
+        let data: { success?: boolean; messageId?: string; error?: string } = {};
+        try {
+          data = JSON.parse(rawText);
+        } catch {
+          if (res.ok) {
+            return { success: true, provider: 'google_script', messageId: `gmail_${Date.now()}` };
+          }
+          lastRelayError = `Apps Script HTTP ${res.status}`;
+          continue;
         }
-        return { success: true, provider: 'google_script', messageId: `gmail_${Date.now()}` };
-      }
 
-      if (!data.success) {
-        return { success: false, provider: 'google_script', error: data.error || 'Apps Script rejected email' };
+        if (data.success) {
+          return { success: true, provider: 'google_script', messageId: data.messageId || `gmail_${Date.now()}` };
+        }
+        lastRelayError = data.error || 'Apps Script rejected email';
+      } catch (err: unknown) {
+        lastRelayError = err instanceof Error ? err.message : 'Google Script network error';
       }
-
-      return { success: true, provider: 'google_script', messageId: data.messageId || `gmail_${Date.now()}` };
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Google Script network error';
-      return { success: false, provider: 'google_script', error: msg };
     }
+
+    return { success: false, provider: 'google_script', error: lastRelayError };
   }
 
   // 2. Resend API (works seamlessly on Cloudflare Edge & VPS)

@@ -167,9 +167,7 @@ export async function POST(req: Request) {
     const modeNote =
       activeProvider === 'google_script'
         ? 'via Live Free Gmail Relay'
-        : activeProvider === 'resend'
-          ? 'via Live Resend SMTP/API'
-          : '(Simulation Mode — configure Free Gmail Relay or Resend API in Admin Settings for live delivery)';
+        : '(Simulation Mode — configure Free Gmail Relay in Admin Settings for live delivery)';
 
     return NextResponse.json({
       success: true,

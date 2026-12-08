@@ -258,7 +258,7 @@ export default function SettingsPage() {
     {
       key: 'enableEmailDispatch' as const,
       label: 'Direct Automated Email Dispatch Engine',
-      desc: 'SMTP and Resend API pluggable mailing system to deliver RO PDFs directly to newspaper booking desks.',
+      desc: '100% Free Multi-Gmail Relay Pool mailing system with automatic failover to deliver RO PDFs directly to newspaper booking desks.',
       icon: Mail,
       color: 'text-rose-600 dark:text-rose-400',
     },
@@ -1119,7 +1119,7 @@ export default function SettingsPage() {
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                 Dispatch Engine Mode
               </label>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button
                   type="button"
                   onClick={() => setForm({ ...form, emailProvider: 'google_script' })}
@@ -1130,27 +1130,10 @@ export default function SettingsPage() {
                   }`}
                 >
                   <div className="font-extrabold text-xs text-slate-900 dark:text-white flex items-center gap-1.5">
-                    <span>📧 Free Gmail Relay (Active)</span>
+                    <span>📧 Free Gmail Relay Pool (₹0 Lifetime)</span>
                   </div>
                   <p className="text-[11px] text-slate-500 mt-1">
-                    100% Free real emails sent via Google Apps Script Gmail webhook (no domain needed).
-                  </p>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setForm({ ...form, emailProvider: 'resend' })}
-                  className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
-                    form.emailProvider === 'resend'
-                      ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/40 ring-2 ring-indigo-600'
-                      : 'border-slate-200 dark:border-slate-700 hover:border-slate-300'
-                  }`}
-                >
-                  <div className="font-extrabold text-xs text-slate-900 dark:text-white flex items-center gap-1.5">
-                    <span>🚀 Resend Cloud API</span>
-                  </div>
-                  <p className="text-[11px] text-slate-500 mt-1">
-                    High-volume branded domain email dispatch using Resend API key.
+                    100% Free real emails via Google Apps Script. Add 1 or multiple Gmail URLs for automatic rotation & higher daily quota (no domain needed).
                   </p>
                 </button>
 
@@ -1203,19 +1186,24 @@ export default function SettingsPage() {
 
             {form.emailProvider === 'google_script' && (
               <div className="p-4 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 space-y-3">
-                <span className="text-[10px] font-black uppercase text-emerald-700 dark:text-emerald-400 block tracking-wider">
-                  Free Gmail Relay (Google Apps Script Web App)
-                </span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[10px] font-black uppercase text-emerald-700 dark:text-emerald-400 tracking-wider">
+                    Free Gmail Relay Pool (Auto-Rotation & Failover)
+                  </span>
+                  <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                    1 URL = 100/day Free • Add multiple URLs (comma or new line) to scale free quota
+                  </span>
+                </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
                   <div className="md:col-span-2">
                     <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Google Apps Script Web App URL
+                      Google Apps Script Web App URL(s)
                     </label>
-                    <input
-                      type="url"
+                    <textarea
+                      rows={2}
                       value={form.smtpHost}
                       onChange={(e) => setForm({ ...form, smtpHost: e.target.value })}
-                      placeholder="https://script.google.com/macros/s/.../exec"
+                      placeholder="https://script.google.com/macros/s/.../exec (एक से ज़्यादा फ्री Gmail जोड़ने के लिए कॉमा या नई लाइन से लिखें)"
                       className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-mono bg-white dark:bg-slate-800"
                     />
                   </div>
@@ -1232,21 +1220,6 @@ export default function SettingsPage() {
                     />
                   </div>
                 </div>
-              </div>
-            )}
-
-            {form.emailProvider === 'resend' && (
-              <div className="p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800 space-y-3">
-                <span className="text-[10px] font-black uppercase text-indigo-700 dark:text-indigo-400 block tracking-wider">
-                  Resend API Key
-                </span>
-                <input
-                  type="password"
-                  value={form.resendApiKey}
-                  onChange={(e) => setForm({ ...form, resendApiKey: e.target.value })}
-                  placeholder="re_xxxxxxxxxxxxxxxxxxxxxxxx"
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-mono bg-white dark:bg-slate-800"
-                />
               </div>
             )}
           </div>
