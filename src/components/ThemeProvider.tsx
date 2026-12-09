@@ -88,22 +88,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
-    const saved = typeof window !== 'undefined' ? (localStorage.getItem('adagency_theme') as Theme | null) : null;
-    if (saved === 'dark') {
-      setTheme('dark');
-      document.documentElement.classList.add('dark');
-    } else {
-      setTheme('light');
-      document.documentElement.classList.remove('dark');
-    }
-
+    document.documentElement.classList.remove('dark');
     fetchBranding();
   }, []);
 
   const toggleTheme = () => {
     setTheme((prev) => {
       const next: Theme = prev === 'light' ? 'dark' : 'light';
-      localStorage.setItem('adagency_theme', next);
       if (next === 'dark') {
         document.documentElement.classList.add('dark');
       } else {
