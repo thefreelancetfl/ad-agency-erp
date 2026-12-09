@@ -3,7 +3,6 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
-  ArrowLeft,
   ArrowRight,
   Building2,
   Calendar,
@@ -16,13 +15,13 @@ import {
   DollarSign,
   FileCheck2,
   FileText,
+  Home,
   Layers,
   Lock,
   Mail,
   MapPin,
   Newspaper,
   PhoneCall,
-  Printer,
   Radar,
   Receipt,
   ScanFace,
@@ -129,8 +128,6 @@ const SLIDES: SlideMeta[] = [
 
 export default function PitchDeckPage() {
   const [idx, setIdx] = useState(0);
-  const [brandName, setBrandName] = useState('Ad Agency Software');
-  const [logoUrl, setLogoUrl] = useState('');
   const [loggedOutNotice, setLoggedOutNotice] = useState(false);
 
   useEffect(() => {
@@ -140,16 +137,6 @@ export default function PitchDeckPage() {
         setLoggedOutNotice(true);
       }
     }
-    fetch('/api/settings')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.settings) {
-          const rawName = d.settings.brandName || d.settings.agencyName || 'Ad Agency Software';
-          setBrandName(rawName.replace(/\bERP\b/gi, 'Software').trim() || 'Ad Agency Software');
-          if (d.settings.logoUrl) setLogoUrl(d.settings.logoUrl);
-        }
-      })
-      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -190,107 +177,37 @@ export default function PitchDeckPage() {
         <div className="absolute -bottom-[12%] left-[22%] w-[55vw] h-[55vw] max-w-[640px] max-h-[640px] rounded-full bg-gradient-to-tr from-cyan-500/20 via-blue-600/20 to-transparent blur-[140px]" />
       </div>
 
-      {/* Apple Frosted Top Navigation */}
-      <header className="sticky top-0 z-40 backdrop-blur-2xl bg-slate-950/75 border-b border-white/10 print:hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <Link
-              href="/"
-              className="h-9 w-9 rounded-2xl bg-gradient-to-tr from-indigo-500 via-purple-600 to-pink-600 p-0.5 shadow-lg shadow-purple-500/25 flex items-center justify-center shrink-0 overflow-hidden"
-            >
-              {logoUrl ? (
-                <img src={logoUrl} alt={brandName} className="h-7 w-7 object-contain rounded-xl bg-white/90 p-0.5" />
-              ) : (
-                <Newspaper className="h-4 w-4 text-white" />
-              )}
-            </Link>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="font-black text-xs sm:text-sm tracking-tight text-white truncate">
-                  {brandName}
-                </span>
-                <span className="hidden md:inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-gradient-to-r from-indigo-500/25 via-purple-500/25 to-pink-500/25 text-indigo-200 border border-white/15">
-                  <Sparkles className="h-2.5 w-2.5 text-pink-300" />
-                  Ad Agency Software
-                </span>
-              </div>
-              <span className="hidden sm:block text-[10px] text-slate-400">
-                Interactive Showcase • Slide {idx + 1} of {SLIDES.length}
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold text-slate-100 transition cursor-pointer"
-            >
-              <Printer className="h-3.5 w-3.5 text-indigo-300" />
-              <span>Export PDF</span>
-            </button>
-            <Link
-              href="/"
-              className="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-300 transition"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Agency Website</span>
-            </Link>
-            <Link
-              href="/login"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-500 via-purple-600 to-pink-600 hover:opacity-95 text-white font-extrabold text-xs shadow-lg shadow-purple-500/30 active:scale-95 transition"
-            >
-              <span>Staff Login</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-        </div>
-      </header>
-
-      {/* Signed-Out Banner (When redirected from Logout) */}
+      {/* Signed-Out Banner (Only shown after Logout) */}
       {loggedOutNotice && (
-        <div className="max-w-6xl mx-auto w-full px-4 pt-4 print:hidden">
+        <div className="max-w-6xl mx-auto w-full px-4 pt-4">
           <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500/15 via-indigo-500/15 to-purple-500/15 border border-emerald-400/30 backdrop-blur-xl text-xs">
             <div className="flex items-center gap-2 text-emerald-200 font-semibold">
               <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
-              <span>Signed out cleanly with zero browser data left behind. Explore the showcase or sign in anytime.</span>
+              <span>Signed out cleanly with zero browser data left behind. Explore the presentation or sign back in anytime.</span>
             </div>
             <Link href="/login" className="text-white font-extrabold underline underline-offset-4 hover:text-indigo-300">
-              Proceed to Staff Login →
+              Staff Login →
             </Link>
           </div>
         </div>
       )}
 
-      {/* Main Container */}
-      <main className="flex-1 flex flex-col justify-center max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-7 gap-4">
-        {/* Quick-Jump Module Navigation Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar print:hidden">
-          {SLIDES.map((s, i) => (
-            <button
-              key={s.shortTitle}
-              type="button"
-              onClick={() => setIdx(i)}
-              className={`shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold transition-all cursor-pointer border ${
-                i === idx
-                  ? 'bg-gradient-to-r from-indigo-500 via-purple-600 to-pink-600 text-white border-white/25 shadow-md shadow-purple-500/25'
-                  : 'bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 border-white/10'
-              }`}
-            >
-              {String(i + 1).padStart(2, '0')} · {s.shortTitle}
-            </button>
-          ))}
-        </div>
-
-        {/* Apple-Style Frosted Bento Stage */}
+      {/* Main Fullscreen Presentation Stage (Zero Website Header, Zero Tab Bar) */}
+      <main className="flex-1 flex flex-col justify-center max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10">
+        {/* Apple-Style Frosted Presentation Slide */}
         <div className="rounded-[2rem] p-6 sm:p-10 bg-white/[0.06] backdrop-blur-3xl border border-white/15 shadow-[0_30px_90px_rgba(0,0,0,0.55)] relative overflow-hidden">
           <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 opacity-90" />
 
-          {/* Slide Title Block */}
+          {/* Slide Title Block with Minimal Presentation Counter */}
           <div className="mb-7">
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.14em] bg-gradient-to-r from-indigo-300 via-purple-200 to-pink-300 bg-clip-text text-transparent mb-2">
-              <Sparkles className="h-3 w-3 text-purple-300" />
-              <span>{current.kicker}</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.14em] bg-gradient-to-r from-indigo-300 via-purple-200 to-pink-300 bg-clip-text text-transparent">
+                <Sparkles className="h-3 w-3 text-purple-300" />
+                <span>{current.kicker}</span>
+              </div>
+              <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-white/[0.07] border border-white/15 text-slate-300">
+                Slide {idx + 1} / {SLIDES.length}
+              </span>
             </div>
             <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white leading-tight">
               {idx === 0 ? (
@@ -920,18 +837,18 @@ export default function PitchDeckPage() {
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => window.print()}
-                    className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs cursor-pointer"
+                  <Link
+                    href="/"
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs sm:text-sm transition"
                   >
-                    🖨️ Export PDF Deck
-                  </button>
+                    <Home className="h-4 w-4 text-indigo-300" />
+                    <span>Home</span>
+                  </Link>
                   <Link
                     href="/login"
                     className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-indigo-500 via-purple-600 to-pink-600 text-white font-extrabold text-xs sm:text-sm shadow-xl shadow-purple-500/30 active:scale-95 transition"
                   >
-                    <span>Proceed to Staff Login</span>
+                    <span>Staff Login</span>
                     <ArrowRight className="h-4 w-4" />
                   </Link>
                 </div>
