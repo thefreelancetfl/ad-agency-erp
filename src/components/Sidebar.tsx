@@ -285,7 +285,7 @@ export default function Sidebar({ userRole, isOpen = false, onClose }: SidebarPr
                     {branding.brandName}
                   </h1>
                   <span className="text-[9.5px] font-bold text-indigo-600 dark:text-indigo-400 tracking-wider uppercase">
-                    Enterprise ERP
+                    Ad Agency Software
                   </span>
                 </div>
               </div>
@@ -408,7 +408,7 @@ export default function Sidebar({ userRole, isOpen = false, onClose }: SidebarPr
               <button
                 onClick={async () => {
                   await fetch('/api/auth/logout', { method: 'POST' });
-                  window.location.href = '/login';
+                  window.location.href = '/pitch?loggedOut=1';
                 }}
                 className="p-1.5 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 transition cursor-pointer shrink-0"
                 title="Sign Out"

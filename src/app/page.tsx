@@ -49,7 +49,8 @@ export default function AgencyPublicFrontpage() {
       .catch(() => {});
   }, []);
 
-  const agencyName = settings?.agencyLegalName || branding?.brandName || 'National Media Advertising Agency';
+  const rawBrand = branding?.brandName && branding.brandName !== 'National Media ERP' ? branding.brandName : 'Ad Agency Software';
+  const agencyName = settings?.agencyLegalName || settings?.agencyName || rawBrand;
   const tagline = settings?.officialTagline || branding?.tagline || 'Government Directorate & CBC/DAVP Empanelled Advertising Agency';
   const phone = settings?.contactPhone || '+91 755 2468000 / +91 98260 12345';
   const email = settings?.officialEmail || 'contact@nationalmedia.in';
@@ -87,7 +88,14 @@ export default function AgencyPublicFrontpage() {
           </Link>
 
           {/* Right Header Actions */}
-          <div className="flex items-center gap-2 sm:gap-3.5">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <Link
+              href="/pitch"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-indigo-200 font-bold text-xs border border-white/15 transition"
+            >
+              <span>{lang === 'hi' ? 'प्रजेंटेशन डेक' : 'Pitch Deck'}</span>
+            </Link>
+
             {/* Clean Language Selector (No Google icon, No brackets) */}
             <button
               onClick={toggleLanguage}
@@ -103,7 +111,7 @@ export default function AgencyPublicFrontpage() {
                 href="/dashboard"
                 className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-extrabold text-xs shadow-lg shadow-emerald-500/25 flex items-center gap-1.5 active:scale-95 transition"
               >
-                <span>{lang === 'hi' ? 'ईआरपी डैशबोर्ड' : 'ERP Dashboard'}</span>
+                <span>{lang === 'hi' ? 'एजेंसी डैशबोर्ड' : 'Agency Dashboard'}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             ) : (
@@ -111,7 +119,7 @@ export default function AgencyPublicFrontpage() {
                 href="/login"
                 className="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-500 via-purple-600 to-pink-600 hover:opacity-95 text-white font-extrabold text-xs shadow-lg shadow-purple-500/25 flex items-center gap-1.5 active:scale-95 transition"
               >
-                <span>{lang === 'hi' ? 'लॉगिन / ERP' : 'Staff Login'}</span>
+                <span>{lang === 'hi' ? 'स्टाफ लॉगिन' : 'Staff Login'}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             )}
@@ -163,16 +171,16 @@ export default function AgencyPublicFrontpage() {
             href="/login"
             className="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-gradient-to-r from-indigo-500 via-purple-600 to-pink-600 hover:shadow-purple-500/30 text-white font-extrabold text-sm shadow-xl flex items-center justify-center gap-2 active:scale-95 transition"
           >
-            <span>{lang === 'hi' ? 'ईआरपी पोर्टल में प्रवेश करें' : 'Open ERP Management Portal'}</span>
+            <span>{lang === 'hi' ? 'एजेंसी पोर्टल खोलें' : 'Open Agency Portal'}</span>
             <ArrowRight className="h-4 w-4" />
           </Link>
-          <a
-            href="#services"
+          <Link
+            href="/pitch"
             className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-white/10 hover:bg-white/15 text-white font-bold text-sm border border-white/20 backdrop-blur-md transition flex items-center justify-center gap-2"
           >
-            <span>{lang === 'hi' ? 'सेवाएं एवं कार्यप्रणाली' : 'Explore Capabilities'}</span>
+            <span>{lang === 'hi' ? 'प्रजेंटेशन डेक देखें' : 'View Pitch Deck'}</span>
             <ChevronRight className="h-4 w-4 text-slate-400" />
-          </a>
+          </Link>
         </div>
 
         {/* Trust Badges Bar */}
@@ -387,11 +395,11 @@ export default function AgencyPublicFrontpage() {
             {/* Col 3 */}
             <div className="space-y-2">
               <div className="font-bold text-white text-xs uppercase tracking-wider">
-                {lang === 'hi' ? 'आंतरिक ईआरपी' : 'Agency Workspace'}
+                {lang === 'hi' ? 'एजेंसी पोर्टल' : 'Agency Workspace'}
               </div>
               <p className="text-slate-400 text-xs">
                 {lang === 'hi'
-                  ? 'अधिकृत कर्मचारियों एवं प्रबंधकों के लिए क्लाउड ईआरपी।'
+                  ? 'अधिकृत कर्मचारियों एवं प्रबंधकों के लिए एड एजेंसी सॉफ्टवेयर।'
                   : 'Authorized personnel portal for sanction intake, RO matrix & billing.'}
               </p>
               <Link

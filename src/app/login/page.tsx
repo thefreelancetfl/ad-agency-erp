@@ -30,7 +30,7 @@ export default function LoginPage() {
   const [success, setSuccess] = useState('');
   const [attemptsRemaining, setAttemptsRemaining] = useState<number | null>(null);
   const [brand, setBrand] = useState({
-    brandName: 'National Media ERP',
+    brandName: 'Ad Agency Software',
     tagline: 'Media Operations & Release Orders',
     logoUrl: '',
   });
@@ -40,8 +40,9 @@ export default function LoginPage() {
       .then((r) => r.json())
       .then((d) => {
         if (d?.settings) {
+          const rawName = d.settings.brandName || d.settings.agencyName || 'Ad Agency Software';
           setBrand({
-            brandName: d.settings.brandName || d.settings.agencyName || 'National Media ERP',
+            brandName: rawName === 'National Media ERP' ? 'Ad Agency Software' : rawName,
             tagline: d.settings.tagline || 'Media Operations & Release Orders',
             logoUrl: d.settings.logoUrl || '',
           });
@@ -142,15 +143,24 @@ export default function LoginPage() {
       </div>
 
       {/* Top Floating Controls Bar */}
-      <div className="fixed top-3 inset-x-3 max-w-xl mx-auto flex items-center justify-between z-30 px-3.5 py-2 rounded-2xl bg-white/10 dark:bg-slate-900/60 backdrop-blur-xl border border-white/15 shadow-xl">
-        {/* Link back to Agency Frontpage */}
-        <Link
-          href="/"
-          className="flex items-center gap-1.5 text-xs font-bold text-slate-200 hover:text-white transition cursor-pointer"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          <span>{lang === 'hi' ? 'एजेंसी मुख्य पृष्ठ' : 'Agency Front Page'}</span>
-        </Link>
+      <div className="fixed top-3 inset-x-3 max-w-xl mx-auto flex items-center justify-between gap-2 z-30 px-3.5 py-2 rounded-2xl bg-white/10 dark:bg-slate-900/60 backdrop-blur-xl border border-white/15 shadow-xl">
+        {/* Link back to Agency Frontpage & Pitch Deck */}
+        <div className="flex items-center gap-3">
+          <Link
+            href="/"
+            className="flex items-center gap-1.5 text-xs font-bold text-slate-200 hover:text-white transition cursor-pointer"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>{lang === 'hi' ? 'मुख्य पृष्ठ' : 'Website'}</span>
+          </Link>
+          <span className="text-white/25">|</span>
+          <Link
+            href="/pitch"
+            className="text-xs font-bold text-indigo-300 hover:text-white transition cursor-pointer"
+          >
+            {lang === 'hi' ? 'प्रजेंटेशन डेक' : 'Pitch Deck'}
+          </Link>
+        </div>
 
         {/* Clean Language Switcher (No icon, No brackets) */}
         <button

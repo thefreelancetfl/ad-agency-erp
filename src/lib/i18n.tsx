@@ -64,7 +64,7 @@ export const translations: Translations = {
   action_refresh: { en: 'Refresh', hi: 'ताज़ा करें' },
 
   // Login Page
-  login_title: { en: 'AdAgency ERP', hi: 'विज्ञापन एजेंसी ईआरपी' },
+  login_title: { en: 'Ad Agency Software', hi: 'विज्ञापन एजेंसी सॉफ्टवेयर' },
   login_subtitle: { en: 'Government Advertising Agency Automation and RO Management Portal', hi: 'सरकारी विज्ञापन एजेंसी ऑटोमेशन एवं आरओ प्रबंधन पोर्टल' },
   login_demo_heading: { en: 'One-Click Demo Logins (Click to Log In)', hi: 'वन-क्लिक डेमो लॉगइन (सीधे प्रवेश हेतु क्लिक करें)' },
   login_email_label: { en: 'Official Email', hi: 'आधिकारिक ईमेल' },

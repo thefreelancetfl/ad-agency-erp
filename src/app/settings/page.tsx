@@ -74,7 +74,7 @@ export default function SettingsPage() {
 
   const [form, setForm] = useState({
     agencyName: '',
-    brandName: 'National Media ERP',
+    brandName: 'Ad Agency Software',
     tagline: '',
     address: '',
     phone: '',
@@ -148,7 +148,7 @@ export default function SettingsPage() {
     cc: body.cc || '',
     subject: body.subject,
     htmlBody: body.html,
-    name: body.fromName || 'Ad Agency ERP'
+    name: body.fromName || 'Ad Agency Software'
   });
   return ContentService.createTextOutput(JSON.stringify({ success: true })).setMimeType(ContentService.MimeType.JSON);
 }`;
@@ -178,7 +178,7 @@ export default function SettingsPage() {
         setForm((prev) => ({
           ...prev,
           ...s,
-          brandName: s.brandName || s.agencyName || 'National Media ERP',
+          brandName: s.brandName && s.brandName !== 'National Media ERP' ? s.brandName : s.agencyName || 'Ad Agency Software',
           colorPalette: s.colorPalette || 'indigo_violet',
           letterheadStyle: s.letterheadStyle || 'modern_digital',
         }));
@@ -446,7 +446,7 @@ export default function SettingsPage() {
                 value={form.brandName}
                 onChange={(e) => setForm({ ...form, brandName: e.target.value })}
                 className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs text-slate-900 dark:text-white bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-600"
-                placeholder="e.g. National Media ERP / Apex Media Solutions"
+                placeholder="e.g. Ad Agency Software / Apex Media Solutions"
               />
               <span className="text-[10px] text-slate-400 mt-1 block">
                 Shown in Navbar, Sidebar, browser tab title, and login page.
@@ -520,7 +520,7 @@ export default function SettingsPage() {
                     <img src={form.faviconUrl} alt="Favicon" className="h-6 w-6 object-contain" />
                   ) : (
                     <div className="h-6 w-6 rounded-md bg-indigo-600 text-white text-[9px] font-black flex items-center justify-center">
-                      ERP
+                      AD
                     </div>
                   )}
                 </div>

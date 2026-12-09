@@ -22,7 +22,7 @@ interface ThemeContextType {
 }
 
 const defaultBranding: BrandingInfo = {
-  brandName: 'National Media ERP',
+  brandName: 'Ad Agency Software',
   tagline: 'Media Operations & Release Orders',
   logoUrl: '',
   faviconUrl: '',
@@ -48,7 +48,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       const data = await res.json();
       if (data?.settings) {
         const s = data.settings;
-        const brandName = s.brandName || s.agencyName || 'National Media ERP';
+        const rawBrand = s.brandName || s.agencyName || 'Ad Agency Software';
+        const brandName = rawBrand === 'National Media ERP' ? 'Ad Agency Software' : rawBrand;
         const paletteId = s.colorPalette || 'indigo_violet';
         const faviconUrl = s.faviconUrl || '';
         const logoUrl = s.logoUrl || '';

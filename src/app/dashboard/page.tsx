@@ -72,7 +72,7 @@ export default function DashboardHome() {
               <span className="badge-3d-blue px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider">
                 INS Standard
               </span>
-              <span className="text-[11px] font-bold text-slate-500">DAVP Government Advertising ERP</span>
+              <span className="text-[11px] font-bold text-slate-500">DAVP Government Advertising Software</span>
             </div>
             <h1 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight">
               Executive Dashboard

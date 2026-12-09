@@ -4,8 +4,8 @@ import { ThemeProvider } from '@/components/ThemeProvider';
 import { LanguageProvider } from '@/lib/i18n';
 
 export const metadata: Metadata = {
-  title: 'AdAgency ERP — Media Operations & Release Orders',
-  description: 'Single-Tenant Ad Agency ERP for Government & Commercial Work Orders',
+  title: 'Ad Agency Software — Media Operations & Release Orders',
+  description: 'White-Label Ad Agency Software for Government & Commercial Work Orders',
   manifest: '/manifest.json',
 };
 

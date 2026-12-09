@@ -13,7 +13,7 @@ export const agencySettings = sqliteTable('agency_settings', {
   bankName: text('bank_name').default('State Bank of India'),
   bankAccountNo: text('bank_account_no').default('309812456789'),
   bankIfsc: text('bank_ifsc').default('SBIN0001234'),
-  brandName: text('brand_name').default('National Media ERP'),
+  brandName: text('brand_name').default('Ad Agency Software'),
   faviconUrl: text('favicon_url').default(''),
   colorPalette: text('color_palette').default('indigo_violet'),
   logoUrl: text('logo_url').default(''),
