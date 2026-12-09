@@ -17,6 +17,7 @@ import {
   FileText,
 } from 'lucide-react';
 import { generateRoPdf } from '@/lib/pdfGenerator';
+import { getISTDateAndTime } from '@/lib/timezone';
 
 export default function MakerCheckerPage() {
   const [ros, setRos] = useState<any[]>([]);
@@ -93,7 +94,7 @@ export default function MakerCheckerPage() {
           language: ro.language || 'Hindi',
           departmentName: ro.departmentName || 'Directorate of Information & Public Relations',
           subject: ro.subject || 'Government Publication',
-          targetDate: ro.targetDate || new Date().toISOString().split('T')[0],
+          targetDate: ro.targetDate || getISTDateAndTime().date,
           widthCm: ro.widthCm || 16,
           heightCm: ro.heightCm || 25,
           totalSizeSqCm: ro.totalSizeSqCm || 400,

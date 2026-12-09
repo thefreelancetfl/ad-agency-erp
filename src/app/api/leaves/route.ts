@@ -6,7 +6,17 @@ import { leaves, users } from '@/lib/db/schema';
 import { eq, desc } from 'drizzle-orm';
 import { getCurrentUser } from '@/lib/auth';
 
-const ALLOWED_LEAVE_TYPES = ['Casual Leave', 'Sick Leave', 'Paid Leave', 'Emergency', 'Earned Leave'];
+const ALLOWED_LEAVE_TYPES = [
+  'Casual Leave',
+  'Casual Leave (CL)',
+  'Sick Leave',
+  'Sick Leave (SL)',
+  'Paid Leave',
+  'Earned / Paid Leave (EL)',
+  'Earned Leave',
+  'Emergency',
+  'Emergency Duty Leave',
+];
 
 export async function GET() {
   try {

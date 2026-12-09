@@ -140,7 +140,7 @@ export default function SettingsPage() {
 
   const APPS_SCRIPT_TEMPLATE = `function doPost(e) {
   var body = JSON.parse(e.postData.contents || '{}');
-  if (body.secret !== 'colorsads_mail_2026_secret') {
+  if (body.secret !== 'SET_YOUR_OWN_SECRET_KEY') {
     return ContentService.createTextOutput(JSON.stringify({ success: false, error: 'Unauthorized' })).setMimeType(ContentService.MimeType.JSON);
   }
   MailApp.sendEmail({
@@ -197,15 +197,19 @@ export default function SettingsPage() {
                 }))
               );
             }
-          } catch {}
-        } else if (rawHost) {
-          if (rawHost.startsWith('[')) {
-            try {
-              const parsed = JSON.parse(rawHost);
-              if (Array.isArray(parsed) && parsed.length > 0) {
-                setGoogleAccounts(parsed.map((item: any) => ({ email: item.email || '', url: item.url || '' })));
+            } catch (err) {
+              console.warn('Failed to parse Zoho email configuration JSON:', err);
+            }
+          } else if (rawHost) {
+            if (rawHost.startsWith('[')) {
+              try {
+                const parsed = JSON.parse(rawHost);
+                if (Array.isArray(parsed) && parsed.length > 0) {
+                  setGoogleAccounts(parsed.map((item: any) => ({ email: item.email || '', url: item.url || '' })));
+                }
+              } catch (err) {
+                console.warn('Failed to parse Google Relay JSON:', err);
               }
-            } catch {}
           } else {
             const urls = rawHost
               .split(/[\n,]+/)
@@ -1359,7 +1363,7 @@ export default function SettingsPage() {
                     type="password"
                     value={form.smtpPass}
                     onChange={(e) => setForm({ ...form, smtpPass: e.target.value })}
-                    placeholder="colorsads_mail_2026_secret"
+                    placeholder="Enter your strong relay secret key"
                     className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-mono bg-white dark:bg-slate-800"
                   />
                 </div>

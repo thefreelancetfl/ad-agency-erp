@@ -15,6 +15,7 @@ import {
   FileText,
   Filter,
 } from 'lucide-react';
+import { getISTDateAndTime } from '@/lib/timezone';
 
 const LEAVE_TYPES = [
   'Casual Leave (CL)',
@@ -34,8 +35,8 @@ export default function LeavesPage() {
 
   const [form, setForm] = useState({
     leaveType: 'Casual Leave (CL)',
-    startDate: new Date().toISOString().split('T')[0],
-    endDate: new Date().toISOString().split('T')[0],
+    startDate: getISTDateAndTime().date,
+    endDate: getISTDateAndTime().date,
     reason: '',
   });
 
@@ -79,8 +80,8 @@ export default function LeavesPage() {
       setIsModalOpen(false);
       setForm({
         leaveType: 'Casual Leave (CL)',
-        startDate: new Date().toISOString().split('T')[0],
-        endDate: new Date().toISOString().split('T')[0],
+        startDate: getISTDateAndTime().date,
+        endDate: getISTDateAndTime().date,
         reason: '',
       });
       await fetchLeaves();

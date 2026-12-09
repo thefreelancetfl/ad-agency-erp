@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { generateGovtBillPdf } from '@/lib/govtBillGenerator';
 import { generateRoPdf } from '@/lib/pdfGenerator';
+import { getISTDateAndTime } from '@/lib/timezone';
 
 export default function BillingPage() {
   const [workOrders, setWorkOrders] = useState<any[]>([]);
@@ -35,7 +36,7 @@ export default function BillingPage() {
 
   // Inward Diary tracking state
   const [diaryNumber, setDiaryNumber] = useState('DIPR/INW/2026/8421');
-  const [diaryDate, setDiaryDate] = useState(new Date().toISOString().split('T')[0]);
+  const [diaryDate, setDiaryDate] = useState(() => getISTDateAndTime().date);
   const [savingDiary, setSavingDiary] = useState(false);
   const [diarySavedMsg, setDiarySavedMsg] = useState('');
 
@@ -104,7 +105,7 @@ export default function BillingPage() {
         language: ro.language || 'Hindi',
         departmentName: activeWo?.departmentName || ro.departmentName || 'Government Directorate',
         subject: activeWo?.subject || ro.subject || 'Government Advertisement',
-        targetDate: activeWo?.targetDate || ro.targetDate || new Date().toISOString().split('T')[0],
+        targetDate: activeWo?.targetDate || ro.targetDate || getISTDateAndTime().date,
         widthCm: ro.widthCm || activeWo?.widthCm || 16,
         heightCm: ro.heightCm || activeWo?.heightCm || 25,
         totalSizeSqCm: ro.totalSizeSqCm || activeWo?.totalSizeSqCm || 400,
@@ -188,8 +189,8 @@ export default function BillingPage() {
       bankName: agencySettings?.bankName || 'State Bank of India',
       bankAccountNo: agencySettings?.bankAccountNo || '309812456789',
       bankIfsc: agencySettings?.bankIfsc || 'SBIN0003842',
-      billNumber: `INV-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
-      billDate: new Date().toLocaleDateString('en-GB'),
+      billNumber: `INV-${getISTDateAndTime().date.slice(0, 4)}-${activeWo.id}-${Date.now().toString().slice(-4)}`,
+      billDate: getISTDateAndTime().date,
       woNumber: activeWo.woNumber,
       departmentName: activeWo.departmentName,
       subject: activeWo.subject,

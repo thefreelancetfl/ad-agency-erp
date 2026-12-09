@@ -5,6 +5,41 @@ import { db } from '@/lib/db';
 import { mediaMaster, rateCards } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 import { getCurrentUser } from '@/lib/auth';
+import { getISTDateAndTime, getISTFutureDate } from '@/lib/timezone';
+
+async function extractPdfTextWithDecompression(buffer: ArrayBuffer): Promise<string> {
+  const rawBytes = new Uint8Array(buffer);
+  const latin1 = new TextDecoder('latin1').decode(rawBytes);
+  const chunks: string[] = [new TextDecoder('utf-8', { fatal: false }).decode(rawBytes)];
+
+  // Attempt Edge-native FlateDecode decompression on compressed PDF content streams
+  if (typeof DecompressionStream !== 'undefined') {
+    const streamRegex = /stream\r?\n([\s\S]*?)\r?\nendstream/g;
+    let match: RegExpExecArray | null;
+    let processedStreams = 0;
+    while ((match = streamRegex.exec(latin1)) !== null && processedStreams < 20) {
+      processedStreams++;
+      const bodyStr = match[1];
+      const streamBytes = new Uint8Array(bodyStr.length);
+      for (let i = 0; i < bodyStr.length; i++) {
+        streamBytes[i] = bodyStr.charCodeAt(i) & 0xff;
+      }
+      try {
+        const ds = new DecompressionStream('deflate');
+        const writer = ds.writable.getWriter();
+        writer.write(streamBytes);
+        writer.close();
+        const decompressed = await new Response(ds.readable).arrayBuffer();
+        const decoded = new TextDecoder('utf-8', { fatal: false }).decode(decompressed);
+        if (decoded) chunks.push(decoded);
+      } catch {
+        // Non-deflate or image/font stream — safely ignore and continue
+      }
+    }
+  }
+
+  return chunks.join('\n');
+}
 
 export async function POST(req: Request) {
   try {
@@ -26,9 +61,9 @@ export async function POST(req: Request) {
         fileName = file.name;
         try {
           const buffer = await file.arrayBuffer();
-          const rawStr = new TextDecoder('utf-8', { fatal: false }).decode(buffer);
-          fileText = rawStr;
-        } catch {
+          fileText = await extractPdfTextWithDecompression(buffer);
+        } catch (err) {
+          console.warn('Sanction PDF text decode fallback triggered:', err);
           fileText = '';
         }
       }
@@ -70,22 +105,23 @@ export async function POST(req: Request) {
     }
 
     // 3. Extract or Generate Sanction WO Number
+    const istToday = getISTDateAndTime().date;
+    const uniqueSuffix = crypto.randomUUID().slice(0, 6).toUpperCase();
     let woNumber = '';
     const woRegex = /([A-Z]{3,6}[\/-][A-Z0-9]{2,6}[\/-]202[4-9][\/-][0-9]{3,6})/i;
     const match = fileText.match(woRegex) || fileName.match(woRegex);
     if (match) {
       woNumber = match[1].toUpperCase();
     } else {
-      const randomSeq = Math.floor(1000 + Math.random() * 9000);
-      woNumber = `${deptCode}/${stateCode}/2026/${randomSeq}`;
+      woNumber = `${deptCode}/${stateCode}/${istToday.slice(0, 4)}/${uniqueSuffix}`;
     }
 
     // 4. Inward Diary Ref
-    const diaryNum = `DIARY/2026/${Math.floor(4000 + Math.random() * 5999)}`;
-    const today = new Date().toISOString().split('T')[0];
+    const diaryNum = `DIARY/${istToday.slice(0, 4)}/${uniqueSuffix}`;
+    const today = istToday;
 
-    // 5. Target Release Date (try extracting YYYY-MM-DD or DD/MM/YYYY from PDF, else +2 days)
-    let releaseDate = new Date(Date.now() + 86400000 * 2).toISOString().split('T')[0];
+    // 5. Target Release Date (try extracting YYYY-MM-DD or DD/MM/YYYY from PDF, else +2 days IST)
+    let releaseDate = getISTFutureDate(2);
     const isoDateMatch = fileText.match(/\b(202[5-9]-\d{2}-\d{2})\b/);
     const dmyDateMatch = fileText.match(/\b(\d{2})[\/-](\d{2})[\/-](202[5-9])\b/);
     if (isoDateMatch) {

@@ -76,7 +76,7 @@ export default function PayrollPage() {
   };
 
   const handleMarkPaid = async (s: any) => {
-    const ref = prompt('Enter RTGS / NEFT / UTR Transaction Reference:', `RTGS${Math.floor(100000000 + Math.random() * 900000000)}`);
+    const ref = prompt('Enter RTGS / NEFT / UTR Transaction Reference:', `RTGS${Date.now().toString().slice(-6)}${s.id}`);
     if (!ref) return;
 
     try {

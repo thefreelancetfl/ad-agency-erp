@@ -14,6 +14,7 @@ import {
   Building,
   Check,
 } from 'lucide-react';
+import { getISTDateAndTime } from '@/lib/timezone';
 
 export default function ConfidentialPage() {
   const [data, setData] = useState<any>(null);
@@ -27,7 +28,7 @@ export default function ConfidentialPage() {
     description: '',
     amount: '',
     paymentMode: 'Cash',
-    date: new Date().toISOString().split('T')[0],
+    date: getISTDateAndTime().date,
   });
 
   const [saving, setSaving] = useState(false);
@@ -84,7 +85,7 @@ export default function ConfidentialPage() {
         description: '',
         amount: '',
         paymentMode: 'Cash',
-        date: new Date().toISOString().split('T')[0],
+        date: getISTDateAndTime().date,
       });
       fetchData();
     } catch (err: any) {

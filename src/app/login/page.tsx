@@ -21,8 +21,8 @@ import { useLanguage } from '@/lib/i18n';
 export default function LoginPage() {
   const router = useRouter();
   const { lang, toggleLanguage, t } = useLanguage();
-  const [email, setEmail] = useState('admin@rashtramedia.in');
-  const [password, setPassword] = useState('Admin@123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [honeypot, setHoneypot] = useState('');
   const [formLoadTime] = useState(Date.now());
   const [loading, setLoading] = useState(false);
@@ -92,44 +92,22 @@ export default function LoginPage() {
     }
   };
 
-  const quickLoginAs = (userEmail: string, userPass: string) => {
-    setEmail(userEmail);
-    setPassword(userPass);
-    handleLogin(undefined, userEmail, userPass);
-  };
-
-  const demoAccounts = [
+  const roleHints = [
     {
       role: lang === 'hi' ? 'एमडी (MD)' : 'MD (Managing Director)',
       sub: lang === 'hi' ? 'संपूर्ण नियंत्रण व गोपनीय लेजर' : 'Full Governance & Confidential Ledger',
-      email: 'admin@rashtramedia.in',
-      pass: 'Admin@123',
-      color: 'from-purple-600 to-indigo-600',
-      badgeBg: 'bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300',
     },
     {
       role: lang === 'hi' ? 'ब्रांच मैनेजर' : 'Branch Manager',
       sub: lang === 'hi' ? 'स्वीकृति इनटेक व आरओ प्रेषण' : 'Regional Branch Operations & RO Gate',
-      email: 'manager@rashtramedia.in',
-      pass: 'Manager@123',
-      color: 'from-blue-600 to-indigo-600',
-      badgeBg: 'bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300',
     },
     {
       role: lang === 'hi' ? 'मीडिया मैनेजर' : 'Media Manager',
       sub: lang === 'hi' ? 'आरओ निर्माण, चेकिंग व अखबार वाउचर' : 'RO Creation, Verification & Media Operations',
-      email: 'staff@rashtramedia.in',
-      pass: 'Staff@123',
-      color: 'from-emerald-600 to-teal-600',
-      badgeBg: 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300',
     },
     {
       role: lang === 'hi' ? 'अकाउंटेंट' : 'Accountant',
       sub: lang === 'hi' ? '5% जीएसटी इनवॉइसिंग व डायरी' : '5% GST Invoicing & Financial Settlement',
-      email: 'accounts@rashtramedia.in',
-      pass: 'Accountant@123',
-      color: 'from-amber-600 to-orange-600',
-      badgeBg: 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300',
     },
   ];
 
@@ -281,44 +259,31 @@ export default function LoginPage() {
             <span>{t('login_security_badge')}</span>
           </div>
 
-          {/* ONE-CLICK DEMO LOGINS MATRIX WITH CLEAR VISIBLE CREDENTIALS */}
+          {/* Role Governance Matrix Overview (Zero Exposed Credentials in Client Bundle) */}
           <div className="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
                 <UserCheck className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
-                <span>{t('login_demo_heading')}</span>
+                <span>{lang === 'hi' ? 'अधिकृत भूमिकाएँ (RBAC)' : 'Authorized Portal Roles (RBAC)'}</span>
               </span>
-              <span className="text-[9px] font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950 px-2 py-0.5 rounded-full border border-indigo-200 dark:border-indigo-800">
-                1-Click Direct
+              <span className="text-[9px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
+                Production Lock
               </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-              {demoAccounts.map((acc, idx) => (
-                <button
+              {roleHints.map((acc, idx) => (
+                <div
                   key={idx}
-                  type="button"
-                  onClick={() => quickLoginAs(acc.email, acc.pass)}
-                  className="p-2.5 text-left rounded-2xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/80 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-indigo-500 transition cursor-pointer shadow-xs group"
+                  className="p-2.5 text-left rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700"
                 >
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="font-extrabold text-[11px] text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400">
-                      {acc.role}
-                    </span>
-                    <span className="text-[9px] font-bold text-slate-400 group-hover:text-indigo-600">
-                      Login →
-                    </span>
-                  </div>
-
-                  <span className="text-[9px] text-slate-500 dark:text-slate-400 block leading-tight truncate mb-1">
+                  <span className="font-extrabold text-[11px] text-slate-900 dark:text-white block">
+                    {acc.role}
+                  </span>
+                  <span className="text-[9px] text-slate-500 dark:text-slate-400 block leading-tight truncate mt-0.5">
                     {acc.sub}
                   </span>
-
-                  <div className="pt-1 border-t border-slate-100 dark:border-slate-700/60 font-mono text-[9px] text-slate-600 dark:text-slate-300 space-y-0.5">
-                    <div className="truncate">👤 {acc.email}</div>
-                    <div className="text-slate-400">🔑 {acc.pass}</div>
-                  </div>
-                </button>
+                </div>
               ))}
             </div>
           </div>

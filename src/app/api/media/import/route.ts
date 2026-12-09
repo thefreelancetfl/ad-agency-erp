@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { mediaMaster, rateCards } from '@/lib/db/schema';
 import { getCurrentUser } from '@/lib/auth';
+import { getISTDateAndTime } from '@/lib/timezone';
 import { eq } from 'drizzle-orm';
 
 export async function POST(req: Request) {
@@ -24,7 +25,7 @@ export async function POST(req: Request) {
 
     for (const item of items) {
       const name = item.newspaperName || item.name;
-      const davp = item.davpCode || item.code || `IMP-${Math.random().toString(36).substring(7).toUpperCase()}`;
+      const davp = item.davpCode || item.code || `IMP-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
       const email = item.bookingEmail || item.email || 'advt@media.in';
       const edition = item.edition || 'Main';
       const language = item.language || 'Hindi';
@@ -73,7 +74,7 @@ export async function POST(req: Request) {
           frontPagePremiumPct: Number(item.frontPagePremiumPct) || 50.0,
           backPagePremiumPct: 25.0,
           page3PremiumPct: 25.0,
-          effectiveFrom: new Date().toISOString().split('T')[0],
+          effectiveFrom: getISTDateAndTime().date,
           updatedAt: new Date().toISOString(),
         });
 

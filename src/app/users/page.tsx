@@ -18,6 +18,7 @@ import {
   DollarSign,
   Crown,
 } from 'lucide-react';
+import { getISTDateAndTime } from '@/lib/timezone';
 
 const ROLES = [
   { id: 'super_admin', label: 'MD (Managing Director)', badge: 'MD', color: 'badge-3d-purple' },
@@ -56,7 +57,7 @@ export default function UsersManagementPage() {
     department: 'Media Operations',
     salary: '35000',
     phone: '',
-    joiningDate: new Date().toISOString().split('T')[0],
+    joiningDate: getISTDateAndTime().date,
   });
 
   const fetchUsers = async () => {
@@ -90,7 +91,7 @@ export default function UsersManagementPage() {
       department: 'Media Operations',
       salary: '35000',
       phone: '',
-      joiningDate: new Date().toISOString().split('T')[0],
+      joiningDate: getISTDateAndTime().date,
     });
     setIsModalOpen(true);
   };
@@ -107,7 +108,7 @@ export default function UsersManagementPage() {
       department: u.department || 'Operations',
       salary: String(u.salary || 35000),
       phone: u.phone || '',
-      joiningDate: u.joiningDate || new Date().toISOString().split('T')[0],
+      joiningDate: u.joiningDate || getISTDateAndTime().date,
     });
     setIsModalOpen(true);
   };

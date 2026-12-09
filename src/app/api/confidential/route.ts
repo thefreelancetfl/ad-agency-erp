@@ -5,6 +5,7 @@ import { db } from '@/lib/db';
 import { confidentialLedger, workOrders, runOrders, agencySettings } from '@/lib/db/schema';
 import { eq, desc } from 'drizzle-orm';
 import { getCurrentUser } from '@/lib/auth';
+import { getISTDateAndTime } from '@/lib/timezone';
 import { encryptText, decryptText } from '@/lib/encryption';
 
 export async function GET() {
@@ -104,7 +105,7 @@ export async function POST(req: Request) {
       descriptionEncrypted: encryptedDesc,
       amountEncrypted: encryptedAmount,
       paymentMode: paymentMode || 'Cash',
-      date: date || new Date().toISOString().split('T')[0],
+      date: date || getISTDateAndTime().date,
       createdAt: new Date().toISOString(),
     }).returning({ id: confidentialLedger.id });
 

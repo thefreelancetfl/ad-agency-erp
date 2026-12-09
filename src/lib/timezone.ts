@@ -40,6 +40,11 @@ export function getISTDateAndTime(now: Date = new Date()): ISTNow {
   return { date, time, hour, minute, isLate };
 }
 
+export function getISTFutureDate(daysOffset: number): string {
+  const future = new Date(Date.now() + daysOffset * 86400 * 1000);
+  return getISTDateAndTime(future).date;
+}
+
 export function computeWorkHoursIST(punchInTime: string | null | undefined, outHour: number, outMinute: number): number {
   const parts = punchInTime ? punchInTime.split(':').map((n) => parseInt(n, 10) || 0) : [9, 30, 0];
   const inMinutes = parts[0] * 60 + parts[1];

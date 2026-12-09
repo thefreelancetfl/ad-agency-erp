@@ -5,6 +5,7 @@ import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema';
 import { eq, desc } from 'drizzle-orm';
 import { getCurrentUser } from '@/lib/auth';
+import { getISTDateAndTime } from '@/lib/timezone';
 import bcrypt from 'bcryptjs';
 
 export async function GET() {
@@ -60,7 +61,7 @@ export async function POST(req: Request) {
       branch: body.branch || 'Head Office (Bhopal)',
       department: body.department || 'Operations',
       salary: Number(body.salary) || 35000.0,
-      joiningDate: body.joiningDate || new Date().toISOString().split('T')[0],
+      joiningDate: body.joiningDate || getISTDateAndTime().date,
       isActive: 1,
       createdAt: new Date().toISOString(),
     }).returning({ id: users.id });

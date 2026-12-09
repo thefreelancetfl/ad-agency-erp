@@ -164,7 +164,7 @@ export async function PUT(req: Request) {
         transactionRef:
           typeof body.transactionRef === 'string' && body.transactionRef.trim()
             ? body.transactionRef.trim()
-            : `RTGS${Math.floor(100000000 + Math.random() * 900000000)}`,
+            : `RTGS${Date.now().toString().slice(-6)}${salaryId}`,
       })
       .where(eq(salaries.id, salaryId));
 

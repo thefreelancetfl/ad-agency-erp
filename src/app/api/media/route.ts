@@ -5,9 +5,14 @@ import { db } from '@/lib/db';
 import { mediaMaster, rateCards } from '@/lib/db/schema';
 import { eq, desc } from 'drizzle-orm';
 import { getCurrentUser } from '@/lib/auth';
+import { getISTDateAndTime } from '@/lib/timezone';
 
 export async function GET() {
   try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     const papers = await db.select().from(mediaMaster).orderBy(desc(mediaMaster.id));
     const allRates = await db.select().from(rateCards);
 
@@ -61,6 +66,7 @@ export async function POST(req: Request) {
 
     const newPaperId = insertPaper[0].id;
 
+    const istDate = getISTDateAndTime().date;
     await db.insert(rateCards).values({
       newspaperId: newPaperId,
       baseRateSqCm: Number(data.baseRateSqCm) || 100.0,
@@ -68,7 +74,7 @@ export async function POST(req: Request) {
       frontPagePremiumPct: Number(data.frontPagePremiumPct) ?? 50.0,
       backPagePremiumPct: Number(data.backPagePremiumPct) ?? 25.0,
       page3PremiumPct: Number(data.page3PremiumPct) ?? 25.0,
-      effectiveFrom: new Date().toISOString().split('T')[0],
+      effectiveFrom: istDate,
       updatedAt: new Date().toISOString(),
     });
 

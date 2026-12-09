@@ -5,6 +5,7 @@ import DashboardLayout from '@/components/DashboardLayout';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Trash2, AlertCircle, FileDown, Plus, LayoutGrid, Sparkles, UploadCloud, FileText } from 'lucide-react';
 import Link from 'next/link';
+import { getISTDateAndTime } from '@/lib/timezone';
 
 const STATES = [
   { code: 'MP', name: 'Madhya Pradesh' },
@@ -41,8 +42,8 @@ export default function NewWorkOrderPage() {
   // Government Official Sanction PDF & Diary Tracking
   const [originalPdfUrl, setOriginalPdfUrl] = useState('');
   const [originalPdfName, setOriginalPdfName] = useState('No PDF selected yet');
-  const [govtInwardDiaryNumber, setGovtInwardDiaryNumber] = useState(`DIARY/2026/${Math.floor(4000 + Math.random() * 5999)}`);
-  const [govtInwardDiaryDate, setGovtInwardDiaryDate] = useState(new Date().toISOString().split('T')[0]);
+  const [govtInwardDiaryNumber, setGovtInwardDiaryNumber] = useState(() => `DIARY/2026/${Date.now().toString().slice(-5)}`);
+  const [govtInwardDiaryDate, setGovtInwardDiaryDate] = useState(() => getISTDateAndTime().date);
 
   const [form, setForm] = useState({
     subject: 'Public Welfare & Development Campaign',
@@ -187,7 +188,7 @@ export default function NewWorkOrderPage() {
     const found = DEPARTMENTS.find((d) => d.code === code);
     if (found && code !== 'OTHER') {
       setDepartmentName(`${found.name}, ${stateCode} State`);
-      setWoNumber(`${code}/${stateCode}/2026/${Math.floor(1000 + Math.random() * 9000)}`);
+      setWoNumber(`${code}/${stateCode}/2026/${Date.now().toString().slice(-5)}`);
     }
   };
 

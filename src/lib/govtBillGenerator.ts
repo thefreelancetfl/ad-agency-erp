@@ -70,7 +70,9 @@ export function generateGovtBillPdf(data: GovtBillData): jsPDF {
     if (data.logoUrl && data.logoUrl.startsWith('data:image/')) {
       try {
         doc.addImage(data.logoUrl, 'PNG', 14, 10, 16, 16);
-      } catch (e) {}
+      } catch (e) {
+        console.warn('Could not render agency logo in govt bill PDF:', e);
+      }
     }
 
     const textIndent = data.logoUrl ? 34 : 14;
@@ -184,7 +186,9 @@ export function generateGovtBillPdf(data: GovtBillData): jsPDF {
   if (data.letterheadFooterUrl && data.letterheadFooterUrl.startsWith('data:image/')) {
     try {
       doc.addImage(data.letterheadFooterUrl, 'PNG', 0, 280, 210, 17);
-    } catch (e) {}
+    } catch (e) {
+      console.warn('Could not render footer banner in govt bill PDF:', e);
+    }
   }
 
   // ==========================================

@@ -9,6 +9,11 @@ import { calculateRoFigures } from '@/lib/calculations';
 
 export async function GET(req: Request) {
   try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    const isStaff = user.role === 'staff';
     const { searchParams } = new URL(req.url);
     const woId = searchParams.get('workOrderId');
 
@@ -63,6 +68,11 @@ export async function GET(req: Request) {
         null;
       return {
         ...ro,
+        baseRate: isStaff ? null : ro.baseRate,
+        effectiveRate: isStaff ? null : ro.effectiveRate,
+        grossAmount: isStaff ? null : ro.grossAmount,
+        discountAmount: isStaff ? null : ro.discountAmount,
+        netPayable: isStaff ? null : ro.netPayable,
         creativesCount: roCreatives.length,
         matchedCreative,
         allCreatives: roCreatives,

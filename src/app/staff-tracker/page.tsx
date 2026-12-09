@@ -16,6 +16,7 @@ import {
   Upload,
   Image as ImageIcon,
 } from 'lucide-react';
+import { getISTDateAndTime } from '@/lib/timezone';
 
 export default function StaffTrackerPage() {
   const [ros, setRos] = useState<any[]>([]);
@@ -30,7 +31,7 @@ export default function StaffTrackerPage() {
   const [voucherArchiveRef, setVoucherArchiveRef] = useState('Rack A-1 / Archive Box 04');
   const [tearSheetUrl, setTearSheetUrl] = useState('');
   const [paperBillNo, setPaperBillNo] = useState('');
-  const [paperBillDate, setPaperBillDate] = useState(new Date().toISOString().split('T')[0]);
+  const [paperBillDate, setPaperBillDate] = useState(() => getISTDateAndTime().date);
   const [paperBillAmount, setPaperBillAmount] = useState('');
 
   const fetchData = async () => {
@@ -80,7 +81,7 @@ export default function StaffTrackerPage() {
         body: JSON.stringify({
           id: billingId,
           isPublished: newStatus,
-          publishedDate: newStatus ? new Date().toISOString().split('T')[0] : null,
+          publishedDate: newStatus ? getISTDateAndTime().date : null,
         }),
       });
       if (res.ok) {

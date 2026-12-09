@@ -88,7 +88,7 @@ export async function sendEmail(options: SendEmailOptions): Promise<SendEmailRes
   const provider = (options.provider || process.env.EMAIL_PROVIDER || 'mock').toLowerCase();
   const resendApiKey = options.apiKey || process.env.RESEND_API_KEY;
   const webhookUrl = options.webhookUrl || process.env.GOOGLE_MAIL_WEBHOOK_URL;
-  const webhookSecret = options.webhookSecret || process.env.GOOGLE_MAIL_WEBHOOK_SECRET || 'colorsads_mail_2026_secret';
+  const webhookSecret = options.webhookSecret || process.env.GOOGLE_MAIL_WEBHOOK_SECRET || '';
   const fromEmail = options.fromEmail || process.env.EMAIL_FROM || 'ro@nationalmedia.in';
   const fromHeader = options.fromName ? `${options.fromName} <${fromEmail}>` : fromEmail;
 
@@ -184,6 +184,13 @@ export async function sendEmail(options: SendEmailOptions): Promise<SendEmailRes
         error: 'No Gmail / Google Workspace Relay URL configured in Settings.',
       };
     }
+    if (!webhookSecret) {
+      return {
+        success: false,
+        provider: 'google_script',
+        error: 'Relay Secret Key is missing in Settings. Configure a secret key to dispatch emails.',
+      };
+    }
 
     const startOffset = relayAccounts.length > 1 ? Math.floor(Math.random() * relayAccounts.length) : 0;
     let lastRelayError = 'Apps Script rejected email';
@@ -270,10 +277,10 @@ export async function sendEmail(options: SendEmailOptions): Promise<SendEmailRes
     }
   }
 
-  // 3. Simulation / Mock Mode (Zero-config testing & staging)
+  // 4. Simulation / Mock Mode (Zero-config testing & staging)
   return {
     success: true,
     provider: 'mock-simulator',
-    messageId: `mock_${Date.now()}_${Math.random().toString(36).substring(7)}`,
+    messageId: `mock_${Date.now()}_${crypto.randomUUID().slice(0, 8)}`,
   };
 }
