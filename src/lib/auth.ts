@@ -2,9 +2,16 @@ import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
 import { NextRequest } from 'next/server';
 
-const JWT_SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || 'ad-agency-super-secure-jwt-secret-key-2026'
-);
+function getJwtSecret(): Uint8Array {
+  const envSecret = process.env.JWT_SECRET;
+  if (!envSecret || envSecret.trim().length < 16) {
+    if (process.env.NODE_ENV !== 'production') {
+      return new TextEncoder().encode('local-dev-ephemeral-jwt-secret-key-only');
+    }
+    throw new Error('Server configuration error: JWT_SECRET environment variable is not set.');
+  }
+  return new TextEncoder().encode(envSecret);
+}
 
 export type UserRole = 'super_admin' | 'operations_manager' | 'staff' | 'accountant';
 
@@ -25,12 +32,12 @@ export async function signSessionToken(user: AuthUser): Promise<string> {
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
     .setExpirationTime('7d')
-    .sign(JWT_SECRET);
+    .sign(getJwtSecret());
 }
 
 export async function verifySessionToken(token: string): Promise<AuthUser | null> {
   try {
-    const { payload } = await jwtVerify(token, JWT_SECRET);
+    const { payload } = await jwtVerify(token, getJwtSecret());
     return {
       id: payload.id as number,
       name: payload.name as string,

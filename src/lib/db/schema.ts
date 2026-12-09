@@ -282,3 +282,12 @@ export const salaries = sqliteTable('salaries', {
   transactionRef: text('transaction_ref'),
   createdAt: text('created_at').notNull(),
 });
+
+// 14. Isolated Biometric Selfies (60-day TTL, keeps attendance table lightweight)
+export const attendanceSelfies = sqliteTable('attendance_selfies', {
+  id: text('id').primaryKey(),
+  attendanceId: integer('attendance_id').references(() => attendance.id),
+  imageData: text('image_data').notNull(),
+  expiresAt: text('expires_at').notNull(),
+  createdAt: text('created_at').notNull(),
+});

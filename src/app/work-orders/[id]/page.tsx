@@ -48,12 +48,31 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
   const [uploadLang, setUploadLang] = useState('Hindi');
   const [uploadType, setUploadType] = useState('PDF');
   const [uploadFileName, setUploadFileName] = useState('');
+  const [uploadFileDataUrl, setUploadFileDataUrl] = useState('');
+  const [uploadFileSize, setUploadFileSize] = useState(0);
   const [uploadingCreative, setUploadingCreative] = useState(false);
   const [creativeMsg, setCreativeMsg] = useState('');
 
+  const handleCreativeFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadFileName(file.name);
+    setUploadFileSize(file.size);
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      if (typeof reader.result === 'string') {
+        setUploadFileDataUrl(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleUploadLateCreative = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!uploadFileName.trim()) return;
+    if (!uploadFileDataUrl || !uploadFileName.trim()) {
+      alert('Please choose a real creative file to upload.');
+      return;
+    }
     setUploadingCreative(true);
     setCreativeMsg('');
     try {
@@ -64,13 +83,16 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
           language: uploadLang,
           fileType: uploadType,
           fileName: uploadFileName.trim(),
-          fileUrl: `/uploads/creatives/${uploadFileName.trim()}`,
+          fileUrl: uploadFileDataUrl,
+          fileSize: uploadFileSize,
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to link creative');
-      setCreativeMsg('Late creative artwork successfully linked to this Work Order!');
+      setCreativeMsg('Late creative artwork successfully uploaded & linked to this Work Order!');
       setUploadFileName('');
+      setUploadFileDataUrl('');
+      setUploadFileSize(0);
       await fetchData();
     } catch (err: any) {
       alert(err.message);
@@ -458,22 +480,23 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
                 <option value="TIFF">CMYK TIFF</option>
               </select>
 
-              <div className="sm:col-span-2 flex gap-1.5">
-                <input
-                  type="text"
-                  required
-                  value={uploadFileName}
-                  onChange={(e) => setUploadFileName(e.target.value)}
-                  placeholder="e.g. approved_campaign_hindi.pdf"
-                  className="neo-recessed-well flex-1 p-2 text-xs font-medium text-slate-800"
-                />
+              <div className="sm:col-span-2 flex gap-1.5 items-center">
+                <label className="neo-recessed-well flex-1 p-2 text-xs font-medium text-slate-700 truncate cursor-pointer">
+                  <span>{uploadFileName ? `Selected: ${uploadFileName}` : 'Choose Artwork File (PDF/JPG/PNG/CDR)'}</span>
+                  <input
+                    type="file"
+                    accept=".pdf,.png,.jpg,.jpeg,.cdr,.ai,.eps"
+                    onChange={handleCreativeFileSelect}
+                    className="hidden"
+                  />
+                </label>
                 <button
                   type="submit"
-                  disabled={uploadingCreative}
+                  disabled={uploadingCreative || !uploadFileDataUrl}
                   className="neo-btn-primary px-3.5 py-2 text-white rounded-xl text-xs font-bold shrink-0 cursor-pointer inline-flex items-center gap-1.5 shadow-xs disabled:opacity-50"
                 >
                   <UploadCloud className="h-3.5 w-3.5" />
-                  <span>{uploadingCreative ? 'Attaching...' : 'Attach Artwork'}</span>
+                  <span>{uploadingCreative ? 'Uploading...' : 'Upload Artwork'}</span>
                 </button>
               </div>
             </div>

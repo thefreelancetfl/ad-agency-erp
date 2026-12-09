@@ -36,7 +36,7 @@ export default function StaffTrackerPage() {
   const fetchData = async () => {
     try {
       const [billRes, meRes] = await Promise.all([
-        fetch('/api/billing').then((r) => r.json()),
+        fetch('/api/staff-tracker').then((r) => r.json()),
         fetch('/api/auth/me').then((r) => r.json()),
       ]);
       setRos(billRes.billingRecords || []);
@@ -74,7 +74,7 @@ export default function StaffTrackerPage() {
   const handleTogglePublished = async (billingId: number, currentPublished: number) => {
     const newStatus = currentPublished ? 0 : 1;
     try {
-      const res = await fetch('/api/billing', {
+      const res = await fetch('/api/staff-tracker', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -99,7 +99,7 @@ export default function StaffTrackerPage() {
     if (!activeRo) return;
 
     try {
-      const res = await fetch('/api/billing', {
+      const res = await fetch('/api/staff-tracker', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

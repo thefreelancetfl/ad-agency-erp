@@ -1,4 +1,13 @@
-const SECRET_KEY = process.env.ENCRYPTION_SECRET || 'ad-agency-erp-super-secret-key-32-chars!!';
+function getSecretKeyMaterial(): string {
+  const envSecret = process.env.ENCRYPTION_SECRET;
+  if (!envSecret || envSecret.trim().length < 16) {
+    if (process.env.NODE_ENV !== 'production') {
+      return 'local-dev-ephemeral-encryption-key-only';
+    }
+    throw new Error('Server configuration error: ENCRYPTION_SECRET environment variable is not set.');
+  }
+  return envSecret;
+}
 
 function toHex(bytes: Uint8Array): string {
   return Array.from(bytes)
@@ -15,7 +24,7 @@ function fromHex(hex: string): Uint8Array {
 }
 
 async function getAesKey(): Promise<CryptoKey> {
-  const keyMaterial = new TextEncoder().encode(SECRET_KEY);
+  const keyMaterial = new TextEncoder().encode(getSecretKeyMaterial());
   const hash = await crypto.subtle.digest('SHA-256', keyMaterial);
   return crypto.subtle.importKey('raw', hash, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
 }

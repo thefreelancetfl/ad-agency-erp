@@ -2,9 +2,10 @@ export const runtime = 'edge';
 
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { attendance, users, agencySettings } from '@/lib/db/schema';
-import { eq, desc, and } from 'drizzle-orm';
+import { attendance, attendanceSelfies, users, agencySettings } from '@/lib/db/schema';
+import { eq, desc, and, lt } from 'drizzle-orm';
 import { getCurrentUser } from '@/lib/auth';
+import { computeWorkHoursIST, getISTDateAndTime } from '@/lib/timezone';
 
 function calculateDistanceMeters(lat1: number, lon1: number, lat2: number, lon2: number) {
   const R = 6371e3; // Earth radius in meters
@@ -21,6 +22,17 @@ function calculateDistanceMeters(lat1: number, lon1: number, lat2: number, lon2:
   return Math.round(R * c);
 }
 
+function getKvBinding(): { put: (k: string, v: string, opts?: { expirationTtl?: number }) => Promise<void> } | null {
+  try {
+    const ctx = (globalThis as Record<symbol, unknown>)[Symbol.for('__cloudflare-request-context__')] as
+      | { env?: { SELFIE_KV?: { put: (k: string, v: string, opts?: { expirationTtl?: number }) => Promise<void> } } }
+      | undefined;
+    return ctx?.env?.SELFIE_KV || null;
+  } catch {
+    return null;
+  }
+}
+
 export async function GET(req: Request) {
   try {
     const currentUser = await getCurrentUser();
@@ -29,9 +41,10 @@ export async function GET(req: Request) {
     }
 
     const { searchParams } = new URL(req.url);
-    const date = searchParams.get('date') || new Date().toISOString().split('T')[0];
+    const istNow = getISTDateAndTime();
+    const date = searchParams.get('date') || istNow.date;
 
-    const list = await db
+    const allRows = await db
       .select({
         id: attendance.id,
         userId: attendance.userId,
@@ -58,10 +71,14 @@ export async function GET(req: Request) {
       .where(eq(attendance.date, date))
       .orderBy(desc(attendance.id));
 
-    // Get current user's today attendance
-    const myToday = list.find((a) => a.userId === currentUser.id);
+    // RBAC: Media Manager (staff) sees strictly their own attendance & selfie records
+    const list =
+      currentUser.role === 'staff'
+        ? allRows.filter((row) => row.userId === currentUser.id)
+        : allRows;
 
-    // Get agency office coordinates
+    const myToday = list.find((a) => a.userId === currentUser.id) || null;
+
     const settingsList = await db.select().from(agencySettings).limit(1);
     const officeConfig = settingsList[0] || {
       officeLatitude: 23.2332,
@@ -71,16 +88,18 @@ export async function GET(req: Request) {
 
     return NextResponse.json({
       attendance: list,
-      myToday: myToday || null,
+      myToday,
       currentUser,
+      istDate: istNow.date,
       officeConfig: {
         latitude: officeConfig.officeLatitude || 23.2332,
         longitude: officeConfig.officeLongitude || 77.4343,
         radiusMeters: officeConfig.geofenceRadiusMeters || 200,
       },
     });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Failed to load attendance';
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }
 
@@ -92,23 +111,16 @@ export async function POST(req: Request) {
     }
 
     const body = await req.json();
-    const action = body.action || 'punch_in'; // 'punch_in' | 'punch_out'
-    const today = new Date().toISOString().split('T')[0];
-    const nowTime = new Date().toLocaleTimeString('en-GB'); // HH:mm:ss
+    const action = body.action || 'punch_in';
+    const ist = getISTDateAndTime();
+    const today = ist.date;
+    const nowTime = ist.time;
 
-    // Check office geofence
     const settingsList = await db.select().from(agencySettings).limit(1);
     const officeLat = settingsList[0]?.officeLatitude || 23.2332;
     const officeLon = settingsList[0]?.officeLongitude || 77.4343;
     const radiusAllowed = settingsList[0]?.geofenceRadiusMeters || 200;
 
-    const lat = Number(body.latitude) || officeLat;
-    const lon = Number(body.longitude) || officeLon;
-
-    const distance = calculateDistanceMeters(lat, lon, officeLat, officeLon);
-    const isInsideGeofence = distance <= radiusAllowed ? 1 : 0;
-
-    // Check existing record for today
     const existing = await db
       .select()
       .from(attendance)
@@ -120,56 +132,179 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: 'You have already punched in for today.' }, { status: 400 });
       }
 
-      // Late mark if after 10:15 AM
-      const currentHour = new Date().getHours();
-      const currentMin = new Date().getMinutes();
-      const isLate = currentHour > 10 || (currentHour === 10 && currentMin > 15);
+      // 1. Strict GPS check (no silent fallback to office coordinates)
+      const lat = typeof body.latitude === 'number' ? body.latitude : Number(body.latitude);
+      const lon = typeof body.longitude === 'number' ? body.longitude : Number(body.longitude);
+      if (
+        !Number.isFinite(lat) ||
+        !Number.isFinite(lon) ||
+        (lat === 0 && lon === 0) ||
+        Math.abs(lat) > 90 ||
+        Math.abs(lon) > 180
+      ) {
+        return NextResponse.json(
+          { error: 'Valid live GPS coordinates are required. Enable device location and retry.' },
+          { status: 400 }
+        );
+      }
 
-      const res = await db.insert(attendance).values({
-        userId: currentUser.id,
-        date: today,
-        punchInTime: nowTime,
-        punchInLatitude: lat,
-        punchInLongitude: lon,
-        punchInSelfieUrl: body.selfieUrl || '/uploads/selfies/punch_live.jpg',
-        punchInAddress: body.address || `Plot 42, MP Nagar Zone-1, Press Complex, Bhopal (${distance}m from office)`,
-        isInsideGeofence,
-        livelinessPassed: 1,
-        workHours: 0.0,
-        status: isLate ? 'Late' : 'Present',
-        notes: isInsideGeofence ? 'Geofence Verified (Office Premises)' : `Field Punch (${distance}m from office)`,
-        createdAt: new Date().toISOString(),
-      }).returning({ id: attendance.id });
+      // 2. Strict live selfie image check (no sample image fallback)
+      const rawSelfie = typeof body.selfieUrl === 'string' ? body.selfieUrl.trim() : '';
+      if (!rawSelfie.startsWith('data:image/') || rawSelfie.length < 1500) {
+        return NextResponse.json(
+          { error: 'Live biometric camera selfie capture is mandatory for punch-in.' },
+          { status: 400 }
+        );
+      }
+
+      // 3. Strict liveness verification check
+      if (body.livelinessVerified !== true) {
+        return NextResponse.json(
+          { error: 'Biometric blink & frame clarity liveness verification did not pass.' },
+          { status: 400 }
+        );
+      }
+
+      const distance = calculateDistanceMeters(lat, lon, officeLat, officeLon);
+      const isInsideGeofence = distance <= radiusAllowed ? 1 : 0;
+      const fieldDutyNote = typeof body.fieldDutyNote === 'string' ? body.fieldDutyNote.trim() : '';
+
+      // 4. Enforce office geofence (or explicit documented field duty)
+      if (isInsideGeofence === 0 && fieldDutyNote.length < 8) {
+        return NextResponse.json(
+          {
+            error: `Outside office geofence (${distance}m away, max ${radiusAllowed}m allowed). Enter a Field Duty reason (min 8 chars) for manager review.`,
+          },
+          { status: 403 }
+        );
+      }
+
+      const selfieId = `${today}_${currentUser.id}_${crypto.randomUUID().slice(0, 8)}`;
+      const selfieEndpointUrl = `/api/attendance/selfie/${selfieId}`;
+      const status =
+        isInsideGeofence === 0
+          ? 'Field_Pending'
+          : ist.isLate
+            ? 'Late'
+            : 'Present';
+
+      const res = await db
+        .insert(attendance)
+        .values({
+          userId: currentUser.id,
+          date: today,
+          punchInTime: nowTime,
+          punchInLatitude: lat,
+          punchInLongitude: lon,
+          punchInSelfieUrl: selfieEndpointUrl,
+          punchInAddress:
+            typeof body.address === 'string' && body.address.trim()
+              ? body.address.trim()
+              : isInsideGeofence
+                ? `Office Geofence (${distance}m from office)`
+                : `Field Duty (${distance}m): ${fieldDutyNote}`,
+          isInsideGeofence,
+          livelinessPassed: 1,
+          workHours: 0.0,
+          status,
+          notes: isInsideGeofence
+            ? 'Geofence Verified (Office Premises)'
+            : `Field Duty Punch (${distance}m): ${fieldDutyNote}`,
+          createdAt: new Date().toISOString(),
+        })
+        .returning({ id: attendance.id });
+
+      // Store selfie outside attendance table with 60-day TTL (KV primary if bound, isolated table fallback)
+      const kv = getKvBinding();
+      if (kv) {
+        await kv.put(`selfie:${selfieId}`, rawSelfie, { expirationTtl: 60 * 86400 });
+      } else {
+        const expiresAt = new Date(Date.now() + 60 * 86400 * 1000).toISOString();
+        await db.delete(attendanceSelfies).where(lt(attendanceSelfies.expiresAt, new Date().toISOString()));
+        await db.insert(attendanceSelfies).values({
+          id: selfieId,
+          attendanceId: res[0].id,
+          imageData: rawSelfie,
+          expiresAt,
+          createdAt: new Date().toISOString(),
+        });
+      }
 
       return NextResponse.json({
         success: true,
-        message: `Biometric Selfie Punch-In successful at ${nowTime}! Distance: ${distance}m.`,
+        message: `Biometric Selfie Punch-In successful at ${nowTime} IST! Distance: ${distance}m.`,
         recordId: res[0].id,
+        status,
       });
-    } else {
-      // Punch Out
+    } else if (action === 'punch_out') {
       if (existing.length === 0) {
         return NextResponse.json({ error: 'You need to punch in first before punching out.' }, { status: 400 });
       }
 
       const rec = existing[0];
-      const inTimeParts = rec.punchInTime ? rec.punchInTime.split(':').map(Number) : [9, 30, 0];
-      const outHour = new Date().getHours();
-      const outMin = new Date().getMinutes();
+      if (rec.punchOutTime) {
+        return NextResponse.json({ error: 'You have already punched out for today.' }, { status: 400 });
+      }
 
-      const hoursWorked = Math.max(0.5, Math.round(((outHour + outMin / 60) - (inTimeParts[0] + inTimeParts[1] / 60)) * 10) / 10);
+      const hoursWorked = computeWorkHoursIST(rec.punchInTime, ist.hour, ist.minute);
 
-      await db.update(attendance).set({
-        punchOutTime: nowTime,
-        workHours: hoursWorked,
-      }).where(eq(attendance.id, rec.id));
+      await db
+        .update(attendance)
+        .set({
+          punchOutTime: nowTime,
+          workHours: hoursWorked,
+        })
+        .where(eq(attendance.id, rec.id));
 
       return NextResponse.json({
         success: true,
-        message: `Punch-Out recorded at ${nowTime}. Total hours worked: ${hoursWorked} hrs.`,
+        message: `Punch-Out recorded at ${nowTime} IST. Total hours worked: ${hoursWorked} hrs.`,
       });
     }
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+
+    return NextResponse.json({ error: 'Invalid attendance action.' }, { status: 400 });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Attendance request failed';
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
+
+export async function PATCH(req: Request) {
+  try {
+    const currentUser = await getCurrentUser();
+    if (!currentUser || (currentUser.role !== 'super_admin' && currentUser.role !== 'operations_manager')) {
+      return NextResponse.json({ error: 'Unauthorized: Only MD or Branch Manager can review attendance.' }, { status: 403 });
+    }
+
+    const body = await req.json();
+    const recordId = Number(body.id);
+    const decision = body.decision; // 'reject' | 'approve'
+    const reason = typeof body.reason === 'string' ? body.reason.trim() : '';
+
+    if (!Number.isFinite(recordId) || recordId <= 0 || (decision !== 'reject' && decision !== 'approve')) {
+      return NextResponse.json({ error: 'Valid attendance ID and decision (reject/approve) are required.' }, { status: 400 });
+    }
+
+    const newStatus = decision === 'reject' ? 'Rejected' : 'Present';
+    const noteText =
+      decision === 'reject'
+        ? `Rejected by ${currentUser.name}: ${reason || 'Invalid or unclear selfie'}`
+        : `Verified & Approved by ${currentUser.name}`;
+
+    await db
+      .update(attendance)
+      .set({
+        status: newStatus,
+        notes: noteText,
+      })
+      .where(eq(attendance.id, recordId));
+
+    return NextResponse.json({
+      success: true,
+      message: `Attendance record #${recordId} marked as ${newStatus}.`,
+    });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Failed to update attendance status';
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }

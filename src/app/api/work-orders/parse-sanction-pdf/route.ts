@@ -4,9 +4,17 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { mediaMaster, rateCards } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
+import { getCurrentUser } from '@/lib/auth';
 
 export async function POST(req: Request) {
   try {
+    const currentUser = await getCurrentUser();
+    if (!currentUser) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    if (currentUser.role !== 'super_admin' && currentUser.role !== 'operations_manager' && currentUser.role !== 'staff') {
+      return NextResponse.json({ error: 'Forbidden: Only MD, Branch Managers and Media Managers can parse sanction orders.' }, { status: 403 });
+    }
     const contentType = req.headers.get('content-type') || '';
     let fileName = 'Govt_Sanction_Order.pdf';
     let fileText = '';

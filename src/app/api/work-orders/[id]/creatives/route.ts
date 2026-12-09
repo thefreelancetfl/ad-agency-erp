@@ -14,27 +14,59 @@ export async function POST(
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    if (user.role !== 'super_admin' && user.role !== 'operations_manager' && user.role !== 'staff') {
+      return NextResponse.json({ error: 'Forbidden: Unauthorized to attach creatives.' }, { status: 403 });
+    }
 
     const { id } = await params;
     const woId = Number(id);
-    const body = await req.json();
+    if (!Number.isFinite(woId) || woId <= 0) {
+      return NextResponse.json({ error: 'Invalid work order ID.' }, { status: 400 });
+    }
 
-    const res = await db.insert(creatives).values({
-      workOrderId: woId,
-      language: body.language || 'Hindi',
-      fileType: body.fileType || 'PDF',
-      fileUrl: body.fileUrl || '/uploads/creatives/sample.pdf',
-      fileName: body.fileName || `${body.language}_creative.pdf`,
-      fileSize: body.fileSize || 1048576,
-      createdAt: new Date().toISOString(),
-    }).returning({ id: creatives.id });
+    const body = await req.json();
+    const rawFileUrl = typeof body.fileUrl === 'string' ? body.fileUrl.trim() : '';
+
+    // Enforce genuine uploaded Data URL or valid HTTPS URL (no dummy sample paths)
+    const isValidUpload =
+      (rawFileUrl.startsWith('data:') || rawFileUrl.startsWith('https://')) &&
+      !rawFileUrl.includes('/uploads/creatives/sample.pdf');
+
+    if (!isValidUpload) {
+      return NextResponse.json(
+        { error: 'Please upload a real artwork file (PDF/PNG/JPG/CDR) rather than a placeholder filename.' },
+        { status: 400 }
+      );
+    }
+
+    const language = typeof body.language === 'string' && body.language.trim() ? body.language.trim() : 'Hindi';
+    const fileType = typeof body.fileType === 'string' && body.fileType.trim() ? body.fileType.trim() : 'PDF';
+    const fileName =
+      typeof body.fileName === 'string' && body.fileName.trim()
+        ? body.fileName.trim()
+        : `${language}_creative.pdf`;
+    const fileSize = Number.isFinite(Number(body.fileSize)) && Number(body.fileSize) > 0 ? Number(body.fileSize) : rawFileUrl.length;
+
+    const res = await db
+      .insert(creatives)
+      .values({
+        workOrderId: woId,
+        language,
+        fileType,
+        fileUrl: rawFileUrl,
+        fileName,
+        fileSize,
+        createdAt: new Date().toISOString(),
+      })
+      .returning({ id: creatives.id });
 
     return NextResponse.json({
       success: true,
       creativeId: res[0].id,
-      message: 'Creative artwork successfully linked to work order.',
+      message: 'Creative artwork successfully uploaded and linked to work order.',
     });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Failed to attach creative';
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }

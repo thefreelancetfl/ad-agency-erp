@@ -8,6 +8,16 @@ export const runtime = 'edge';
 
 export async function GET() {
   try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    if (user.role === 'staff') {
+      return NextResponse.json(
+        { error: 'Forbidden: Financial rates and billing records are restricted for Media Managers.' },
+        { status: 403 }
+      );
+    }
     const list = await db
       .select({
         id: proofAndBilling.id,
@@ -68,6 +78,12 @@ export async function POST(req: Request) {
     const user = await getCurrentUser();
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    if (user.role === 'staff') {
+      return NextResponse.json(
+        { error: 'Forbidden: Billing & invoice modifications are restricted for Media Managers.' },
+        { status: 403 }
+      );
     }
 
     const body = await req.json();

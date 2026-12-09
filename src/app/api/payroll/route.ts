@@ -2,9 +2,10 @@ export const runtime = 'edge';
 
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { salaries, users } from '@/lib/db/schema';
-import { eq, desc } from 'drizzle-orm';
+import { attendance, leaves, salaries, users } from '@/lib/db/schema';
+import { eq, desc, like, and } from 'drizzle-orm';
 import { getCurrentUser } from '@/lib/auth';
+import { getISTDateAndTime, parseMonthRange } from '@/lib/timezone';
 
 export async function GET(req: Request) {
   try {
@@ -53,8 +54,9 @@ export async function GET(req: Request) {
     }
 
     return NextResponse.json({ salaries: list, currentUser });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Failed to load payroll';
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }
 
@@ -62,24 +64,25 @@ export async function POST(req: Request) {
   try {
     const currentUser = await getCurrentUser();
     if (!currentUser || (currentUser.role !== 'super_admin' && currentUser.role !== 'accountant')) {
-      return NextResponse.json({ error: 'Unauthorized: Only Super Admin/MD and Accountant can process payroll.' }, { status: 403 });
+      return NextResponse.json({ error: 'Unauthorized: Only MD and Accountant can process payroll.' }, { status: 403 });
     }
 
     const body = await req.json();
-    const month = body.month || 'December 2026';
+    const month = typeof body.month === 'string' && body.month.trim() ? body.month.trim() : 'December 2026';
+    const { prefix, daysInMonth } = parseMonthRange(month);
 
-    // Get all active users
-    const activeUsers = await db.select().from(users).where(eq(users.isActive, 1));
+    const [activeUsers, monthAttendance, monthApprovedLeaves] = await Promise.all([
+      db.select().from(users).where(eq(users.isActive, 1)),
+      db.select().from(attendance).where(like(attendance.date, `${prefix}%`)),
+      db.select().from(leaves).where(and(eq(leaves.status, 'Approved'), like(leaves.startDate, `${prefix}%`))),
+    ]);
+
     let count = 0;
 
     for (const u of activeUsers) {
-      // Check if already generated for this month
-      const existing = await db
-        .select()
-        .from(salaries)
-        .where(eq(salaries.userId, u.id));
-      
+      const existing = await db.select().from(salaries).where(eq(salaries.userId, u.id));
       const alreadyForMonth = existing.find((s) => s.month === month);
+
       if (!alreadyForMonth) {
         const gross = Number(u.salary) || 35000.0;
         const basic = Math.round(gross * 0.5);
@@ -88,7 +91,25 @@ export async function POST(req: Request) {
         const spec = gross - (basic + hra + conv);
         const pf = Math.round(basic * 0.12);
         const tds = gross > 50000 ? Math.round(gross * 0.05) : 0;
-        const net = gross - (pf + tds);
+
+        // Calculate dynamic deductions from real attendance + approved unpaid excess leaves
+        const userAtt = monthAttendance.filter((a) => a.userId === u.id);
+        const rejectedDays = userAtt.filter((a) => a.status === 'Rejected' || a.status === 'Absent').length;
+        const halfDays = userAtt.filter((a) => a.status === 'Half_Day').length * 0.5;
+        const lateMarks = userAtt.filter((a) => a.status === 'Late').length;
+        const lateHalfDays = Math.floor(lateMarks / 3) * 0.5; // Every 3rd late mark = 0.5 day penalty
+
+        const totalApprovedLeaveDays = monthApprovedLeaves
+          .filter((l) => l.userId === u.id)
+          .reduce((acc, l) => acc + (Number(l.daysCount) || 0), 0);
+        const monthlyPaidQuota = 2; // 2 paid leaves allowed per month
+        const excessUnpaidLeaves = Math.max(0, totalApprovedLeaveDays - monthlyPaidQuota);
+
+        const totalDeductibleDays = rejectedDays + halfDays + lateHalfDays + excessUnpaidLeaves;
+        const perDaySalary = gross / Math.max(1, daysInMonth);
+        const leavesDeduction = Math.round(totalDeductibleDays * perDaySalary);
+
+        const net = Math.max(0, gross - (pf + tds + leavesDeduction));
 
         await db.insert(salaries).values({
           userId: u.id,
@@ -101,7 +122,7 @@ export async function POST(req: Request) {
           pfDeduction: pf,
           esiDeduction: 0,
           tdsDeduction: tds,
-          leavesDeduction: 0,
+          leavesDeduction,
           netPayable: net,
           paymentStatus: 'Pending',
           paymentMode: 'Bank Transfer / RTGS',
@@ -113,10 +134,11 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       success: true,
-      message: `Payroll for ${month} generated for ${count} team members.`,
+      message: `Payroll for ${month} generated for ${count} team members (with attendance & leave adjustments).`,
     });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Failed to generate payroll';
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }
 
@@ -124,26 +146,31 @@ export async function PUT(req: Request) {
   try {
     const currentUser = await getCurrentUser();
     if (!currentUser || (currentUser.role !== 'super_admin' && currentUser.role !== 'accountant')) {
-      return NextResponse.json({ error: 'Unauthorized: Only Super Admin/MD and Accountant can disburse salaries.' }, { status: 403 });
+      return NextResponse.json({ error: 'Unauthorized: Only MD and Accountant can disburse salaries.' }, { status: 403 });
     }
 
     const body = await req.json();
-    if (!body.id) {
-      return NextResponse.json({ error: 'Salary record ID is required.' }, { status: 400 });
+    const salaryId = Number(body.id);
+    if (!Number.isFinite(salaryId) || salaryId <= 0) {
+      return NextResponse.json({ error: 'Valid salary record ID is required.' }, { status: 400 });
     }
 
-    await db.update(salaries).set({
-      paymentStatus: 'Paid',
-      paidDate: body.paidDate || new Date().toISOString().split('T')[0],
-      paymentMode: body.paymentMode || 'Bank Transfer / RTGS',
-      transactionRef: body.transactionRef || `RTGS${Math.floor(100000000 + Math.random() * 900000000)}`,
-    }).where(eq(salaries.id, Number(body.id)));
+    await db
+      .update(salaries)
+      .set({
+        paymentStatus: 'Paid',
+        paidDate: typeof body.paidDate === 'string' && body.paidDate ? body.paidDate : getISTDateAndTime().date,
+        paymentMode: typeof body.paymentMode === 'string' && body.paymentMode ? body.paymentMode : 'Bank Transfer / RTGS',
+        transactionRef:
+          typeof body.transactionRef === 'string' && body.transactionRef.trim()
+            ? body.transactionRef.trim()
+            : `RTGS${Math.floor(100000000 + Math.random() * 900000000)}`,
+      })
+      .where(eq(salaries.id, salaryId));
 
-    return NextResponse.json({
-      success: true,
-      message: 'Salary marked as disbursed and paid.',
-    });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ success: true, message: 'Salary marked as disbursed.' });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Failed to disburse salary';
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }
