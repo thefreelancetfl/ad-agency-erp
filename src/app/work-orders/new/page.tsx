@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import DashboardLayout from '@/components/DashboardLayout';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Trash2, AlertCircle, FileDown, Plus, LayoutGrid, Sparkles, UploadCloud, FileText } from 'lucide-react';
+import { ArrowLeft, Trash2, AlertCircle, FileDown, Plus, LayoutGrid, Sparkles, UploadCloud, FileText, FileSpreadsheet, ClipboardList } from 'lucide-react';
 import Link from 'next/link';
 import { getISTDateAndTime } from '@/lib/timezone';
 
@@ -68,6 +68,8 @@ export default function NewWorkOrderPage() {
   const [parsingPdf, setParsingPdf] = useState(false);
   const [extractSuccess, setExtractSuccess] = useState('');
   const [suggestedPapers, setSuggestedPapers] = useState<any[]>([]);
+  const [showTextPaste, setShowTextPaste] = useState(false);
+  const [pastedText, setPastedText] = useState('');
 
   const runZeroTouchPipeline = async (ext: any, pdfName: string, pdfUrl: string) => {
     const resWo = await fetch('/api/work-orders', {
@@ -105,7 +107,7 @@ export default function NewWorkOrderPage() {
           items: papersWithIds.map((p: any) => ({
             newspaperId: p.newspaperId,
             position: p.position || 'Inside Page',
-            printType: 'Color',
+            printType: p.printType || 'Color',
           })),
         }),
       });
@@ -119,14 +121,104 @@ export default function NewWorkOrderPage() {
     router.push(`/work-orders/${woData.workOrderId}`);
   };
 
-  const handleProcessSanctionPdf = async (file?: File, demoFileName?: string) => {
+  const applyExtractedSanction = async (data: any, sourceLabel: string) => {
+    const ext = data.extractedData;
+    const pdfName = data.fileName || 'Govt_Sanction_Order.pdf';
+    const pdfUrl = pdfName;
+    setOriginalPdfName(pdfName);
+    setOriginalPdfUrl(pdfUrl);
+    setWoNumber(ext.woNumber);
+    setStateCode(ext.stateCode);
+    setDeptCode(ext.deptCode);
+    setDepartmentName(ext.departmentName);
+    setGovtInwardDiaryNumber(ext.govtInwardDiaryNumber);
+    setGovtInwardDiaryDate(ext.govtInwardDiaryDate);
+    setTargetDate(ext.targetDate);
+    setForm((prev) => ({
+      ...prev,
+      subject: ext.subject,
+      widthCm: ext.widthCm,
+      heightCm: ext.heightCm,
+      govtGrossBudget: ext.govtGrossBudget,
+      notes: ext.notes,
+    }));
+
+    if (ext.suggestedNewspapers && ext.suggestedNewspapers.length > 0) {
+      setSuggestedPapers(ext.suggestedNewspapers);
+    }
+
+    if (autoPipeline && ext.suggestedNewspapers?.some((p: any) => p.newspaperId)) {
+      setExtractSuccess(`✓ ${sourceLabel} parsed! Auto-creating Work Order #${ext.woNumber} & Release Orders for Approval...`);
+      await runZeroTouchPipeline(ext, pdfName, pdfUrl);
+      return;
+    }
+
+    setExtractSuccess(`✓ ${sourceLabel} analyzed! Form auto-filled: WO #${ext.woNumber} (${ext.totalSizeSqCm} sq cm)`);
+  };
+
+  const parseExcelFileToRows = async (file: File): Promise<{ rows: unknown[][]; flatText: string }> => {
+    const XLSX = await import('xlsx');
+    const buffer = await file.arrayBuffer();
+    const workbook = XLSX.read(buffer, { type: 'array', raw: false });
+    const allRows: unknown[][] = [];
+    const lines: string[] = [];
+
+    for (const sheetName of workbook.SheetNames) {
+      const sheet = workbook.Sheets[sheetName];
+      if (!sheet) continue;
+      const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '' });
+      for (const row of rows) {
+        if (!Array.isArray(row)) continue;
+        const cleaned = row.map((cell) => String(cell ?? '').trim());
+        if (cleaned.some((c) => c.length > 0)) {
+          allRows.push(cleaned);
+          lines.push(cleaned.filter(Boolean).join(' : '));
+        }
+      }
+    }
+
+    if (allRows.length === 0) {
+      throw new Error('Excel sheet is empty — please upload a file containing Work Order details.');
+    }
+
+    return { rows: allRows, flatText: lines.join('\n') };
+  };
+
+  const handleProcessSanctionPdf = async (file?: File, demoFileName?: string, manualRawText?: string) => {
     setParsingPdf(true);
     setExtractSuccess('');
     setError('');
 
     try {
-      let res;
-      if (file) {
+      let res: Response;
+      let sourceLabel = 'Sanction PDF';
+
+      if (manualRawText && manualRawText.trim()) {
+        sourceLabel = 'Camera / AI Text';
+        res = await fetch('/api/work-orders/parse-sanction-pdf', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            fileName: 'Camera_AI_Extracted_Order.txt',
+            sourceType: 'text',
+            text: manualRawText.trim(),
+          }),
+        });
+      } else if (file && /\.(xlsx|xls|csv)$/i.test(file.name)) {
+        sourceLabel = `Excel (${file.name})`;
+        const { rows, flatText } = await parseExcelFileToRows(file);
+        res = await fetch('/api/work-orders/parse-sanction-pdf', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            fileName: file.name,
+            sourceType: 'excel',
+            excelRows: rows,
+            text: flatText,
+          }),
+        });
+      } else if (file) {
+        sourceLabel = file.name.match(/\.(png|jpg|jpeg)$/i) ? `Image (${file.name})` : `Sanction PDF (${file.name})`;
         const formData = new FormData();
         formData.append('file', file);
         res = await fetch('/api/work-orders/parse-sanction-pdf', {
@@ -142,40 +234,9 @@ export default function NewWorkOrderPage() {
       }
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to parse sanction PDF');
+      if (!res.ok) throw new Error(data.error || 'Failed to parse sanction order');
 
-      const ext = data.extractedData;
-      const pdfName = data.fileName || 'Govt_Sanction_Order.pdf';
-      const pdfUrl = pdfName;
-      setOriginalPdfName(pdfName);
-      setOriginalPdfUrl(pdfUrl);
-      setWoNumber(ext.woNumber);
-      setStateCode(ext.stateCode);
-      setDeptCode(ext.deptCode);
-      setDepartmentName(ext.departmentName);
-      setGovtInwardDiaryNumber(ext.govtInwardDiaryNumber);
-      setGovtInwardDiaryDate(ext.govtInwardDiaryDate);
-      setTargetDate(ext.targetDate);
-      setForm((prev) => ({
-        ...prev,
-        subject: ext.subject,
-        widthCm: ext.widthCm,
-        heightCm: ext.heightCm,
-        govtGrossBudget: ext.govtGrossBudget,
-        notes: ext.notes,
-      }));
-
-      if (ext.suggestedNewspapers && ext.suggestedNewspapers.length > 0) {
-        setSuggestedPapers(ext.suggestedNewspapers);
-      }
-
-      if (autoPipeline && ext.suggestedNewspapers?.some((p: any) => p.newspaperId)) {
-        setExtractSuccess(`✓ Sanction PDF parsed! Auto-creating Work Order #${ext.woNumber} & Release Orders for Approval...`);
-        await runZeroTouchPipeline(ext, pdfName, pdfUrl);
-        return;
-      }
-
-      setExtractSuccess(`✓ Official Sanction PDF analyzed! Form auto-filled: WO #${ext.woNumber} (${ext.totalSizeSqCm} sq cm)`);
+      await applyExtractedSanction(data, sourceLabel);
     } catch (err: any) {
       setError(err.message || 'Error parsing sanction order');
     } finally {
@@ -395,66 +456,138 @@ export default function NewWorkOrderPage() {
                 />
                 <div className="text-xs">
                   <span className="font-black text-indigo-950 dark:text-indigo-200 block">
-                    ⚡ Zero-Touch Auto-Pipeline (PDF Upload ➔ Auto Create WO + All ROs ➔ Approval Gate)
+                    ⚡ Zero-Touch Auto-Pipeline (PDF / Excel / Text Upload ➔ Auto Create WO + All ROs ➔ Approval Gate)
                   </span>
                   <span className="text-[11px] text-indigo-700 dark:text-indigo-300 block">
-                    ऑन रखने पर PDF अपलोड होते ही वर्क ऑर्डर और सभी अखबारों के RO अपने आप बन जाएंगे — बस 1-क्लिक Approval देकर मेल भेजें!
+                    ऑन रखने पर PDF, Excel (.xlsx/.csv) या कॉपी टेक्स्ट अपलोड होते ही वर्क ऑर्डर और सभी अखबारों के RO अपने आप बन जाएंगे — बस 1-क्लिक Approval देकर मेल भेजें!
                   </span>
                 </div>
               </label>
             </div>
 
-            {/* Prominent High-Visibility PDF Dropzone & Upload Button with Auto-Extract */}
-            <div className="p-4 sm:p-5 rounded-2xl border-2 border-dashed border-indigo-300 dark:border-indigo-800 bg-indigo-50/50 dark:bg-indigo-950/20 flex flex-col sm:flex-row items-center justify-between gap-3">
-              <div className="flex items-center gap-3.5">
-                <div className="h-12 w-12 rounded-2xl bg-rose-100 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 flex flex-col items-center justify-center font-black text-xs shrink-0 shadow-xs">
-                  <FileText className="h-5 w-5" />
-                  <span className="text-[9px] uppercase font-bold">PDF</span>
-                </div>
-                <div>
-                  <div className="font-extrabold text-xs text-slate-900 dark:text-white flex items-center gap-1.5 flex-wrap">
-                    <span>{originalPdfName}</span>
-                    {originalPdfUrl && (
-                      <span className="text-[10px] text-emerald-700 bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300 px-2 py-0.5 rounded-full font-bold">
-                        ✓ Sanction Order Loaded
-                      </span>
-                    )}
+            {/* Prominent High-Visibility PDF / Excel / Text Dropzone & Upload Buttons with Auto-Extract */}
+            <div className="p-4 sm:p-5 rounded-2xl border-2 border-dashed border-indigo-300 dark:border-indigo-800 bg-indigo-50/50 dark:bg-indigo-950/20 space-y-3">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div className="flex items-center gap-3.5">
+                  <div className="h-12 w-12 rounded-2xl bg-rose-100 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 flex flex-col items-center justify-center font-black text-xs shrink-0 shadow-xs">
+                    <FileText className="h-5 w-5" />
+                    <span className="text-[9px] uppercase font-bold">PDF/XLS</span>
                   </div>
-                  <span className="text-[11px] text-slate-500 block mt-0.5">
-                    Official Government Sanction Letter Scan (PDF, JPG, PNG) — Auto-scanned & extracted
-                  </span>
+                  <div>
+                    <div className="font-extrabold text-xs text-slate-900 dark:text-white flex items-center gap-1.5 flex-wrap">
+                      <span>{originalPdfName}</span>
+                      {originalPdfUrl && (
+                        <span className="text-[10px] text-emerald-700 bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300 px-2 py-0.5 rounded-full font-bold">
+                          ✓ Sanction Order Loaded
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[11px] text-slate-500 block mt-0.5">
+                      Upload Govt Sanction PDF / Image, structured <strong>Excel (.xlsx, .xls, .csv)</strong>, or paste AI / phone-camera extracted Hindi/English text
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 flex-wrap">
+                  <label className="neo-btn-primary px-4 py-2.5 text-white rounded-xl text-xs font-black shrink-0 cursor-pointer inline-flex items-center gap-2 shadow-md hover:scale-[1.02] transition">
+                    <UploadCloud className="h-4 w-4" />
+                    <span>{parsingPdf ? 'Scanning...' : 'Upload PDF / Image'}</span>
+                    <input
+                      type="file"
+                      accept=".pdf,.png,.jpg,.jpeg,.xlsx,.xls,.csv"
+                      disabled={parsingPdf}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          handleProcessSanctionPdf(file);
+                        }
+                        e.target.value = '';
+                      }}
+                      className="hidden"
+                    />
+                  </label>
+
+                  <label className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shrink-0 cursor-pointer inline-flex items-center gap-2 shadow-md hover:scale-[1.02] transition">
+                    <FileSpreadsheet className="h-4 w-4" />
+                    <span>Upload Excel (.xlsx / .csv)</span>
+                    <input
+                      type="file"
+                      accept=".xlsx,.xls,.csv"
+                      disabled={parsingPdf}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          handleProcessSanctionPdf(file);
+                        }
+                        e.target.value = '';
+                      }}
+                      className="hidden"
+                    />
+                  </label>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowTextPaste((v) => !v)}
+                    disabled={parsingPdf}
+                    className={`px-3 py-2.5 rounded-xl border text-xs font-extrabold shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer ${
+                      showTextPaste
+                        ? 'border-indigo-600 bg-indigo-600 text-white'
+                        : 'border-indigo-200 dark:border-indigo-800 bg-white/90 dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50'
+                    }`}
+                    title="Paste text copied from mobile camera OCR or AI"
+                  >
+                    <ClipboardList className="h-3.5 w-3.5" />
+                    <span>Paste Camera / AI Text</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleProcessSanctionPdf(undefined, 'DIPR_MP_Sanction_Order_9104.pdf')}
+                    disabled={parsingPdf}
+                    className="px-3 py-2.5 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-white/90 dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 text-xs font-extrabold shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer"
+                    title="Simulate scanning a real DIPR Government Sanction letter"
+                  >
+                    <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+                    <span>Sample DIPR Auto-Fill</span>
+                  </button>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 flex-wrap">
-                <label className="neo-btn-primary px-4 py-2.5 text-white rounded-xl text-xs font-black shrink-0 cursor-pointer inline-flex items-center gap-2 shadow-md hover:scale-[1.02] transition">
-                  <UploadCloud className="h-4 w-4" />
-                  <span>{parsingPdf ? 'Scanning PDF...' : 'Upload Govt Sanction PDF'}</span>
-                  <input
-                    type="file"
-                    accept=".pdf,.png,.jpg,.jpeg"
-                    disabled={parsingPdf}
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) {
-                        handleProcessSanctionPdf(file);
-                      }
-                    }}
-                    className="hidden"
+              {showTextPaste && (
+                <div className="pt-3 border-t border-indigo-200/70 dark:border-indigo-800/70 space-y-2">
+                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                    मोबाइल कैमरा (Google Lens / iPhone Live Text) या AI से कॉपी किया गया टेक्स्ट यहाँ पेस्ट करें (Hindi / English):
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={pastedText}
+                    onChange={(e) => setPastedText(e.target.value)}
+                    placeholder={`उदाहरण:\nWO Number: DIPR/UP/2026/4412\nDepartment: Health Department\nSubject: Pulse Polio Campaign 2026\nDate: 2026-12-20\nSize: 20 x 25 cm\nNewspapers: Dainik Bhaskar, Hindustan`}
+                    className="w-full p-2.5 rounded-xl border border-indigo-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
-                </label>
-
-                <button
-                  type="button"
-                  onClick={() => handleProcessSanctionPdf(undefined, 'DIPR_MP_Sanction_Order_9104.pdf')}
-                  disabled={parsingPdf}
-                  className="px-3 py-2.5 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-white/90 dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 text-xs font-extrabold shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer"
-                  title="Simulate scanning a real DIPR Government Sanction letter"
-                >
-                  <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-                  <span>Sample DIPR Auto-Fill</span>
-                </button>
-              </div>
+                  <div className="flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowTextPaste(false);
+                        setPastedText('');
+                      }}
+                      className="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={parsingPdf || !pastedText.trim()}
+                      onClick={() => handleProcessSanctionPdf(undefined, undefined, pastedText)}
+                      className="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold shadow-xs cursor-pointer inline-flex items-center gap-1.5"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      <span>Extract Text & Auto-Fill</span>
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Scanning / Extraction Progress Indicator */}
