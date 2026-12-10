@@ -119,7 +119,7 @@ export default function AgencyPublicFrontpage() {
                 href="/login"
                 className="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-500 via-purple-600 to-pink-600 hover:opacity-95 text-white font-extrabold text-xs shadow-lg shadow-purple-500/25 flex items-center gap-1.5 active:scale-95 transition"
               >
-                <span>{lang === 'hi' ? 'स्टाफ लॉगिन' : 'Staff Login'}</span>
+                <span>{lang === 'hi' ? 'लॉगिन' : 'Login'}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             )}
@@ -406,7 +406,7 @@ export default function AgencyPublicFrontpage() {
                 href="/login"
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition"
               >
-                <span>{lang === 'hi' ? 'कर्मचारी लॉगिन' : 'Staff Login'}</span>
+                <span>{lang === 'hi' ? 'लॉगिन' : 'Login'}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>

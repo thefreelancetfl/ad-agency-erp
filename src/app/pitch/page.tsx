@@ -186,7 +186,7 @@ export default function PitchDeckPage() {
               <span>Signed out cleanly with zero browser data left behind. Explore the presentation or sign back in anytime.</span>
             </div>
             <Link href="/login" className="text-white font-extrabold underline underline-offset-4 hover:text-indigo-300">
-              Staff Login →
+              Login →
             </Link>
           </div>
         </div>
@@ -848,7 +848,7 @@ export default function PitchDeckPage() {
                     href="/login"
                     className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-indigo-500 via-purple-600 to-pink-600 text-white font-extrabold text-xs sm:text-sm shadow-xl shadow-purple-500/30 active:scale-95 transition"
                   >
-                    <span>Staff Login</span>
+                    <span>Login</span>
                     <ArrowRight className="h-4 w-4" />
                   </Link>
                 </div>
