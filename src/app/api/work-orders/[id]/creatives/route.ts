@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { creatives } from '@/lib/db/schema';
 import { getCurrentUser } from '@/lib/auth';
+import { requireModuleEnabled } from '@/lib/module-guard';
 
 export async function POST(
   req: Request,
@@ -14,6 +15,8 @@ export async function POST(
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    const disabled = await requireModuleEnabled('enableWorkOrders', 'Work Orders');
+    if (disabled) return disabled;
     if (user.role !== 'super_admin' && user.role !== 'operations_manager' && user.role !== 'staff') {
       return NextResponse.json({ error: 'Forbidden: Unauthorized to attach creatives.' }, { status: 403 });
     }

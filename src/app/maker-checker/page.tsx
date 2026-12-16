@@ -109,12 +109,13 @@ export default function MakerCheckerPage() {
           totalSizeSqCm: ro.totalSizeSqCm || 400,
           position: ro.position || 'Any / Inside Page',
           printType: ro.printType || 'Color',
-          baseRate: ro.baseRate || 120,
-          effectiveRate: ro.effectiveRate || 150,
-          grossAmount: ro.grossAmount || 60000,
-          agencyDiscountPct: ro.agencyDiscountPct || 15,
-          discountAmount: ro.discountAmount || 9000,
-          netPayable: ro.netPayable || 51000,
+          baseRate: ro.baseRate ?? null,
+          effectiveRate: ro.effectiveRate ?? null,
+          grossAmount: ro.grossAmount ?? null,
+          agencyDiscountPct: ro.agencyDiscountPct ?? null,
+          discountAmount: ro.discountAmount ?? null,
+          netPayable: ro.netPayable ?? null,
+          hideFinancials: !isChecker,
         });
 
         doc.save(`RO_${ro.roNumber}_${(ro.newspaperName || 'Paper').replace(/\s+/g, '_')}.pdf`);

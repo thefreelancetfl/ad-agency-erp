@@ -78,20 +78,32 @@ export async function POST(req: Request) {
     if (disabled) return disabled;
 
     const body = await req.json();
+    const departmentName = typeof body.departmentName === 'string' ? body.departmentName.trim() : '';
+    const subject = typeof body.subject === 'string' ? body.subject.trim() : '';
+    if (!departmentName || !subject) {
+      return NextResponse.json(
+        { error: 'Department name and campaign subject are required.' },
+        { status: 400 }
+      );
+    }
+
     const istToday = getISTDateAndTime().date;
     const width = Number(body.widthCm) || 12;
     const height = Number(body.heightCm) || 20;
     const totalSize = Math.round(width * height * 100) / 100;
     const suffix = crypto.randomUUID().slice(0, 6).toUpperCase();
+    const woNumberVal = typeof body.woNumber === 'string' && body.woNumber.trim()
+      ? body.woNumber.trim()
+      : `WO-${istToday.slice(0, 4)}-${suffix}`;
 
     const res = await db
       .insert(workOrders)
       .values({
-        woNumber: body.woNumber || `WO-${istToday.slice(0, 4)}-${suffix}`,
+        woNumber: woNumberVal,
         stateCode: body.stateCode || 'MP',
         deptCode: body.deptCode || 'DIPR',
-        departmentName: body.departmentName,
-        subject: body.subject,
+        departmentName,
+        subject,
         targetDate: body.targetDate || istToday,
         widthCm: width,
         heightCm: height,

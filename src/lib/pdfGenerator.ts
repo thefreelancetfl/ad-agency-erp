@@ -24,12 +24,13 @@ export interface RoPdfData {
   totalSizeSqCm: number;
   position: string;
   printType: string;
-  baseRate: number;
-  effectiveRate: number;
-  grossAmount: number;
-  agencyDiscountPct: number;
-  discountAmount: number;
-  netPayable: number;
+  baseRate: number | null;
+  effectiveRate: number | null;
+  grossAmount: number | null;
+  agencyDiscountPct: number | null;
+  discountAmount: number | null;
+  netPayable: number | null;
+  hideFinancials?: boolean;
 }
 
 export function generateRoPdf(data: RoPdfData): jsPDF {
@@ -116,23 +117,33 @@ export function generateRoPdf(data: RoPdfData): jsPDF {
 
   const currentY = (doc as any).lastAutoTable.finalY + 4;
 
+  const showRates = !data.hideFinancials && data.baseRate != null && data.netPayable != null;
+  const specRows: string[][] = [
+    ['Government Department', data.departmentName],
+    ['Advertisement Subject', data.subject],
+    ['Ad Size (Width x Height)', `${data.widthCm} cm (W) x ${data.heightCm} cm (H)`],
+    ['Total Area', `${data.totalSizeSqCm} Sq. cm`],
+    ['Position & Print Type', `${data.position} | ${data.printType}`],
+    ...(showRates
+      ? [
+          ['Approved DAVP Base Rate', `Rs. ${Number(data.baseRate ?? 0).toFixed(2)} / sq cm`],
+          ['Effective Rate (with Premiums)', `Rs. ${Number(data.effectiveRate ?? 0).toFixed(2)} / sq cm`],
+          ['Gross Amount', `Rs. ${Number(data.grossAmount ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`],
+          [
+            `Agency Commission (${Number(data.agencyDiscountPct ?? 15)}%)`,
+            `(-) Rs. ${Number(data.discountAmount ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,
+          ],
+          ['Net Payable to Newspaper', `Rs. ${Number(data.netPayable ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`],
+        ]
+      : [['Rate & Commercial Terms', 'Confidential (Authorized by Finance & Management)']]),
+  ];
+
   // Specifications Table
   autoTable(doc, {
     startY: currentY,
     margin: { left: 14, right: 14 },
     head: [['Parameter / Description', 'Specifications & Details']],
-    body: [
-      ['Government Department', data.departmentName],
-      ['Advertisement Subject', data.subject],
-      ['Ad Size (Width x Height)', `${data.widthCm} cm (W) x ${data.heightCm} cm (H)`],
-      ['Total Area', `${data.totalSizeSqCm} Sq. cm`],
-      ['Position & Print Type', `${data.position} | ${data.printType}`],
-      ['Approved DAVP Base Rate', `Rs. ${data.baseRate.toFixed(2)} / sq cm`],
-      ['Effective Rate (with Premiums)', `Rs. ${data.effectiveRate.toFixed(2)} / sq cm`],
-      ['Gross Amount', `Rs. ${data.grossAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`],
-      [`Agency Commission (${data.agencyDiscountPct}%)`, `(-) Rs. ${data.discountAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`],
-      ['Net Payable to Newspaper', `Rs. ${data.netPayable.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`],
-    ],
+    body: specRows,
     headStyles: { fillColor: [30, 58, 138], textColor: 255, fontStyle: 'bold', fontSize: 9 },
     bodyStyles: { fontSize: 8.5, textColor: [30, 41, 59] },
     alternateRowStyles: { fillColor: [248, 250, 252] },
@@ -179,6 +190,14 @@ export function generateRoPdf(data: RoPdfData): jsPDF {
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7);
   doc.text('(Authorized Signatory)', 140, ty + 8);
+
+  if (data.letterheadFooterUrl && data.letterheadFooterUrl.startsWith('data:image/')) {
+    try {
+      doc.addImage(data.letterheadFooterUrl, 'PNG', 0, 275, 210, 22);
+    } catch {
+      // ignore invalid footer image
+    }
+  }
 
   return doc;
 }

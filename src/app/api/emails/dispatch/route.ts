@@ -7,6 +7,9 @@ import { eq, inArray } from 'drizzle-orm';
 import { getCurrentUser } from '@/lib/auth';
 import { sendEmail } from '@/lib/email';
 import { requireModuleEnabled } from '@/lib/module-guard';
+import { getR2BucketBinding, uint8ToBase64 } from '@/lib/storage';
+import { generateRoPdf } from '@/lib/pdfGenerator';
+import { getISTDateAndTime } from '@/lib/timezone';
 
 function escapeHtml(val: unknown): string {
   return String(val ?? '')
@@ -47,6 +50,8 @@ export async function POST(req: Request) {
     const agencyTagline = settings?.tagline || 'INS Accredited & Government Directorate Empanelled Agency';
     const agencyPhone = settings?.phone || '+91 755 2468000';
     const agencyEmail = settings?.email || 'contact@nationalmedia.in';
+    const agencyAddress = settings?.address || 'Plot 42, Zone-1, Press Complex, MP Nagar, Bhopal';
+    const agencyGst = settings?.gstNumber || '23AAACR1234F1Z9';
 
     const targetRos = await db
       .select({
@@ -55,7 +60,15 @@ export async function POST(req: Request) {
         workOrderId: runOrders.workOrderId,
         position: runOrders.position,
         printType: runOrders.printType,
+        baseRate: runOrders.baseRate,
+        effectiveRate: runOrders.effectiveRate,
+        grossAmount: runOrders.grossAmount,
+        agencyDiscountPct: runOrders.agencyDiscountPct,
+        discountAmount: runOrders.discountAmount,
+        netPayable: runOrders.netPayable,
+        createdAt: runOrders.createdAt,
         newspaperName: mediaMaster.newspaperName,
+        edition: mediaMaster.edition,
         bookingEmail: mediaMaster.bookingEmail,
         ccEmails: mediaMaster.ccEmails,
         language: mediaMaster.language,
@@ -156,6 +169,50 @@ export async function POST(req: Request) {
       `;
 
       const attachments: Array<{ filename: string; content?: string; path?: string; mimeType?: string }> = [];
+
+      // 1. Auto-generate Official Release Order PDF and attach to email
+      try {
+        const roPdf = generateRoPdf({
+          agencyName,
+          agencyAddress,
+          agencyPhone,
+          agencyEmail,
+          agencyGst,
+          logoUrl: settings?.logoUrl || undefined,
+          letterheadHeaderUrl: settings?.letterheadHeaderUrl || undefined,
+          letterheadFooterUrl: settings?.letterheadFooterUrl || undefined,
+          letterheadWatermarkUrl: settings?.letterheadWatermarkUrl || undefined,
+          roNumber: ro.roNumber,
+          date: getISTDateAndTime().date,
+          newspaperName: ro.newspaperName || 'Newspaper',
+          edition: ro.edition || 'Main Edition',
+          language: ro.language || 'Hindi',
+          departmentName: ro.departmentName || 'Government Department',
+          subject: ro.subject || 'Government Release Order',
+          targetDate: ro.targetDate || getISTDateAndTime().date,
+          widthCm: ro.widthCm || 16,
+          heightCm: ro.heightCm || 25,
+          totalSizeSqCm: ro.totalSizeSqCm || 400,
+          position: ro.position || 'Any / Inside Page',
+          printType: ro.printType || 'Color',
+          baseRate: ro.baseRate,
+          effectiveRate: ro.effectiveRate,
+          grossAmount: ro.grossAmount,
+          agencyDiscountPct: ro.agencyDiscountPct,
+          discountAmount: ro.discountAmount,
+          netPayable: ro.netPayable,
+        });
+        const roArrayBuf = roPdf.output('arraybuffer');
+        attachments.push({
+          filename: `RO_${ro.roNumber.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`,
+          mimeType: 'application/pdf',
+          content: uint8ToBase64(new Uint8Array(roArrayBuf)),
+        });
+      } catch (pdfErr) {
+        console.warn('RO PDF attachment generation skipped:', pdfErr);
+      }
+
+      // 2. Attach matched Creative Artwork (Data URI, R2 Binding, D1 uploaded_files, or HTTPS R2 URL)
       if (matchedCreative?.fileUrl) {
         if (matchedCreative.fileUrl.startsWith('data:')) {
           const dataMatch = matchedCreative.fileUrl.match(/^data:([^;]+);base64,(.+)$/);
@@ -168,13 +225,28 @@ export async function POST(req: Request) {
           }
         } else if (matchedCreative.fileUrl.startsWith('/api/uploads/')) {
           const fid = decodeURIComponent(matchedCreative.fileUrl.replace('/api/uploads/', ''));
-          const stored = uploadedFileMap.get(fid);
-          if (stored) {
-            attachments.push({
-              filename: matchedCreative.fileName,
-              mimeType: stored.mimeType,
-              content: stored.base64Data,
-            });
+          if (fid.startsWith('r2:')) {
+            const r2 = getR2BucketBinding();
+            if (r2) {
+              const obj = await r2.get(fid.slice(3)).catch(() => null);
+              if (obj) {
+                const buf = await obj.arrayBuffer();
+                attachments.push({
+                  filename: matchedCreative.fileName,
+                  mimeType: obj.httpMetadata?.contentType || 'application/octet-stream',
+                  content: uint8ToBase64(new Uint8Array(buf)),
+                });
+              }
+            }
+          } else {
+            const stored = uploadedFileMap.get(fid);
+            if (stored) {
+              attachments.push({
+                filename: matchedCreative.fileName,
+                mimeType: stored.mimeType,
+                content: stored.base64Data,
+              });
+            }
           }
         } else if (matchedCreative.fileUrl.startsWith('https://')) {
           attachments.push({

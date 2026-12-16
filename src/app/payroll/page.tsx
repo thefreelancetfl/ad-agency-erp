@@ -16,30 +16,40 @@ import {
   ArrowUpRight,
 } from 'lucide-react';
 import { generatePayslipPdf } from '@/lib/pdfGenerator';
+import { getISTDateAndTime } from '@/lib/timezone';
+
+const MONTH_NAMES_FULL = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+
+function getCurrentISTMonthLabel(): string {
+  const istDate = getISTDateAndTime().date; // YYYY-MM-DD
+  const [y, m] = istDate.split('-').map(Number);
+  return `${MONTH_NAMES_FULL[(m || 1) - 1] || 'December'} ${y || 2026}`;
+}
 
 function buildRollingMonths(): string[] {
-  const names = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December',
-  ];
-  const now = new Date();
-  const baseYear = now.getFullYear();
-  const baseMonth = now.getMonth();
+  const istDate = getISTDateAndTime().date;
+  const [y, m] = istDate.split('-').map(Number);
+  const baseYear = y || 2026;
+  const baseMonth = (m || 12) - 1;
   const result: string[] = [];
   for (let offset = -5; offset <= 2; offset++) {
     const d = new Date(baseYear, baseMonth + offset, 1);
-    result.push(`${names[d.getMonth()]} ${d.getFullYear()}`);
+    result.push(`${MONTH_NAMES_FULL[d.getMonth()]} ${d.getFullYear()}`);
   }
   return result.reverse();
 }
 
 const MONTHS = buildRollingMonths();
+const DEFAULT_IST_MONTH = getCurrentISTMonthLabel();
 
 export default function PayrollPage() {
   const [salariesList, setSalariesList] = useState<any[]>([]);
   const [currentUser, setCurrentUser] = useState<any | null>(null);
   const [agencySettings, setAgencySettings] = useState<any | null>(null);
-  const [selectedMonth, setSelectedMonth] = useState(MONTHS[2] || MONTHS[0]);
+  const [selectedMonth, setSelectedMonth] = useState(DEFAULT_IST_MONTH);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');

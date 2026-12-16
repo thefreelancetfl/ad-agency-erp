@@ -115,7 +115,40 @@ export async function sendEmail(options: SendEmailOptions): Promise<SendEmailRes
 
       try {
         if (acc.accountId) {
-          // Zoho Mail REST API (mail.zoho.in / mail.zoho.com)
+          // Zoho Mail REST API: upload any inline base64 attachments first, then attach descriptors to /messages
+          const zohoAttachments: Array<{ storeName: string; attachmentName: string; attachmentPath: string }> = [];
+          if (options.attachments && options.attachments.length > 0) {
+            for (const att of options.attachments) {
+              if (!att.content) continue;
+              try {
+                const binStr = atob(att.content);
+                const bytes = new Uint8Array(binStr.length);
+                for (let b = 0; b < binStr.length; b++) bytes[b] = binStr.charCodeAt(b);
+                const upRes = await fetch(
+                  `https://mail.zoho.${region}/api/accounts/${encodeURIComponent(acc.accountId)}/messages/attachments?fileName=${encodeURIComponent(att.filename)}`,
+                  {
+                    method: 'POST',
+                    headers: {
+                      Authorization: `Zoho-oauthtoken ${acc.token}`,
+                      'Content-Type': att.mimeType || 'application/octet-stream',
+                    },
+                    body: bytes,
+                  }
+                );
+                const upData = await upRes.json().catch(() => ({}));
+                if (upRes.ok && upData?.data) {
+                  zohoAttachments.push({
+                    storeName: upData.data.storeName,
+                    attachmentName: upData.data.attachmentName,
+                    attachmentPath: upData.data.attachmentPath,
+                  });
+                }
+              } catch {
+                // Continue sending email even if attachment upload fails on Zoho REST
+              }
+            }
+          }
+
           const res = await fetch(`https://mail.zoho.${region}/api/accounts/${encodeURIComponent(acc.accountId)}/messages`, {
             method: 'POST',
             headers: {
@@ -129,6 +162,7 @@ export async function sendEmail(options: SendEmailOptions): Promise<SendEmailRes
               subject: options.subject,
               content: options.html,
               mailFormat: 'html',
+              ...(zohoAttachments.length > 0 ? { attachments: zohoAttachments } : {}),
             }),
           });
           const data = await res.json().catch(() => ({}));

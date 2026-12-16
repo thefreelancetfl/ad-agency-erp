@@ -143,13 +143,29 @@ export default function SettingsPage() {
   if (body.secret !== 'SET_YOUR_OWN_SECRET_KEY') {
     return ContentService.createTextOutput(JSON.stringify({ success: false, error: 'Unauthorized' })).setMimeType(ContentService.MimeType.JSON);
   }
-  MailApp.sendEmail({
+  var blobs = [];
+  if (Array.isArray(body.attachments)) {
+    for (var i = 0; i < body.attachments.length; i++) {
+      var att = body.attachments[i];
+      try {
+        if (att.content) {
+          var bytes = Utilities.base64Decode(att.content);
+          blobs.push(Utilities.newBlob(bytes, att.mimeType || 'application/pdf', att.filename || 'attachment.pdf'));
+        } else if (att.path && att.path.indexOf('https://') === 0) {
+          blobs.push(UrlFetchApp.fetch(att.path).getBlob().setName(att.filename || 'attachment.pdf'));
+        }
+      } catch (err) {}
+    }
+  }
+  var mailOpts = {
     to: body.to,
     cc: body.cc || '',
     subject: body.subject,
     htmlBody: body.html,
     name: body.fromName || 'Ad Agency Software'
-  });
+  };
+  if (blobs.length > 0) mailOpts.attachments = blobs;
+  MailApp.sendEmail(mailOpts);
   return ContentService.createTextOutput(JSON.stringify({ success: true })).setMimeType(ContentService.MimeType.JSON);
 }`;
 
@@ -1468,6 +1484,83 @@ export default function SettingsPage() {
                 </div>
               </div>
             )}
+          </div>
+        </div>
+
+        {/* 6. CLOUDFLARE R2 MULTI-MB OBJECT STORAGE (OPTIONAL) */}
+        <div className="neo-glass-card p-4 md:p-6 space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div className="flex items-center gap-2">
+              <Upload className="h-4 w-4 text-sky-600 dark:text-sky-400" />
+              <div>
+                <h2 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-slate-200">
+                  Cloudflare R2 Multi-MB Storage (Optional)
+                </h2>
+                <p className="text-[10px] text-slate-400 mt-0.5">
+                  Without R2, files up to 700 KB save directly in D1. Add R2 S3 keys below for large multi-MB PDFs & high-res artworks.
+                </p>
+              </div>
+            </div>
+            <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800">
+              {form.r2AccountId && form.r2BucketName ? 'R2 Configured' : 'D1 Storage Active (<=700 KB)'}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+            <div>
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">R2 Account ID</label>
+              <input
+                type="text"
+                value={form.r2AccountId}
+                onChange={(e) => setForm({ ...form, r2AccountId: e.target.value })}
+                placeholder="32-char Cloudflare Account ID"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-mono bg-white dark:bg-slate-800"
+              />
+            </div>
+
+            <div>
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">R2 Bucket Name</label>
+              <input
+                type="text"
+                value={form.r2BucketName}
+                onChange={(e) => setForm({ ...form, r2BucketName: e.target.value })}
+                placeholder="e.g. ad-agency-media"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-mono bg-white dark:bg-slate-800"
+              />
+            </div>
+
+            <div>
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">R2 Public Custom Domain (Opt.)</label>
+              <input
+                type="url"
+                value={form.r2PublicDomain}
+                onChange={(e) => setForm({ ...form, r2PublicDomain: e.target.value })}
+                placeholder="https://media.youragency.in"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-mono bg-white dark:bg-slate-800"
+              />
+            </div>
+
+            <div>
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">R2 Access Key ID</label>
+              <input
+                type="text"
+                value={form.r2AccessKeyId}
+                onChange={(e) => setForm({ ...form, r2AccessKeyId: e.target.value })}
+                placeholder="32-char R2 S3 Access Key ID"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-mono bg-white dark:bg-slate-800"
+              />
+            </div>
+
+            <div className="md:col-span-2">
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">R2 Secret Access Key</label>
+              <input
+                type="password"
+                value={form.r2SecretAccessKey}
+                onChange={(e) => setForm({ ...form, r2SecretAccessKey: e.target.value })}
+                placeholder="64-char R2 Secret Access Key (encrypted/masked on read)"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-mono bg-white dark:bg-slate-800"
+              />
+            </div>
           </div>
         </div>
 

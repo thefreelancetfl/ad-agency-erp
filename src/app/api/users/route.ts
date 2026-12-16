@@ -9,6 +9,8 @@ import { getISTDateAndTime } from '@/lib/timezone';
 import bcrypt from 'bcryptjs';
 import { requireModuleEnabled } from '@/lib/module-guard';
 
+const ALLOWED_ROLES = ['super_admin', 'operations_manager', 'staff', 'accountant'] as const;
+
 export async function GET() {
   try {
     const currentUser = await getCurrentUser();
@@ -45,10 +47,15 @@ export async function POST(req: Request) {
     if (!currentUser || currentUser.role !== 'super_admin') {
       return NextResponse.json({ error: 'Unauthorized: Only Super Admin/MD can create team members.' }, { status: 403 });
     }
+    const disabled = await requireModuleEnabled('enableUserManagement', 'Team & Users Management');
+    if (disabled) return disabled;
 
     const body = await req.json();
     if (!body.name || !body.email || !body.role) {
       return NextResponse.json({ error: 'Name, email, and role are required.' }, { status: 400 });
+    }
+    if (!ALLOWED_ROLES.includes(body.role)) {
+      return NextResponse.json({ error: 'Invalid role specified. Must be super_admin, operations_manager, staff, or accountant.' }, { status: 400 });
     }
 
     const password = body.password || 'Staff@123';
@@ -85,10 +92,15 @@ export async function PUT(req: Request) {
     if (!currentUser || currentUser.role !== 'super_admin') {
       return NextResponse.json({ error: 'Unauthorized: Only Super Admin/MD can update team members.' }, { status: 403 });
     }
+    const disabled = await requireModuleEnabled('enableUserManagement', 'Team & Users Management');
+    if (disabled) return disabled;
 
     const body = await req.json();
     if (!body.id) {
       return NextResponse.json({ error: 'User ID is required' }, { status: 400 });
+    }
+    if (body.role !== undefined && !ALLOWED_ROLES.includes(body.role)) {
+      return NextResponse.json({ error: 'Invalid role specified. Must be super_admin, operations_manager, staff, or accountant.' }, { status: 400 });
     }
 
     const updateData: any = {};

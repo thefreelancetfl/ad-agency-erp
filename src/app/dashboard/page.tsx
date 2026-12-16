@@ -298,19 +298,25 @@ export default function DashboardHome() {
             </div>
 
             <div className="h-44 w-full relative flex items-center justify-center">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie data={newspaperShareData} innerRadius={42} outerRadius={68} paddingAngle={4} dataKey="value">
-                    {newspaperShareData.map((e, i) => (
-                      <Cell key={`c-${i}`} fill={e.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    contentStyle={{ borderRadius: '12px', fontSize: '10px', border: 'none', boxShadow: '0 4px 14px rgba(0,0,0,0.08)' }}
-                    formatter={(v: any) => [`${v}%`, '']}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
+              {newspaperShareData.length === 0 ? (
+                <div className="text-center text-xs text-slate-400 font-medium px-4">
+                  No newspaper distribution data recorded yet.
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie data={newspaperShareData} innerRadius={42} outerRadius={68} paddingAngle={4} dataKey="value">
+                      {newspaperShareData.map((e, i) => (
+                        <Cell key={`c-${i}`} fill={e.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      contentStyle={{ borderRadius: '12px', fontSize: '10px', border: 'none', boxShadow: '0 4px 14px rgba(0,0,0,0.08)' }}
+                      formatter={(v: any) => [`${v}%`, '']}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-1.5 text-[10px] pt-2 border-t border-slate-100">

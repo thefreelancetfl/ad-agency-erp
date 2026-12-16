@@ -245,6 +245,7 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
       agencyDiscountPct: ro.agencyDiscountPct,
       discountAmount: ro.discountAmount,
       netPayable: ro.netPayable,
+      hideFinancials: isStaff,
     });
 
     doc.save(`${ro.roNumber}_${ro.newspaperName}.pdf`);
