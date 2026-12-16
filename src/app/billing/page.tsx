@@ -143,20 +143,22 @@ export default function BillingPage() {
     setDiarySavedMsg('');
 
     try {
-      // Update the records with the official Inward Diary details
-      for (const record of activeRecords) {
-        await fetch('/api/billing', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            id: record.id,
-            govtInwardDiaryNumber: diaryNumber,
-            govtInwardDiaryDate: diaryDate,
-            paymentStatus: 'Billed_To_Govt',
-          }),
-        });
+      const res = await fetch('/api/billing', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ids: activeRecords.map((r) => r.id),
+          workOrderId: activeWo?.id,
+          govtInwardDiaryNumber: diaryNumber,
+          govtInwardDiaryDate: diaryDate,
+          paymentStatus: 'Billed_To_Govt',
+        }),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        throw new Error(d.error || 'Failed to record diary details');
       }
-      setDiarySavedMsg('Government Inward Diary Number & Date recorded.');
+      setDiarySavedMsg('Government Inward Diary Number & Date recorded and synced with Work Order.');
       fetchData();
     } catch (err: any) {
       alert(err.message);
@@ -169,15 +171,24 @@ export default function BillingPage() {
   const handleGenerateInvoicePdf = () => {
     if (!activeWo || activeRecords.length === 0) return;
 
-    const items = activeRecords.map((r) => ({
-      newspaperName: r.newspaperName || 'Newspaper',
-      edition: r.edition || 'Main Edition',
-      language: r.language || 'Hindi',
-      sizeSqCm: r.totalSizeSqCm || activeWo.totalSizeSqCm || 400,
-      effectiveRate: r.grossAmount ? r.grossAmount / (r.totalSizeSqCm || activeWo.totalSizeSqCm || 400) : 150,
-      amount: r.grossAmount || 0,
-      roNumber: r.roNumber || 'RO-2026-0001',
-    }));
+    const items = activeRecords.map((r) => {
+      const sizeSqCm = r.totalSizeSqCm || activeWo.totalSizeSqCm || 400;
+      const effectiveRate =
+        r.effectiveRate && Number(r.effectiveRate) > 0
+          ? Number(r.effectiveRate)
+          : r.grossAmount
+            ? r.grossAmount / sizeSqCm
+            : 150;
+      return {
+        newspaperName: r.newspaperName || 'Newspaper',
+        edition: r.edition || 'Main Edition',
+        language: r.language || 'Hindi',
+        sizeSqCm,
+        effectiveRate,
+        amount: r.grossAmount || 0,
+        roNumber: r.roNumber || 'RO-2026-0001',
+      };
+    });
 
     const billDoc = generateGovtBillPdf({
       agencyName: agencySettings?.agencyName || 'National Media Advertising Agency',
@@ -189,6 +200,11 @@ export default function BillingPage() {
       bankName: agencySettings?.bankName || 'State Bank of India',
       bankAccountNo: agencySettings?.bankAccountNo || '309812456789',
       bankIfsc: agencySettings?.bankIfsc || 'SBIN0003842',
+      letterheadStyle: agencySettings?.letterheadStyle || undefined,
+      letterheadHeaderUrl: agencySettings?.letterheadHeaderUrl || undefined,
+      letterheadFooterUrl: agencySettings?.letterheadFooterUrl || undefined,
+      letterheadWatermarkUrl: agencySettings?.letterheadWatermarkUrl || undefined,
+      logoUrl: agencySettings?.logoUrl || undefined,
       billNumber: `INV-${getISTDateAndTime().date.slice(0, 4)}-${activeWo.id}-${Date.now().toString().slice(-4)}`,
       billDate: getISTDateAndTime().date,
       woNumber: activeWo.woNumber,

@@ -418,14 +418,27 @@ export default function UsersManagementPage() {
                     {u.designation} • <span className="text-slate-500">{u.branch}</span>
                   </div>
 
-                  <div className="flex items-center justify-between text-[11px] pt-2 border-t border-slate-100 font-medium">
+                  <div className="flex items-center justify-between text-[11px] pt-2 border-t border-slate-100 font-medium gap-2 flex-wrap">
                     <span className="font-bold text-blue-700">₹{Number(u.salary || 35000).toLocaleString('en-IN')}/mo</span>
-                    <button
-                      onClick={() => handleOpenEdit(u)}
-                      className="text-blue-600 font-bold hover:underline cursor-pointer"
-                    >
-                      Edit Profile →
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleActive(u)}
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold border cursor-pointer ${
+                          u.isActive === 1
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : 'bg-red-50 text-red-700 border-red-200'
+                        }`}
+                      >
+                        {u.isActive === 1 ? 'Active' : 'Suspended'}
+                      </button>
+                      <button
+                        onClick={() => handleOpenEdit(u)}
+                        className="text-blue-600 font-bold hover:underline cursor-pointer"
+                      >
+                        Edit Profile →
+                      </button>
+                    </div>
                   </div>
                 </div>
               );

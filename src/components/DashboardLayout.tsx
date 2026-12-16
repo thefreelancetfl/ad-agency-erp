@@ -14,16 +14,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   useEffect(() => {
     fetch('/api/auth/me')
-      .then((res) => {
-        if (!res.ok) {
-          router.push('/login');
-          return null;
-        }
-        return res.json();
-      })
+      .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (data && data.user) {
+        if (data && data.authenticated && data.user) {
           setUser(data.user);
+        } else {
+          router.push('/login');
         }
       })
       .catch(() => router.push('/login'))
@@ -58,6 +54,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
       <Sidebar
         userRole={user?.role}
+        currentUser={user}
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
       />

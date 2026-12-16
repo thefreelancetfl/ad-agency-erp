@@ -18,6 +18,7 @@ interface ThemeContextType {
   theme: Theme;
   toggleTheme: () => void;
   branding: BrandingInfo;
+  settings: Record<string, any> | null;
   refreshBranding: () => Promise<void>;
 }
 
@@ -34,12 +35,14 @@ const ThemeContext = createContext<ThemeContextType>({
   theme: 'light',
   toggleTheme: () => {},
   branding: defaultBranding,
+  settings: null,
   refreshBranding: async () => {},
 });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<Theme>('light');
   const [branding, setBranding] = useState<BrandingInfo>(defaultBranding);
+  const [settings, setSettings] = useState<Record<string, any> | null>(null);
 
   const fetchBranding = async () => {
     try {
@@ -48,6 +51,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       const data = await res.json();
       if (data?.settings) {
         const s = data.settings;
+        setSettings(s);
         const rawBrand = s.brandName || s.agencyName || 'Ad Agency Software';
         const brandName = rawBrand === 'National Media ERP' ? 'Ad Agency Software' : rawBrand;
         const paletteId = s.colorPalette || 'indigo_violet';
@@ -105,7 +109,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme, branding, refreshBranding: fetchBranding }}>
+    <ThemeContext.Provider value={{ theme, toggleTheme, branding, settings, refreshBranding: fetchBranding }}>
       {children}
     </ThemeContext.Provider>
   );

@@ -7,6 +7,10 @@ export const metadata: Metadata = {
   title: 'Ad Agency Software — Media Operations & Release Orders',
   description: 'White-Label Ad Agency Software for Government & Commercial Work Orders',
   manifest: '/manifest.json',
+  icons: {
+    icon: '/icon.svg',
+    shortcut: '/icon.svg',
+  },
 };
 
 export const viewport: Viewport = {

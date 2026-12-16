@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -30,6 +30,7 @@ import { useLanguage } from '@/lib/i18n';
 
 interface SidebarProps {
   userRole?: string;
+  currentUser?: { id: number; name: string; email: string; role: string; designation?: string } | null;
   isOpen?: boolean;
   onClose?: () => void;
 }
@@ -53,28 +54,10 @@ interface NavGroup {
   items: NavItem[];
 }
 
-export default function Sidebar({ userRole, isOpen = false, onClose }: SidebarProps) {
+export default function Sidebar({ userRole, currentUser = null, isOpen = false, onClose }: SidebarProps) {
   const pathname = usePathname();
-  const { branding } = useTheme();
+  const { branding, settings } = useTheme();
   const { t } = useLanguage();
-  const [settings, setSettings] = useState<any>(null);
-  const [currentUser, setCurrentUser] = useState<any>(null);
-
-  useEffect(() => {
-    fetch('/api/settings')
-      .then((r) => r.json())
-      .then((d) => {
-        if (d && d.settings) setSettings(d.settings);
-      })
-      .catch(() => {});
-
-    fetch('/api/auth/me')
-      .then((r) => r.json())
-      .then((d) => {
-        if (d && d.user) setCurrentUser(d.user);
-      })
-      .catch(() => {});
-  }, []);
 
   // Strict RBAC: never default to super_admin!
   const effectiveRole = userRole || currentUser?.role || 'staff';
@@ -423,7 +406,7 @@ export default function Sidebar({ userRole, isOpen = false, onClose }: SidebarPr
             <div className="flex items-center gap-1.5 min-w-0">
               <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
               <span className="font-extrabold text-slate-800 dark:text-slate-200 truncate">
-                Port 7001 Active
+                Cloudflare Edge Live
               </span>
             </div>
             <span className="text-[9px] font-black text-emerald-700 dark:text-emerald-400 uppercase bg-emerald-100/70 dark:bg-emerald-950 px-1.5 py-0.5 rounded">

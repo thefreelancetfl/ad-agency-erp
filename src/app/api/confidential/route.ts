@@ -18,6 +18,9 @@ export async function GET() {
     // Check if confidential expenses is enabled in agency settings
     const settings = await db.select().from(agencySettings).limit(1);
     const isEnabled = settings[0]?.enableConfidentialExpenses !== 0;
+    if (!isEnabled) {
+      return NextResponse.json({ error: 'Confidential Expenses module is currently disabled in Settings.' }, { status: 403 });
+    }
 
     const list = await db.select({
       id: confidentialLedger.id,
@@ -88,6 +91,10 @@ export async function POST(req: Request) {
     const user = await getCurrentUser();
     if (!user || user.role !== 'super_admin') {
       return NextResponse.json({ error: 'Unauthorized: Only Super Admin can record confidential expenses.' }, { status: 403 });
+    }
+    const settings = await db.select().from(agencySettings).limit(1);
+    if (settings[0]?.enableConfidentialExpenses === 0) {
+      return NextResponse.json({ error: 'Confidential Expenses module is currently disabled in Settings.' }, { status: 403 });
     }
 
     const { workOrderId, expenseTitle, description, amount, paymentMode, date } = await req.json();

@@ -2,20 +2,37 @@ export const runtime = 'edge';
 
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { runOrders, workOrders, mediaMaster, creatives, agencySettings } from '@/lib/db/schema';
+import { runOrders, workOrders, mediaMaster, creatives, agencySettings, uploadedFiles } from '@/lib/db/schema';
 import { eq, inArray } from 'drizzle-orm';
 import { getCurrentUser } from '@/lib/auth';
 import { sendEmail } from '@/lib/email';
+import { requireModuleEnabled } from '@/lib/module-guard';
+
+function escapeHtml(val: unknown): string {
+  return String(val ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 export async function POST(req: Request) {
   try {
     const user = await getCurrentUser();
-    if (!user || (user.role !== 'super_admin' && user.role !== 'operations_manager' && user.role !== 'staff')) {
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    if (user.role !== 'super_admin' && user.role !== 'operations_manager') {
       return NextResponse.json(
-        { error: 'Unauthorized: Only MD, Branch Managers and Media Managers can approve and dispatch RO emails.' },
+        { error: 'Forbidden: Only Checker roles (MD or Branch Manager) can approve and dispatch RO emails.' },
         { status: 403 }
       );
     }
+    const disabledMc = await requireModuleEnabled('enableMakerChecker', 'Maker-Checker Gate');
+    if (disabledMc) return disabledMc;
+    const disabledEmail = await requireModuleEnabled('enableEmailDispatch', 'Email Dispatch Engine');
+    if (disabledEmail) return disabledEmail;
 
     const { roIds } = await req.json();
 
@@ -54,6 +71,31 @@ export async function POST(req: Request) {
       .leftJoin(workOrders, eq(runOrders.workOrderId, workOrders.id))
       .where(inArray(runOrders.id, roIds));
 
+    // Pre-fetch all creatives for involved workOrders in a single batch query (avoid N+1)
+    const involvedWoIds = Array.from(new Set(targetRos.map((r) => r.workOrderId).filter((v): v is number => Boolean(v))));
+    const allCreativesForWos =
+      involvedWoIds.length > 0
+        ? await db.select().from(creatives).where(inArray(creatives.workOrderId, involvedWoIds))
+        : [];
+    const creativesByWo = new Map<number, typeof allCreativesForWos>();
+    const uploadedFileIds: string[] = [];
+    for (const c of allCreativesForWos) {
+      const existing = creativesByWo.get(c.workOrderId) || [];
+      existing.push(c);
+      creativesByWo.set(c.workOrderId, existing);
+      if (c.fileUrl && c.fileUrl.startsWith('/api/uploads/')) {
+        uploadedFileIds.push(decodeURIComponent(c.fileUrl.replace('/api/uploads/', '')));
+      }
+    }
+
+    const uploadedFileMap = new Map<string, { base64Data: string; mimeType: string }>();
+    if (uploadedFileIds.length > 0) {
+      const uFiles = await db.select().from(uploadedFiles).where(inArray(uploadedFiles.id, uploadedFileIds));
+      for (const f of uFiles) {
+        uploadedFileMap.set(f.id, { base64Data: f.base64Data, mimeType: f.mimeType });
+      }
+    }
+
     let sentCount = 0;
     let failedCount = 0;
     let lastError = '';
@@ -65,10 +107,7 @@ export async function POST(req: Request) {
       if (ro.workOrderId) workOrderIds.add(ro.workOrderId);
 
       // Find matching creative by newspaper language
-      const woCreatives = await db
-        .select()
-        .from(creatives)
-        .where(eq(creatives.workOrderId, ro.workOrderId || 0));
+      const woCreatives = creativesByWo.get(ro.workOrderId || 0) || [];
       const hasCreative = woCreatives.length > 0;
       const matchedCreative = hasCreative
         ? woCreatives.find((c) => (c.language || '').toLowerCase() === (ro.language || 'hindi').toLowerCase()) ||
@@ -77,28 +116,28 @@ export async function POST(req: Request) {
 
       const creativeHtmlRow =
         hasCreative && matchedCreative
-          ? `<tr style="background: #f0fdf4;"><td style="padding: 10px; border: 1px solid #bbf7d0; font-weight: bold; color: #166534;">Creative Artwork:</td><td style="padding: 10px; border: 1px solid #bbf7d0; color: #15803d; font-weight: bold;">✓ ${matchedCreative.fileName} (${matchedCreative.language} Creative Attached)</td></tr>`
+          ? `<tr style="background: #f0fdf4;"><td style="padding: 10px; border: 1px solid #bbf7d0; font-weight: bold; color: #166534;">Creative Artwork:</td><td style="padding: 10px; border: 1px solid #bbf7d0; color: #15803d; font-weight: bold;">✓ ${escapeHtml(matchedCreative.fileName)} (${escapeHtml(matchedCreative.language)} Creative)</td></tr>`
           : `<tr style="background: #fffbeb;"><td style="padding: 10px; border: 1px solid #fde68a; font-weight: bold; color: #b45309;">Creative Artwork:</td><td style="padding: 10px; border: 1px solid #fde68a; color: #b45309; font-weight: bold;">⚠️ Creative Artwork Awaited / Late Creative Mode — Will send creative artwork later (Kindly block & reserve approved space).</td></tr>`;
 
       const htmlBody = `
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #1e293b; max-width: 650px; margin: auto; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; background: #ffffff;">
           <div style="border-bottom: 2px solid #2563eb; padding-bottom: 12px; margin-bottom: 16px;">
-            <h2 style="color: #0f172a; margin: 0; font-size: 20px;">${agencyName}</h2>
-            <p style="margin: 4px 0 0; color: #64748b; font-size: 13px;">${agencyTagline}</p>
+            <h2 style="color: #0f172a; margin: 0; font-size: 20px;">${escapeHtml(agencyName)}</h2>
+            <p style="margin: 4px 0 0; color: #64748b; font-size: 13px;">${escapeHtml(agencyTagline)}</p>
           </div>
 
-          <p>To,<br><strong>The Advertisement Manager / Booking Department</strong><br>${ro.newspaperName}</p>
+          <p>To,<br><strong>The Advertisement Manager / Booking Department</strong><br>${escapeHtml(ro.newspaperName)}</p>
 
           <p>Dear Sir / Madam,</p>
           <p>Please find below the official <strong>Release Order (RO)</strong> for government advertisement publication as per the sanction details:</p>
 
           <table style="width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 13px;">
-            <tr style="background: #f8fafc;"><td style="padding: 10px; border: 1px solid #cbd5e1; font-weight: bold;">RO Number:</td><td style="padding: 10px; border: 1px solid #cbd5e1; color: #2563eb; font-weight: bold;">${ro.roNumber}</td></tr>
-            <tr><td style="padding: 10px; border: 1px solid #cbd5e1; font-weight: bold;">Government Department:</td><td style="padding: 10px; border: 1px solid #cbd5e1;">${ro.departmentName}</td></tr>
-            <tr style="background: #f8fafc;"><td style="padding: 10px; border: 1px solid #cbd5e1; font-weight: bold;">Campaign Subject:</td><td style="padding: 10px; border: 1px solid #cbd5e1;">${ro.subject}</td></tr>
-            <tr><td style="padding: 10px; border: 1px solid #cbd5e1; font-weight: bold;">Mandatory Publication Date:</td><td style="padding: 10px; border: 1px solid #cbd5e1; color: #dc2626; font-weight: bold;">${ro.targetDate} (Strict)</td></tr>
-            <tr style="background: #f8fafc;"><td style="padding: 10px; border: 1px solid #cbd5e1; font-weight: bold;">Size:</td><td style="padding: 10px; border: 1px solid #cbd5e1;">${ro.widthCm || 16} cm (W) × ${ro.heightCm || 25} cm (H) = <strong>${ro.totalSizeSqCm} sq cm</strong></td></tr>
-            <tr><td style="padding: 10px; border: 1px solid #cbd5e1; font-weight: bold;">Position & Print:</td><td style="padding: 10px; border: 1px solid #cbd5e1;">${ro.position} | ${ro.printType}</td></tr>
+            <tr style="background: #f8fafc;"><td style="padding: 10px; border: 1px solid #cbd5e1; font-weight: bold;">RO Number:</td><td style="padding: 10px; border: 1px solid #cbd5e1; color: #2563eb; font-weight: bold;">${escapeHtml(ro.roNumber)}</td></tr>
+            <tr><td style="padding: 10px; border: 1px solid #cbd5e1; font-weight: bold;">Government Department:</td><td style="padding: 10px; border: 1px solid #cbd5e1;">${escapeHtml(ro.departmentName)}</td></tr>
+            <tr style="background: #f8fafc;"><td style="padding: 10px; border: 1px solid #cbd5e1; font-weight: bold;">Campaign Subject:</td><td style="padding: 10px; border: 1px solid #cbd5e1;">${escapeHtml(ro.subject)}</td></tr>
+            <tr><td style="padding: 10px; border: 1px solid #cbd5e1; font-weight: bold;">Mandatory Publication Date:</td><td style="padding: 10px; border: 1px solid #cbd5e1; color: #dc2626; font-weight: bold;">${escapeHtml(ro.targetDate)} (Strict)</td></tr>
+            <tr style="background: #f8fafc;"><td style="padding: 10px; border: 1px solid #cbd5e1; font-weight: bold;">Size:</td><td style="padding: 10px; border: 1px solid #cbd5e1;">${escapeHtml(ro.widthCm || 16)} cm (W) × ${escapeHtml(ro.heightCm || 25)} cm (H) = <strong>${escapeHtml(ro.totalSizeSqCm)} sq cm</strong></td></tr>
+            <tr><td style="padding: 10px; border: 1px solid #cbd5e1; font-weight: bold;">Position & Print:</td><td style="padding: 10px; border: 1px solid #cbd5e1;">${escapeHtml(ro.position)} | ${escapeHtml(ro.printType)}</td></tr>
             ${creativeHtmlRow}
           </table>
 
@@ -111,10 +150,39 @@ export async function POST(req: Request) {
           <p style="margin-top: 24px; font-size: 13px; color: #475569;">
             Regards,<br>
             <strong>Dispatch & Media Operations Team</strong><br>
-            ${agencyName} | Phone: ${agencyPhone} | Email: ${agencyEmail}
+            ${escapeHtml(agencyName)} | Phone: ${escapeHtml(agencyPhone)} | Email: ${escapeHtml(agencyEmail)}
           </p>
         </div>
       `;
+
+      const attachments: Array<{ filename: string; content?: string; path?: string; mimeType?: string }> = [];
+      if (matchedCreative?.fileUrl) {
+        if (matchedCreative.fileUrl.startsWith('data:')) {
+          const dataMatch = matchedCreative.fileUrl.match(/^data:([^;]+);base64,(.+)$/);
+          if (dataMatch) {
+            attachments.push({
+              filename: matchedCreative.fileName,
+              mimeType: dataMatch[1],
+              content: dataMatch[2],
+            });
+          }
+        } else if (matchedCreative.fileUrl.startsWith('/api/uploads/')) {
+          const fid = decodeURIComponent(matchedCreative.fileUrl.replace('/api/uploads/', ''));
+          const stored = uploadedFileMap.get(fid);
+          if (stored) {
+            attachments.push({
+              filename: matchedCreative.fileName,
+              mimeType: stored.mimeType,
+              content: stored.base64Data,
+            });
+          }
+        } else if (matchedCreative.fileUrl.startsWith('https://')) {
+          attachments.push({
+            filename: matchedCreative.fileName,
+            path: matchedCreative.fileUrl,
+          });
+        }
+      }
 
       const mailResult = await sendEmail({
         to: ro.bookingEmail,
@@ -127,6 +195,7 @@ export async function POST(req: Request) {
         webhookSecret: settings?.smtpPass || undefined,
         fromEmail: settings?.smtpFromEmail || settings?.email || undefined,
         fromName: agencyName,
+        ...(attachments.length > 0 ? { attachments } : {}),
       });
 
       activeProvider = mailResult.provider;

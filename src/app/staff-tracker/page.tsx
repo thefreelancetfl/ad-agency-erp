@@ -33,6 +33,7 @@ export default function StaffTrackerPage() {
   const [paperBillNo, setPaperBillNo] = useState('');
   const [paperBillDate, setPaperBillDate] = useState(() => getISTDateAndTime().date);
   const [paperBillAmount, setPaperBillAmount] = useState('');
+  const [uploadingTearSheet, setUploadingTearSheet] = useState(false);
 
   const fetchData = async () => {
     try {
@@ -112,8 +113,10 @@ export default function StaffTrackerPage() {
           tearSheetUrl: tearSheetUrl || undefined,
           newspaperBillNumber: paperBillNo,
           newspaperBillDate: paperBillDate,
-          newspaperBillAmount: Number(paperBillAmount) || activeRo.netPayable || 0,
-          paymentStatus: 'Verified',
+          ...(paperBillAmount && Number(paperBillAmount) > 0
+            ? { newspaperBillAmount: Number(paperBillAmount) }
+            : {}),
+          paymentStatus: isFullNewspaperReceived ? 'Verified' : undefined,
         }),
       });
 
@@ -432,16 +435,47 @@ export default function StaffTrackerPage() {
                   </div>
                 </div>
 
-                {/* Optional Tearsheet Photo Proof URL */}
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Tearsheet Photo Proof URL (Optional)</label>
-                  <input
-                    type="text"
-                    value={tearSheetUrl}
-                    onChange={(e) => setTearSheetUrl(e.target.value)}
-                    placeholder="https://.../tearsheets/ro_scan.jpg"
-                    className="neo-recessed-well w-full p-2 text-xs"
-                  />
+                {/* Optional Tearsheet Photo Proof Upload + URL */}
+                <div className="space-y-1.5">
+                  <label className="block font-semibold text-slate-700">Tearsheet Photo / PDF Proof (Upload or Link)</label>
+                  <div className="flex gap-1.5 items-center">
+                    <input
+                      type="text"
+                      value={tearSheetUrl}
+                      onChange={(e) => setTearSheetUrl(e.target.value)}
+                      placeholder="/api/uploads/... or https://.../ro_scan.jpg"
+                      className="neo-recessed-well flex-1 p-2 text-xs"
+                    />
+                    <label className="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold cursor-pointer shrink-0 inline-flex items-center gap-1">
+                      <Upload className="h-3.5 w-3.5" />
+                      <span>{uploadingTearSheet ? 'Uploading...' : 'Upload File'}</span>
+                      <input
+                        type="file"
+                        accept="image/*,.pdf"
+                        disabled={uploadingTearSheet}
+                        onChange={async (e) => {
+                          const f = e.target.files?.[0];
+                          e.target.value = '';
+                          if (!f) return;
+                          setUploadingTearSheet(true);
+                          try {
+                            const fd = new FormData();
+                            fd.append('file', f);
+                            fd.append('subDir', 'tearsheets');
+                            const upRes = await fetch('/api/upload', { method: 'POST', body: fd });
+                            const upData = await upRes.json();
+                            if (!upRes.ok || !upData?.url) throw new Error(upData.error || 'Upload failed');
+                            setTearSheetUrl(upData.url);
+                          } catch (err: any) {
+                            alert(err.message || 'Tearsheet upload failed');
+                          } finally {
+                            setUploadingTearSheet(false);
+                          }
+                        }}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
                 </div>
 
                 {/* Newspaper Bill Details */}

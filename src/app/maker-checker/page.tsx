@@ -29,16 +29,21 @@ export default function MakerCheckerPage() {
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
   const [agencySettings, setAgencySettings] = useState<any>(null);
+  const [userRole, setUserRole] = useState<string>('');
+
+  const isChecker = userRole === 'super_admin' || userRole === 'operations_manager';
 
   const fetchRos = async () => {
     try {
-      const [roRes, setRes] = await Promise.all([
+      const [roRes, setRes, meRes] = await Promise.all([
         fetch('/api/ros').then((r) => r.json()),
         fetch('/api/settings').then((r) => r.json()).catch(() => ({ settings: null })),
+        fetch('/api/auth/me').then((r) => r.json()).catch(() => ({ user: null })),
       ]);
       const list = roRes.runOrders || [];
       setRos(list);
       setAgencySettings(setRes?.settings || null);
+      if (meRes?.user?.role) setUserRole(meRes.user.role);
 
       const unsent = list.filter((r: any) => r.emailStatus !== 'Sent').map((r: any) => r.id);
       setSelectedIds(unsent);
@@ -87,6 +92,10 @@ export default function MakerCheckerPage() {
           agencyPhone,
           agencyEmail,
           agencyGst,
+          logoUrl: agencySettings?.logoUrl || undefined,
+          letterheadHeaderUrl: agencySettings?.letterheadHeaderUrl || undefined,
+          letterheadFooterUrl: agencySettings?.letterheadFooterUrl || undefined,
+          letterheadWatermarkUrl: agencySettings?.letterheadWatermarkUrl || undefined,
           roNumber: ro.roNumber,
           date: ro.createdAt ? new Date(ro.createdAt).toLocaleDateString('en-GB') : new Date().toLocaleDateString('en-GB'),
           newspaperName: ro.newspaperName || 'Newspaper',
@@ -195,14 +204,21 @@ export default function MakerCheckerPage() {
               <span>{downloadingRos ? 'Generating PDFs...' : `Download All Approved ROs (${selectedIds.length})`}</span>
             </button>
 
-            <button
-              onClick={() => setConfirmModalOpen(true)}
-              disabled={dispatching || selectedIds.length === 0}
-              className="neo-btn-primary inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-extrabold shadow-md disabled:opacity-50 transition cursor-pointer"
-            >
-              <Send className="h-4 w-4" />
-              <span>{dispatching ? 'Sending Emails...' : `Authorize & Dispatch (${selectedIds.length})`}</span>
-            </button>
+            {isChecker ? (
+              <button
+                onClick={() => setConfirmModalOpen(true)}
+                disabled={dispatching || selectedIds.length === 0}
+                className="neo-btn-primary inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-extrabold shadow-md disabled:opacity-50 transition cursor-pointer"
+              >
+                <Send className="h-4 w-4" />
+                <span>{dispatching ? 'Sending Emails...' : `Authorize & Dispatch (${selectedIds.length})`}</span>
+              </button>
+            ) : (
+              <span className="px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-extrabold inline-flex items-center gap-1.5">
+                <ShieldCheck className="h-4 w-4 text-amber-600" />
+                <span>Maker Review Mode • Awaiting Checker Approval</span>
+              </span>
+            )}
           </div>
         </div>
 

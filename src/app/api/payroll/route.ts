@@ -6,6 +6,7 @@ import { attendance, leaves, salaries, users } from '@/lib/db/schema';
 import { eq, desc, like, and } from 'drizzle-orm';
 import { getCurrentUser } from '@/lib/auth';
 import { getISTDateAndTime, parseMonthRange } from '@/lib/timezone';
+import { requireModuleEnabled } from '@/lib/module-guard';
 
 export async function GET(req: Request) {
   try {
@@ -13,6 +14,8 @@ export async function GET(req: Request) {
     if (!currentUser) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    const disabled = await requireModuleEnabled('enableHrPayroll', 'HR Payroll');
+    if (disabled) return disabled;
 
     const { searchParams } = new URL(req.url);
     const month = searchParams.get('month') || 'November 2026';
@@ -66,22 +69,25 @@ export async function POST(req: Request) {
     if (!currentUser || (currentUser.role !== 'super_admin' && currentUser.role !== 'accountant')) {
       return NextResponse.json({ error: 'Unauthorized: Only MD and Accountant can process payroll.' }, { status: 403 });
     }
+    const disabled = await requireModuleEnabled('enableHrPayroll', 'HR Payroll');
+    if (disabled) return disabled;
 
     const body = await req.json();
     const month = typeof body.month === 'string' && body.month.trim() ? body.month.trim() : 'December 2026';
     const { prefix, daysInMonth } = parseMonthRange(month);
 
-    const [activeUsers, monthAttendance, monthApprovedLeaves] = await Promise.all([
+    const [activeUsers, monthAttendance, monthApprovedLeaves, existingSalariesForMonth] = await Promise.all([
       db.select().from(users).where(eq(users.isActive, 1)),
       db.select().from(attendance).where(like(attendance.date, `${prefix}%`)),
       db.select().from(leaves).where(and(eq(leaves.status, 'Approved'), like(leaves.startDate, `${prefix}%`))),
+      db.select({ userId: salaries.userId }).from(salaries).where(eq(salaries.month, month)),
     ]);
 
+    const existingUserIds = new Set(existingSalariesForMonth.map((s) => s.userId));
     let count = 0;
 
     for (const u of activeUsers) {
-      const existing = await db.select().from(salaries).where(eq(salaries.userId, u.id));
-      const alreadyForMonth = existing.find((s) => s.month === month);
+      const alreadyForMonth = existingUserIds.has(u.id);
 
       if (!alreadyForMonth) {
         const gross = Number(u.salary) || 35000.0;
@@ -148,6 +154,8 @@ export async function PUT(req: Request) {
     if (!currentUser || (currentUser.role !== 'super_admin' && currentUser.role !== 'accountant')) {
       return NextResponse.json({ error: 'Unauthorized: Only MD and Accountant can disburse salaries.' }, { status: 403 });
     }
+    const disabled = await requireModuleEnabled('enableHrPayroll', 'HR Payroll');
+    if (disabled) return disabled;
 
     const body = await req.json();
     const salaryId = Number(body.id);

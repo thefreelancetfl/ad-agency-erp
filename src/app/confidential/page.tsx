@@ -297,7 +297,7 @@ export default function ConfidentialPage() {
             </span>
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50/70 border-b border-slate-100 text-slate-400 uppercase text-[10px] font-extrabold">
                 <tr>
@@ -332,6 +332,27 @@ export default function ConfidentialPage() {
                 )}
               </tbody>
             </table>
+          </div>
+
+          {/* Mobile Ledger Cards */}
+          <div className="md:hidden p-3 space-y-2.5">
+            {loading ? (
+              <div className="py-6 text-center text-xs text-slate-400">Decrypting ledger...</div>
+            ) : data?.expenses?.length === 0 ? (
+              <div className="py-6 text-center text-xs text-slate-400">No confidential expenses recorded yet.</div>
+            ) : (
+              data?.expenses?.map((ex: any) => (
+                <div key={ex.id} className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="font-extrabold text-blue-600">{ex.woNumber}</span>
+                    <span className="font-black text-amber-700 text-sm">₹{Number(ex.amount).toLocaleString('en-IN')}</span>
+                  </div>
+                  <div className="font-bold text-slate-900">{ex.expenseTitle}</div>
+                  {ex.description && <div className="text-[11px] text-slate-600">{ex.description}</div>}
+                  <div className="text-[10px] text-slate-400 font-medium">{ex.date} • {ex.paymentMode}</div>
+                </div>
+              ))
+            )}
           </div>
         </div>
       </div>

@@ -27,35 +27,26 @@ import { useTheme } from '@/components/ThemeProvider';
 
 export default function AgencyPublicFrontpage() {
   const { lang, toggleLanguage } = useLanguage();
-  const { branding } = useTheme();
+  const { branding, settings } = useTheme();
   const [currentUser, setCurrentUser] = useState<any>(null);
-  const [settings, setSettings] = useState<any>(null);
 
   useEffect(() => {
-    // Check if user is already logged in
+    // Check if user is already logged in (returns HTTP 200 whether signed in or not)
     fetch('/api/auth/me')
       .then((res) => (res.ok ? res.json() : null))
       .then((d) => {
         if (d && d.user) setCurrentUser(d.user);
       })
       .catch(() => {});
-
-    // Fetch custom agency branding/settings
-    fetch('/api/settings')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((d) => {
-        if (d && d.settings) setSettings(d.settings);
-      })
-      .catch(() => {});
   }, []);
 
   const rawBrand = branding?.brandName && branding.brandName !== 'National Media ERP' ? branding.brandName : 'Ad Agency Software';
-  const agencyName = settings?.agencyLegalName || settings?.agencyName || rawBrand;
-  const tagline = settings?.officialTagline || branding?.tagline || 'Government Directorate & CBC/DAVP Empanelled Advertising Agency';
-  const phone = settings?.contactPhone || '+91 755 2468000 / +91 98260 12345';
-  const email = settings?.officialEmail || 'contact@nationalmedia.in';
-  const address = settings?.registeredAddress || 'Plot 42, Zone-1, Press Complex, MP Nagar, Bhopal - 462011';
-  const gstin = settings?.gstinNumber || '23AAACR1234F1Z9';
+  const agencyName = settings?.agencyName || rawBrand;
+  const tagline = settings?.tagline || branding?.tagline || 'Government Directorate & CBC/DAVP Empanelled Advertising Agency';
+  const phone = settings?.phone || '+91 755 2468000 / +91 98260 12345';
+  const email = settings?.email || 'contact@nationalmedia.in';
+  const address = settings?.address || 'Plot 42, Zone-1, Press Complex, MP Nagar, Bhopal - 462011';
+  const gstin = settings?.gstNumber || '23AAACR1234F1Z9';
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 selection:bg-purple-500 selection:text-white relative overflow-x-hidden">

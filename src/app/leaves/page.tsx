@@ -159,32 +159,53 @@ export default function LeavesPage() {
           </div>
         )}
 
-        {/* Leave Balance Overview Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="neo-glass-card p-3.5 space-y-1">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Casual Leave (CL)</span>
-            <div className="text-xl font-black text-blue-700">8 / 12</div>
-            <span className="text-[10px] text-emerald-600 block font-semibold">4 Days Available</span>
-          </div>
+        {/* Dynamic Leave Balance Overview Cards computed from D1 Approved Leaves */}
+        {(() => {
+          const myApproved = leavesList.filter(
+            (l) => l.status === 'Approved' && (!currentUser?.id || l.userId === currentUser.id)
+          );
+          const clUsed = myApproved
+            .filter((l) => /casual|cl/i.test(l.leaveType || ''))
+            .reduce((s, l) => s + (Number(l.daysCount) || 0), 0);
+          const slUsed = myApproved
+            .filter((l) => /sick|sl/i.test(l.leaveType || ''))
+            .reduce((s, l) => s + (Number(l.daysCount) || 0), 0);
+          const elUsed = myApproved
+            .filter((l) => /earned|paid|el/i.test(l.leaveType || ''))
+            .reduce((s, l) => s + (Number(l.daysCount) || 0), 0);
 
-          <div className="neo-glass-card p-3.5 space-y-1">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Sick Leave (SL)</span>
-            <div className="text-xl font-black text-purple-700">10 / 12</div>
-            <span className="text-[10px] text-emerald-600 block font-semibold">2 Days Available</span>
-          </div>
+          const clRem = Math.max(0, 12 - clUsed);
+          const slRem = Math.max(0, 12 - slUsed);
+          const elRem = Math.max(0, 18 - elUsed);
 
-          <div className="neo-glass-card p-3.5 space-y-1">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Earned Leaves (EL)</span>
-            <div className="text-xl font-black text-emerald-700">15 / 18</div>
-            <span className="text-[10px] text-emerald-600 block font-semibold">3 Days Available</span>
-          </div>
+          return (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="neo-glass-card p-3.5 space-y-1">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Casual Leave (CL)</span>
+                <div className="text-xl font-black text-blue-700">{clRem} / 12</div>
+                <span className="text-[10px] text-emerald-600 block font-semibold">{clUsed} Used • {clRem} Available</span>
+              </div>
 
-          <div className="neo-glass-card p-3.5 space-y-1">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Pending Requests</span>
-            <div className="text-xl font-black text-amber-700">{pendingLeaves.length}</div>
-            <span className="text-[10px] text-amber-600 block font-semibold">Awaiting Approval</span>
-          </div>
-        </div>
+              <div className="neo-glass-card p-3.5 space-y-1">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Sick Leave (SL)</span>
+                <div className="text-xl font-black text-purple-700">{slRem} / 12</div>
+                <span className="text-[10px] text-emerald-600 block font-semibold">{slUsed} Used • {slRem} Available</span>
+              </div>
+
+              <div className="neo-glass-card p-3.5 space-y-1">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Earned Leaves (EL)</span>
+                <div className="text-xl font-black text-emerald-700">{elRem} / 18</div>
+                <span className="text-[10px] text-emerald-600 block font-semibold">{elUsed} Used • {elRem} Available</span>
+              </div>
+
+              <div className="neo-glass-card p-3.5 space-y-1">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Pending Requests</span>
+                <div className="text-xl font-black text-amber-700">{pendingLeaves.length}</div>
+                <span className="text-[10px] text-amber-600 block font-semibold">Awaiting Approval</span>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Manager/Admin Pending Approvals Gate */}
         {isManagerOrAdmin && pendingLeaves.length > 0 && (

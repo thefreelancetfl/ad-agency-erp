@@ -732,7 +732,7 @@ export default function PitchDeckPage() {
                 </div>
 
                 <div className="p-3.5 rounded-2xl bg-slate-950/90 border border-white/10 font-mono text-[11px] space-y-1.5">
-                  <div className="text-slate-400">// Encrypted Cloud Record</div>
+                  <div className="text-slate-400">{'// Encrypted Cloud Record'}</div>
                   <div className="text-pink-300 truncate">enc: 9f8a4c2e19b7d031f2a6c... [Locked to MD]</div>
                   <div className="text-emerald-300 font-bold">→ Live MD View: Real Net Agency Profit Unlocked ✓</div>
                 </div>
@@ -824,7 +824,7 @@ export default function PitchDeckPage() {
                   <ul className="text-xs sm:text-sm text-slate-300 space-y-1.5 list-disc pl-5">
                     <li>Executive dashboards, charts, and AES-256 profit insights for MD.</li>
                     <li>Fast mobile interface for GPS selfie attendance and RO approvals.</li>
-                    <li>Instant 1-click demo login across all 4 roles for client walkthroughs.</li>
+                    <li>Secure 4-role workspace isolation across MD, Branch Manager, Media Manager &amp; Accountant.</li>
                   </ul>
                 </div>
               </div>

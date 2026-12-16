@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -25,18 +25,8 @@ export default function MobileBottomNav({
   onOpenMore,
 }: MobileBottomNavProps) {
   const pathname = usePathname();
-  const { branding } = useTheme();
+  const { branding, settings } = useTheme();
   const { t } = useLanguage();
-  const [settings, setSettings] = useState<any>(null);
-
-  useEffect(() => {
-    fetch('/api/settings')
-      .then((r) => r.json())
-      .then((d) => {
-        if (d && d.settings) setSettings(d.settings);
-      })
-      .catch(() => {});
-  }, []);
 
   // When the sidebar is open on mobile, hide the bottom bar so it never overlaps or clashes!
   if (sidebarOpen) {

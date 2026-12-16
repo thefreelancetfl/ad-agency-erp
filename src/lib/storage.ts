@@ -1,10 +1,36 @@
+import { db } from '@/lib/db';
+import { agencySettings, uploadedFiles } from '@/lib/db/schema';
+
 export interface UploadResult {
+  id: string;
   url: string;
   fileName: string;
+  mimeType: string;
   size: number;
+  storage: 'r2_binding' | 'r2_s3' | 'd1';
 }
 
-function uint8ToBase64(bytes: Uint8Array): string {
+interface R2BucketLike {
+  put: (
+    key: string,
+    value: ArrayBuffer | Uint8Array | string,
+    options?: { httpMetadata?: { contentType?: string } }
+  ) => Promise<unknown>;
+  get: (key: string) => Promise<{ arrayBuffer: () => Promise<ArrayBuffer>; httpMetadata?: { contentType?: string } } | null>;
+}
+
+export function getR2BucketBinding(): R2BucketLike | null {
+  try {
+    const ctx = (globalThis as Record<symbol, unknown>)[Symbol.for('__cloudflare-request-context__')] as
+      | { env?: { R2_BUCKET?: R2BucketLike } }
+      | undefined;
+    return ctx?.env?.R2_BUCKET || null;
+  } catch {
+    return null;
+  }
+}
+
+export function uint8ToBase64(bytes: Uint8Array): string {
   let binary = '';
   const chunkSize = 0x8000;
   for (let i = 0; i < bytes.length; i += chunkSize) {
@@ -87,39 +113,98 @@ async function uploadObjectToR2(
 }
 
 /**
- * Persists an uploaded File cleanly:
- * 1) Performs real AWS SigV4 PUT to Cloudflare R2 when R2 credentials are configured,
- * 2) Otherwise encodes safely as Data URI for serverless Edge storage.
+ * Persists an uploaded file reliably:
+ * 1) Uses Cloudflare R2 Binding (`env.R2_BUCKET`) if bound on Cloudflare Pages,
+ * 2) Otherwise uses AWS SigV4 PUT to Cloudflare R2 when env vars or Settings R2 keys exist,
+ * 3) Otherwise stores cleanly in `uploaded_files` D1 table (<= 700 KB per file to respect SQLite row bounds)
+ *    and serves via authenticated `/api/uploads/[id]` so links never 404.
  */
-export async function saveUploadedFile(file: File, subDir: string = 'general'): Promise<UploadResult> {
+export async function saveUploadedFile(
+  file: File,
+  subDir: string = 'general',
+  uploadedByUserId?: number
+): Promise<UploadResult> {
   const bytes = new Uint8Array(await file.arrayBuffer());
   const mime = file.type || 'application/octet-stream';
-  const r2AccountId = process.env.CLOUDFLARE_R2_ACCOUNT_ID;
-  const r2Bucket = process.env.CLOUDFLARE_R2_BUCKET_NAME;
-  const r2AccessKeyId = process.env.CLOUDFLARE_R2_ACCESS_KEY_ID;
-  const r2SecretAccessKey = process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY;
+  const safeSubDir = subDir.replace(/[^a-zA-Z0-9_-]/g, '') || 'general';
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_') || 'document.bin';
+  const fileId = `${Date.now()}_${crypto.randomUUID().slice(0, 8)}_${safeName}`;
+  const objectKey = `${safeSubDir}/${fileId}`;
 
-  const timestamp = Date.now();
-  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-  const storedFileName = `${timestamp}_${safeName}`;
-  const objectKey = `${subDir}/${storedFileName}`;
-
-  if (r2AccountId && r2Bucket && r2AccessKeyId && r2SecretAccessKey) {
-    await uploadObjectToR2(r2AccountId, r2Bucket, r2AccessKeyId, r2SecretAccessKey, objectKey, bytes, mime);
-    const publicDomain = (
-      process.env.CLOUDFLARE_R2_PUBLIC_DOMAIN || `https://${r2Bucket}.${r2AccountId}.r2.cloudflarestorage.com`
-    ).replace(/\/$/, '');
+  // 1. Native Cloudflare R2 Binding
+  const r2Binding = getR2BucketBinding();
+  if (r2Binding) {
+    await r2Binding.put(objectKey, bytes, { httpMetadata: { contentType: mime } });
     return {
-      url: `${publicDomain}/${objectKey}`,
+      id: `r2:${objectKey}`,
+      url: `/api/uploads/${encodeURIComponent(`r2:${objectKey}`)}`,
       fileName: file.name,
+      mimeType: mime,
       size: file.size,
+      storage: 'r2_binding',
     };
   }
 
-  const base64 = uint8ToBase64(bytes);
-  return {
-    url: `data:${mime};base64,${base64}`,
+  // 2. SigV4 R2 (from env vars or agency_settings DB)
+  let r2AccountId = process.env.CLOUDFLARE_R2_ACCOUNT_ID || '';
+  let r2Bucket = process.env.CLOUDFLARE_R2_BUCKET_NAME || '';
+  let r2AccessKeyId = process.env.CLOUDFLARE_R2_ACCESS_KEY_ID || '';
+  let r2SecretAccessKey = process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY || '';
+  let r2PublicDomain = process.env.CLOUDFLARE_R2_PUBLIC_DOMAIN || '';
+
+  if (!r2AccountId || !r2Bucket || !r2AccessKeyId || !r2SecretAccessKey) {
+    try {
+      const s = await db.select().from(agencySettings).limit(1);
+      if (s[0]?.r2AccountId && s[0]?.r2BucketName && s[0]?.r2AccessKeyId && s[0]?.r2SecretAccessKey) {
+        r2AccountId = s[0].r2AccountId;
+        r2Bucket = s[0].r2BucketName;
+        r2AccessKeyId = s[0].r2AccessKeyId;
+        r2SecretAccessKey = s[0].r2SecretAccessKey;
+        r2PublicDomain = s[0].r2PublicDomain || '';
+      }
+    } catch {
+      // Fallback safely to D1 upload table
+    }
+  }
+
+  if (r2AccountId && r2Bucket && r2AccessKeyId && r2SecretAccessKey) {
+    await uploadObjectToR2(r2AccountId, r2Bucket, r2AccessKeyId, r2SecretAccessKey, objectKey, bytes, mime);
+    const domain = (r2PublicDomain || `https://${r2Bucket}.${r2AccountId}.r2.cloudflarestorage.com`).replace(/\/$/, '');
+    return {
+      id: objectKey,
+      url: `${domain}/${objectKey}`,
+      fileName: file.name,
+      mimeType: mime,
+      size: file.size,
+      storage: 'r2_s3',
+    };
+  }
+
+  // 3. D1 uploaded_files table fallback (strict <= 700KB check for SQLite 1MB row safety)
+  if (bytes.byteLength > 700 * 1024) {
+    throw new Error(
+      `File "${file.name}" (${Math.round(bytes.byteLength / 1024)} KB) exceeds 700 KB serverless DB limit. Configure R2 credentials in Agency Settings for multi-MB uploads, or compress under 700 KB.`
+    );
+  }
+
+  const base64Data = uint8ToBase64(bytes);
+  await db.insert(uploadedFiles).values({
+    id: fileId,
+    subDir: safeSubDir,
     fileName: file.name,
-    size: file.size,
+    mimeType: mime,
+    sizeBytes: file.size || bytes.byteLength,
+    base64Data,
+    uploadedByUserId: uploadedByUserId ?? null,
+    createdAt: new Date().toISOString(),
+  });
+
+  return {
+    id: fileId,
+    url: `/api/uploads/${encodeURIComponent(fileId)}`,
+    fileName: file.name,
+    mimeType: mime,
+    size: file.size || bytes.byteLength,
+    storage: 'd1',
   };
 }

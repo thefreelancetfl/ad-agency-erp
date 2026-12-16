@@ -3,9 +3,10 @@ export const runtime = 'edge';
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { workOrders, creatives, runOrders } from '@/lib/db/schema';
-import { desc, eq } from 'drizzle-orm';
+import { desc } from 'drizzle-orm';
 import { getCurrentUser } from '@/lib/auth';
 import { getISTDateAndTime } from '@/lib/timezone';
+import { requireModuleEnabled } from '@/lib/module-guard';
 
 export async function GET() {
   try {
@@ -13,31 +14,49 @@ export async function GET() {
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    const disabled = await requireModuleEnabled('enableWorkOrders', 'Work Orders');
+    if (disabled) return disabled;
 
-    const list = await db.select().from(workOrders).orderBy(desc(workOrders.id));
+    const [list, allCreatives, allRos] = await Promise.all([
+      db.select().from(workOrders).orderBy(desc(workOrders.id)),
+      db.select().from(creatives),
+      db.select().from(runOrders),
+    ]);
+
+    const creativesByWo = new Map<number, typeof allCreatives>();
+    for (const c of allCreatives) {
+      const arr = creativesByWo.get(c.workOrderId) || [];
+      arr.push(c);
+      creativesByWo.set(c.workOrderId, arr);
+    }
+
+    const rosByWo = new Map<number, typeof allRos>();
+    for (const r of allRos) {
+      const arr = rosByWo.get(r.workOrderId) || [];
+      arr.push(r);
+      rosByWo.set(r.workOrderId, arr);
+    }
+
     const isStaff = user.role === 'staff';
+    const results = list.map((wo) => {
+      const woCreatives = creativesByWo.get(wo.id) || [];
+      const woRos = rosByWo.get(wo.id) || [];
 
-    const results = await Promise.all(
-      list.map(async (wo) => {
-        const woCreatives = await db.select().from(creatives).where(eq(creatives.workOrderId, wo.id));
-        const woRos = await db.select().from(runOrders).where(eq(runOrders.workOrderId, wo.id));
+      const totalGross = isStaff ? null : woRos.reduce((acc, r) => acc + r.grossAmount, 0);
+      const totalNetPayable = isStaff ? null : woRos.reduce((acc, r) => acc + r.netPayable, 0);
+      const totalDiscount = isStaff ? null : woRos.reduce((acc, r) => acc + r.discountAmount, 0);
 
-        const totalGross = isStaff ? null : woRos.reduce((acc, r) => acc + r.grossAmount, 0);
-        const totalNetPayable = isStaff ? null : woRos.reduce((acc, r) => acc + r.netPayable, 0);
-        const totalDiscount = isStaff ? null : woRos.reduce((acc, r) => acc + r.discountAmount, 0);
-
-        return {
-          ...wo,
-          govtGrossBudget: isStaff ? null : wo.govtGrossBudget,
-          creativesCount: woCreatives.length,
-          creatives: woCreatives,
-          rosCount: woRos.length,
-          totalGross,
-          totalNetPayable,
-          totalDiscount,
-        };
-      })
-    );
+      return {
+        ...wo,
+        govtGrossBudget: isStaff ? null : wo.govtGrossBudget,
+        creativesCount: woCreatives.length,
+        creatives: woCreatives,
+        rosCount: woRos.length,
+        totalGross,
+        totalNetPayable,
+        totalDiscount,
+      };
+    });
 
     return NextResponse.json({ workOrders: results });
   } catch (error: unknown) {
@@ -55,6 +74,8 @@ export async function POST(req: Request) {
         { status: 403 }
       );
     }
+    const disabled = await requireModuleEnabled('enableWorkOrders', 'Work Orders');
+    if (disabled) return disabled;
 
     const body = await req.json();
     const istToday = getISTDateAndTime().date;

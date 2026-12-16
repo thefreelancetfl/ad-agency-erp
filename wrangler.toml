@@ -7,3 +7,12 @@ pages_build_output_dir = ".vercel/output/static"
 binding = "DB"
 database_name = "ad-agency-db"
 database_id = "77da9568-f421-4d7e-a21e-df6b9d065c4f"
+
+# Optional Cloudflare KV & R2 bindings (uncomment after creating in Cloudflare Dashboard)
+# [[kv_namespaces]]
+# binding = "SELFIE_KV"
+# id = "<your-kv-namespace-id>"
+#
+# [[r2_buckets]]
+# binding = "R2_BUCKET"
+# bucket_name = "ad-agency-media"

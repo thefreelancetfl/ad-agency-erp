@@ -6,6 +6,7 @@ import { mediaMaster, rateCards } from '@/lib/db/schema';
 import { getCurrentUser } from '@/lib/auth';
 import { getISTDateAndTime } from '@/lib/timezone';
 import { eq } from 'drizzle-orm';
+import { requireModuleEnabled } from '@/lib/module-guard';
 
 export async function POST(req: Request) {
   try {
@@ -13,6 +14,8 @@ export async function POST(req: Request) {
     if (!user || (user.role !== 'super_admin' && user.role !== 'operations_manager' && user.role !== 'staff')) {
       return NextResponse.json({ error: 'Unauthorized: Only MD, Branch Managers and Media Managers can import media data.' }, { status: 403 });
     }
+    const disabled = await requireModuleEnabled('enableMediaMaster', 'Media Master');
+    if (disabled) return disabled;
 
     const { items } = await req.json();
 
@@ -39,18 +42,34 @@ export async function POST(req: Request) {
 
       if (existing.length > 0) {
         const paperId = existing[0].id;
-        await db.update(mediaMaster).set({
-          newspaperName: name,
-          bookingEmail: email,
-          edition: edition,
-          language: language,
-          defaultAgencyDiscountPct: discount,
-        }).where(eq(mediaMaster.id, paperId));
+        const canEditRates = user.role !== 'staff';
+        await db
+          .update(mediaMaster)
+          .set({
+            newspaperName: name,
+            bookingEmail: email,
+            edition,
+            language,
+            ...(item.stateCode ? { stateCode: String(item.stateCode) } : {}),
+            ...(item.contactNumber || item.phone ? { contactNumber: String(item.contactNumber || item.phone) } : {}),
+            ...(item.contactPerson ? { contactPerson: String(item.contactPerson) } : {}),
+            ...(canEditRates ? { defaultAgencyDiscountPct: discount } : {}),
+          })
+          .where(eq(mediaMaster.id, paperId));
 
-        await db.update(rateCards).set({
-          baseRateSqCm: baseRate,
-          updatedAt: new Date().toISOString(),
-        }).where(eq(rateCards.newspaperId, paperId));
+        if (canEditRates) {
+          await db
+            .update(rateCards)
+            .set({
+              baseRateSqCm: baseRate,
+              colorPremiumPct: item.colorPremiumPct !== undefined ? Number(item.colorPremiumPct) : 25.0,
+              frontPagePremiumPct: item.frontPagePremiumPct !== undefined ? Number(item.frontPagePremiumPct) : 50.0,
+              backPagePremiumPct: item.backPagePremiumPct !== undefined ? Number(item.backPagePremiumPct) : 25.0,
+              page3PremiumPct: item.page3PremiumPct !== undefined ? Number(item.page3PremiumPct) : 25.0,
+              updatedAt: new Date().toISOString(),
+            })
+            .where(eq(rateCards.newspaperId, paperId));
+        }
 
         updatedCount++;
       } else {

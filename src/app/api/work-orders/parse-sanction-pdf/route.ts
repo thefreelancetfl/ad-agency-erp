@@ -6,6 +6,7 @@ import { mediaMaster, rateCards } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 import { getCurrentUser } from '@/lib/auth';
 import { getISTDateAndTime, getISTFutureDate } from '@/lib/timezone';
+import { requireModuleEnabled } from '@/lib/module-guard';
 
 async function extractPdfTextWithDecompression(buffer: ArrayBuffer): Promise<string> {
   const rawBytes = new Uint8Array(buffer);
@@ -66,7 +67,7 @@ interface ExcelStructuredHints {
   diaryNumber?: string;
   newspaperHints: string[];
   positionHint?: string;
-  printTypeHint?: 'Color' | 'B/W';
+  printTypeHint?: 'Color' | 'B&W';
 }
 
 function extractFromExcelRows(rows: unknown[]): ExcelStructuredHints {
@@ -77,6 +78,8 @@ function extractFromExcelRows(rows: unknown[]): ExcelStructuredHints {
 
   const applyPair = (rawKey: string, rawVal: string) => {
     const key = rawKey.trim().toLowerCase();
+    if (!rawVal) return;
+
     const val = rawVal.trim();
     if (!val) return;
 
@@ -113,7 +116,7 @@ function extractFromExcelRows(rows: unknown[]): ExcelStructuredHints {
     } else if (!hints.positionHint && /(position|page|placement|पृष्ठ)/i.test(key)) {
       hints.positionHint = val;
     } else if (!hints.printTypeHint && /(color|colour|print|b\/w|bw|प्रिंट)/i.test(key)) {
-      if (/(b\/w|bw|black|white|ब्लैक)/i.test(val)) hints.printTypeHint = 'B/W';
+      if (/(b\/w|b&w|bw|black|white|ब्लैक)/i.test(val)) hints.printTypeHint = 'B&W';
       else if (/(color|colour|कलर)/i.test(val)) hints.printTypeHint = 'Color';
     }
   };
@@ -176,6 +179,9 @@ export async function POST(req: Request) {
     if (currentUser.role !== 'super_admin' && currentUser.role !== 'operations_manager' && currentUser.role !== 'staff') {
       return NextResponse.json({ error: 'Forbidden: Only MD, Branch Managers and Media Managers can parse sanction orders.' }, { status: 403 });
     }
+    const disabled = await requireModuleEnabled('enableWorkOrders', 'Work Orders');
+    if (disabled) return disabled;
+
     const contentType = req.headers.get('content-type') || '';
     let fileName = 'Govt_Sanction_Order.pdf';
     let fileText = '';
@@ -188,6 +194,16 @@ export async function POST(req: Request) {
       if (file) {
         fileName = file.name;
         const lowerUploadName = fileName.toLowerCase();
+        if (/\.(png|jpe?g|webp|gif|bmp|tiff?)$/i.test(lowerUploadName)) {
+          return NextResponse.json(
+            {
+              error:
+                'Scanned image files (.png/.jpg) have no embedded text. Please extract text with your mobile camera (Google Lens / Live Text) or AI and click "Paste Camera / AI Text", or upload a searchable PDF / Excel file.',
+              requiresOcr: true,
+            },
+            { status: 422 }
+          );
+        }
         try {
           if (lowerUploadName.endsWith('.csv') || lowerUploadName.endsWith('.txt')) {
             fileText = await file.text();
@@ -359,14 +375,15 @@ export async function POST(req: Request) {
       return paperSearchCorpus.includes(nLower) || lowerName.includes(nLower.replace(/\s+/g, '_'));
     });
 
-    // If no specific newspaper names appeared in raw stream (e.g. scanned/compressed PDF), default to active empanelled papers
-    if (matchedPapers.length === 0) {
+    // Only include default demo newspapers when using the explicit Sample DIPR button; never invent newspapers on real scans
+    const isExplicitDemo = lowerName === 'dipr_mp_sanction_order_9104.pdf';
+    if (matchedPapers.length === 0 && isExplicitDemo) {
       matchedPapers = allPapers.slice(0, 5);
     }
 
     const suggestedNewspapers = matchedPapers.map((p, idx) => {
       const rate = allRates.find((r) => r.newspaperId === p.id);
-      let position = excelHints.positionHint || 'Inside Page';
+      let position = excelHints.positionHint || 'Any / Inside Page';
       if (!excelHints.positionHint) {
         if (lowerText.includes('front page') && idx === 0) position = 'Front Page';
         else if (idx === 0) position = 'Front Page';
@@ -396,6 +413,10 @@ export async function POST(req: Request) {
       success: true,
       fileName,
       sourceType,
+      warning:
+        suggestedNewspapers.length === 0
+          ? 'No newspaper names were automatically matched in this document. Please select approved newspapers manually on the Work Order screen.'
+          : undefined,
       extractedData: {
         woNumber,
         stateCode,

@@ -57,6 +57,25 @@ db.exec(`
     transaction_ref TEXT,
     created_at TEXT NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS attendance_selfies (
+    id TEXT PRIMARY KEY,
+    attendance_id INTEGER REFERENCES attendance(id),
+    image_data TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS uploaded_files (
+    id TEXT PRIMARY KEY,
+    sub_dir TEXT DEFAULT 'general',
+    file_name TEXT NOT NULL,
+    mime_type TEXT NOT NULL,
+    size_bytes INTEGER NOT NULL,
+    base64_data TEXT NOT NULL,
+    uploaded_by_user_id INTEGER,
+    created_at TEXT NOT NULL
+  );
 `);
 
 const safeExec = (sql) => {
@@ -94,8 +113,8 @@ if (!checkDelhi) {
     INSERT INTO users (name, email, password_hash, role, phone, designation, branch, department, salary, joining_date, is_active, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, datetime('now'))
   `);
-  // Password is same bcrypt hash for demo: Admin@123
-  const hash = '$2a$10$wJ5i3m0/mK9k2t8uY5fC8.8L4eW2V3U4T5S6R7Q8P9O0N1M2L3K4J';
+  const bcrypt = require('bcryptjs');
+  const hash = bcrypt.hashSync('Admin@123', 10);
   insertUser.run('Vikram Malhotra', 'delhi.manager@nationalmedia.in', hash, 'operations_manager', '+91 98110 44556', 'Regional Branch Manager', 'Delhi NCR Branch', 'Regional Operations', 75000.0, '2023-04-15');
   insertUser.run('Priya Sharma', 'priya.creative@nationalmedia.in', hash, 'staff', '+91 97550 88991', 'Senior Creative Designer', 'Head Office (Bhopal)', 'Creative Cell', 42000.0, '2024-01-10');
   insertUser.run('Rahul Verma', 'rahul.indore@nationalmedia.in', hash, 'staff', '+91 99260 12345', 'Field Client Liaison', 'Indore Branch', 'Field Operations', 30000.0, '2024-06-01');

@@ -17,18 +17,29 @@ import {
 } from 'lucide-react';
 import { generatePayslipPdf } from '@/lib/pdfGenerator';
 
-const MONTHS = [
-  'November 2026',
-  'December 2026',
-  'January 2027',
-  'October 2026',
-];
+function buildRollingMonths(): string[] {
+  const names = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+  ];
+  const now = new Date();
+  const baseYear = now.getFullYear();
+  const baseMonth = now.getMonth();
+  const result: string[] = [];
+  for (let offset = -5; offset <= 2; offset++) {
+    const d = new Date(baseYear, baseMonth + offset, 1);
+    result.push(`${names[d.getMonth()]} ${d.getFullYear()}`);
+  }
+  return result.reverse();
+}
+
+const MONTHS = buildRollingMonths();
 
 export default function PayrollPage() {
   const [salariesList, setSalariesList] = useState<any[]>([]);
   const [currentUser, setCurrentUser] = useState<any | null>(null);
   const [agencySettings, setAgencySettings] = useState<any | null>(null);
-  const [selectedMonth, setSelectedMonth] = useState('November 2026');
+  const [selectedMonth, setSelectedMonth] = useState(MONTHS[2] || MONTHS[0]);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
@@ -321,15 +332,31 @@ export default function PayrollPage() {
                   </div>
                   <span className="text-sm font-black text-emerald-700">₹{s.netPayable?.toLocaleString('en-IN')}</span>
                 </div>
-                <div className="flex items-center justify-between text-[11px] pt-2 border-t border-slate-100">
+                <div className="flex items-center justify-between text-[11px] pt-2 border-t border-slate-100 gap-2 flex-wrap">
                   <span className="text-slate-500">Gross: ₹{s.totalGross?.toLocaleString('en-IN')}</span>
-                  <button
-                    onClick={() => handleDownloadPayslip(s)}
-                    className="text-blue-600 font-bold inline-flex items-center gap-1 hover:underline cursor-pointer"
-                  >
-                    <Download className="h-3 w-3" />
-                    <span>Payslip PDF</span>
-                  </button>
+                  <div className="flex items-center gap-2">
+                    {s.paymentStatus !== 'Paid' && (currentUser?.role === 'super_admin' || currentUser?.role === 'accountant') && (
+                      <button
+                        type="button"
+                        onClick={() => handleMarkPaid(s)}
+                        className="px-2.5 py-1 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-[10px] border border-blue-200 cursor-pointer"
+                      >
+                        Mark Paid (RTGS)
+                      </button>
+                    )}
+                    {s.paymentStatus === 'Paid' && (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        Paid
+                      </span>
+                    )}
+                    <button
+                      onClick={() => handleDownloadPayslip(s)}
+                      className="text-blue-600 font-bold inline-flex items-center gap-1 hover:underline cursor-pointer"
+                    >
+                      <Download className="h-3 w-3" />
+                      <span>Payslip PDF</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}

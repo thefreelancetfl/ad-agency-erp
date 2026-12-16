@@ -121,10 +121,10 @@ export default function NewWorkOrderPage() {
     router.push(`/work-orders/${woData.workOrderId}`);
   };
 
-  const applyExtractedSanction = async (data: any, sourceLabel: string) => {
+  const applyExtractedSanction = async (data: any, sourceLabel: string, persistedUrl?: string) => {
     const ext = data.extractedData;
     const pdfName = data.fileName || 'Govt_Sanction_Order.pdf';
-    const pdfUrl = pdfName;
+    const pdfUrl = persistedUrl || '';
     setOriginalPdfName(pdfName);
     setOriginalPdfUrl(pdfUrl);
     setWoNumber(ext.woNumber);
@@ -153,7 +153,8 @@ export default function NewWorkOrderPage() {
       return;
     }
 
-    setExtractSuccess(`✓ ${sourceLabel} analyzed! Form auto-filled: WO #${ext.woNumber} (${ext.totalSizeSqCm} sq cm)`);
+    const warningNote = data.warning ? ` (${data.warning})` : '';
+    setExtractSuccess(`✓ ${sourceLabel} analyzed! Form auto-filled: WO #${ext.woNumber} (${ext.totalSizeSqCm} sq cm)${warningNote}`);
   };
 
   const parseExcelFileToRows = async (file: File): Promise<{ rows: unknown[][]; flatText: string }> => {
@@ -234,9 +235,24 @@ export default function NewWorkOrderPage() {
       }
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to parse sanction order');
+      if (!res.ok) {
+        if (data.requiresOcr) setShowTextPaste(true);
+        throw new Error(data.error || 'Failed to parse sanction order');
+      }
 
-      await applyExtractedSanction(data, sourceLabel);
+      let persistedUrl = '';
+      if (file) {
+        const upForm = new FormData();
+        upForm.append('file', file);
+        upForm.append('subDir', 'sanctions');
+        const upRes = await fetch('/api/upload', { method: 'POST', body: upForm });
+        const upData = await upRes.json().catch(() => ({}));
+        if (upRes.ok && upData?.url) {
+          persistedUrl = upData.url;
+        }
+      }
+
+      await applyExtractedSanction(data, sourceLabel, persistedUrl);
     } catch (err: any) {
       setError(err.message || 'Error parsing sanction order');
     } finally {
@@ -275,13 +291,22 @@ export default function NewWorkOrderPage() {
     setNewFileUrl('');
   };
 
-  const handleCreativeFilePick = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleCreativeFilePick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
     const ext = file.name.split('.').pop()?.toUpperCase() || 'PDF';
     const typeGuess = ['PDF', 'CDR', 'JPG'].includes(ext) ? ext : 'PDF';
-    const reader = new FileReader();
-    reader.onload = () => {
+
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('subDir', 'creatives');
+      const res = await fetch('/api/upload', { method: 'POST', body: formData });
+      const data = await res.json();
+      if (!res.ok || !data?.url) {
+        throw new Error(data.error || 'Failed to upload creative file');
+      }
       setCreatives((prev) => [
         ...prev,
         {
@@ -289,12 +314,12 @@ export default function NewWorkOrderPage() {
           fileType: typeGuess,
           fileName: file.name,
           fileSize: file.size,
-          fileUrl: typeof reader.result === 'string' && reader.result.length < 400000 ? reader.result : file.name,
+          fileUrl: data.url,
         },
       ]);
-    };
-    reader.readAsDataURL(file);
-    e.target.value = '';
+    } catch (err: any) {
+      setError(err.message || 'Failed to upload creative artwork');
+    }
   };
 
   const handleRemoveCreative = (index: number) => {

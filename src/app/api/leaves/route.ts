@@ -5,6 +5,7 @@ import { db } from '@/lib/db';
 import { leaves, users } from '@/lib/db/schema';
 import { eq, desc } from 'drizzle-orm';
 import { getCurrentUser } from '@/lib/auth';
+import { requireModuleEnabled } from '@/lib/module-guard';
 
 const ALLOWED_LEAVE_TYPES = [
   'Casual Leave',
@@ -24,6 +25,8 @@ export async function GET() {
     if (!currentUser) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    const disabled = await requireModuleEnabled('enableLeaves', 'Leave Management');
+    if (disabled) return disabled;
 
     const allLeaves = await db
       .select({
@@ -66,6 +69,8 @@ export async function POST(req: Request) {
     if (!currentUser) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    const disabled = await requireModuleEnabled('enableLeaves', 'Leave Management');
+    if (disabled) return disabled;
 
     const body = await req.json();
     const leaveType = typeof body.leaveType === 'string' ? body.leaveType.trim() : '';
@@ -130,6 +135,8 @@ export async function PUT(req: Request) {
     if (!currentUser || (currentUser.role !== 'super_admin' && currentUser.role !== 'operations_manager')) {
       return NextResponse.json({ error: 'Unauthorized: Only Branch Managers and MD can approve leaves.' }, { status: 403 });
     }
+    const disabled = await requireModuleEnabled('enableLeaves', 'Leave Management');
+    if (disabled) return disabled;
 
     const body = await req.json();
     const leaveId = Number(body.id);

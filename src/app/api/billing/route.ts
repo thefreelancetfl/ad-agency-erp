@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { proofAndBilling, runOrders, mediaMaster, workOrders } from '@/lib/db/schema';
-import { eq, desc } from 'drizzle-orm';
+import { eq, desc, inArray } from 'drizzle-orm';
 import { getCurrentUser } from '@/lib/auth';
+import { requireModuleEnabled } from '@/lib/module-guard';
 
 export const runtime = 'edge';
 
@@ -12,6 +13,8 @@ export async function GET() {
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    const disabled = await requireModuleEnabled('enableBillingModule', 'Billing & Reconciliation');
+    if (disabled) return disabled;
     if (user.role === 'staff') {
       return NextResponse.json(
         { error: 'Forbidden: Financial rates and billing records are restricted for Media Managers.' },
@@ -43,6 +46,7 @@ export async function GET() {
         roNumber: runOrders.roNumber,
         position: runOrders.position,
         printType: runOrders.printType,
+        effectiveRate: runOrders.effectiveRate,
         grossAmount: runOrders.grossAmount,
         discountAmount: runOrders.discountAmount,
         netPayable: runOrders.netPayable,
@@ -85,11 +89,15 @@ export async function POST(req: Request) {
         { status: 403 }
       );
     }
+    const disabled = await requireModuleEnabled('enableBillingModule', 'Billing & Reconciliation');
+    if (disabled) return disabled;
 
     const body = await req.json();
     const {
       id,
+      ids,
       roId,
+      workOrderId,
       isPublished,
       publishedDate,
       isFullNewspaperReceived,
@@ -106,6 +114,10 @@ export async function POST(req: Request) {
       objectionRemarks,
     } = body;
 
+    const targetIds: number[] = Array.isArray(ids)
+      ? ids.map((n: unknown) => Number(n)).filter((n: number) => Number.isFinite(n) && n > 0)
+      : [];
+
     let targetId = id ? Number(id) : undefined;
     if (!targetId && roId) {
       const rows = await db
@@ -115,8 +127,11 @@ export async function POST(req: Request) {
         .limit(1);
       if (rows[0]) targetId = rows[0].id;
     }
+    if (targetId && !targetIds.includes(targetId)) {
+      targetIds.push(targetId);
+    }
 
-    if (targetId) {
+    if (targetIds.length > 0) {
       const updateData: Record<string, unknown> = {
         updatedAt: new Date().toISOString(),
       };
@@ -139,7 +154,15 @@ export async function POST(req: Request) {
       await db
         .update(proofAndBilling)
         .set(updateData)
-        .where(eq(proofAndBilling.id, targetId));
+        .where(inArray(proofAndBilling.id, targetIds));
+
+      // Keep parent work_orders diary fields synchronized when diary details are saved
+      if (workOrderId && (govtInwardDiaryNumber || govtInwardDiaryDate)) {
+        const woUpdates: Record<string, unknown> = {};
+        if (govtInwardDiaryNumber) woUpdates.govtInwardDiaryNumber = govtInwardDiaryNumber;
+        if (govtInwardDiaryDate) woUpdates.govtInwardDiaryDate = govtInwardDiaryDate;
+        await db.update(workOrders).set(woUpdates).where(eq(workOrders.id, Number(workOrderId)));
+      }
     }
 
     return NextResponse.json({ success: true, message: 'Record updated successfully' });

@@ -32,7 +32,10 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
   const [runOrders, setRunOrders] = useState<any[]>([]);
   const [allNewspapers, setAllNewspapers] = useState<any[]>([]);
   const [agencySettings, setAgencySettings] = useState<any>(null);
+  const [userRole, setUserRole] = useState<string>('');
   const [loading, setLoading] = useState(true);
+
+  const isStaff = userRole === 'staff';
 
   const [selections, setSelections] = useState<Record<number, {
     selected: boolean;
@@ -53,18 +56,28 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
   const [uploadingCreative, setUploadingCreative] = useState(false);
   const [creativeMsg, setCreativeMsg] = useState('');
 
-  const handleCreativeFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleCreativeFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
     setUploadFileName(file.name);
     setUploadFileSize(file.size);
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      if (typeof reader.result === 'string') {
-        setUploadFileDataUrl(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
+    setUploadingCreative(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('subDir', 'creatives');
+      const res = await fetch('/api/upload', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (!res.ok || !data?.url) throw new Error(data.error || 'Upload failed');
+      setUploadFileDataUrl(data.url);
+    } catch (err: any) {
+      alert(err.message || 'Failed to upload file');
+      setUploadFileName('');
+      setUploadFileDataUrl('');
+    } finally {
+      setUploadingCreative(false);
+    }
   };
 
   const handleUploadLateCreative = async (e: React.FormEvent) => {
@@ -103,10 +116,11 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
 
   const fetchData = async () => {
     try {
-      const [woRes, mediaRes, setRes] = await Promise.all([
+      const [woRes, mediaRes, setRes, meRes] = await Promise.all([
         fetch(`/api/work-orders/${woId}`).then((r) => r.json()),
         fetch('/api/media').then((r) => r.json()),
         fetch('/api/settings').then((r) => r.json()),
+        fetch('/api/auth/me').then((r) => r.json()).catch(() => ({ user: null })),
       ]);
 
       if (woRes.workOrder) {
@@ -114,6 +128,7 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
         setCreatives(woRes.creatives || []);
         setRunOrders(woRes.runOrders || []);
       }
+      if (meRes?.user?.role) setUserRole(meRes.user.role);
 
       const papers = mediaRes.newspapers || [];
       setAllNewspapers(papers);
@@ -207,6 +222,10 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
       agencyPhone: agencySettings?.phone || '+91 755 2468000',
       agencyEmail: agencySettings?.email || 'contact@nationalmedia.in',
       agencyGst: agencySettings?.gstNumber || '23AAACR1234F1Z9',
+      logoUrl: agencySettings?.logoUrl || undefined,
+      letterheadHeaderUrl: agencySettings?.letterheadHeaderUrl || undefined,
+      letterheadFooterUrl: agencySettings?.letterheadFooterUrl || undefined,
+      letterheadWatermarkUrl: agencySettings?.letterheadWatermarkUrl || undefined,
       roNumber: ro.roNumber,
       date: new Date().toLocaleDateString('en-GB'),
       newspaperName: ro.newspaperName || 'Dainik Bhaskar',
@@ -322,15 +341,24 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
           </div>
 
           <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-            <a
-              href={workOrder.originalPdfUrl || '/uploads/sanctions/sample_sanction.pdf'}
-              target="_blank"
-              rel="noreferrer"
-              className="neo-btn-primary px-3.5 py-2 text-xs font-bold inline-flex items-center gap-1.5 shadow-xs cursor-pointer"
-            >
-              <Eye className="h-3.5 w-3.5" />
-              <span>View Govt PDF</span>
-            </a>
+            {workOrder.originalPdfUrl &&
+            (workOrder.originalPdfUrl.startsWith('/api/uploads/') ||
+              workOrder.originalPdfUrl.startsWith('https://') ||
+              workOrder.originalPdfUrl.startsWith('data:')) ? (
+              <a
+                href={workOrder.originalPdfUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="neo-btn-primary px-3.5 py-2 text-xs font-bold inline-flex items-center gap-1.5 shadow-xs cursor-pointer"
+              >
+                <Eye className="h-3.5 w-3.5" />
+                <span>View Govt PDF</span>
+              </a>
+            ) : (
+              <span className="px-3 py-2 rounded-xl bg-slate-100 text-slate-500 text-xs font-semibold">
+                No Sanction File Uploaded Yet
+              </span>
+            )}
             <label className="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition">
               <UploadCloud className="h-3.5 w-3.5" />
               <span>Upload / Replace</span>
@@ -339,15 +367,26 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
                 accept=".pdf,.png,.jpg,.jpeg"
                 onChange={async (e) => {
                   const file = e.target.files?.[0];
-                  if (file) {
+                  e.target.value = '';
+                  if (!file) return;
+                  try {
+                    const fd = new FormData();
+                    fd.append('file', file);
+                    fd.append('subDir', 'sanctions');
+                    const upRes = await fetch('/api/upload', { method: 'POST', body: fd });
+                    const upData = await upRes.json();
+                    if (!upRes.ok || !upData?.url) throw new Error(upData.error || 'Sanction file upload failed');
                     await fetch(`/api/work-orders/${woId}`, {
                       method: 'PUT',
                       headers: { 'Content-Type': 'application/json' },
                       body: JSON.stringify({
-                        originalPdfUrl: `/uploads/sanctions/${file.name}`,
+                        originalPdfUrl: upData.url,
                       }),
                     });
+                    setSuccessMsg('Government Sanction file uploaded & linked cleanly.');
                     fetchData();
+                  } catch (err: any) {
+                    alert(err.message || 'Upload failed');
                   }
                 }}
                 className="hidden"
@@ -531,8 +570,8 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
                     <tr key={ro.id} className="hover:bg-slate-50/60 transition-colors">
                       <td className="px-4 py-3 font-bold text-blue-600">{ro.roNumber}</td>
                       <td className="px-4 py-3 font-semibold text-slate-800">{ro.newspaperName}</td>
-                      <td className="px-4 py-3 font-semibold">₹{ro.grossAmount?.toLocaleString('en-IN')}</td>
-                      <td className="px-4 py-3 font-extrabold text-slate-900">₹{ro.netPayable?.toLocaleString('en-IN')}</td>
+                      <td className="px-4 py-3 font-semibold">{isStaff || ro.grossAmount == null ? 'Restricted' : `₹${ro.grossAmount?.toLocaleString('en-IN')}`}</td>
+                      <td className="px-4 py-3 font-extrabold text-slate-900">{isStaff || ro.netPayable == null ? 'Restricted' : `₹${ro.netPayable?.toLocaleString('en-IN')}`}</td>
                       <td className="px-4 py-3">
                         <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
                           ro.emailStatus === 'Sent' 
@@ -564,7 +603,7 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
                   <div>
                     <div className="font-extrabold text-xs text-blue-600">{ro.roNumber}</div>
                     <div className="text-slate-900 font-bold mt-0.5">{ro.newspaperName}</div>
-                    <div className="text-[11px] text-slate-500 font-medium">Net: ₹{ro.netPayable?.toLocaleString('en-IN')}</div>
+                    <div className="text-[11px] text-slate-500 font-medium">{isStaff || ro.netPayable == null ? 'Rates Masked' : `Net: ₹${ro.netPayable?.toLocaleString('en-IN')}`}</div>
                   </div>
                   <button
                     onClick={() => handleDownloadPdf(ro)}
@@ -626,7 +665,9 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
                     printType: conf.printType,
                     colorPremiumPct: paper.rateCard?.colorPremiumPct,
                     frontPagePremiumPct: paper.rateCard?.frontPagePremiumPct,
-                    agencyDiscountPct: paper.defaultAgencyDiscountPct,
+                    backPagePremiumPct: paper.rateCard?.backPagePremiumPct,
+                    page3PremiumPct: paper.rateCard?.page3PremiumPct,
+                    agencyDiscountPct: paper.defaultAgencyDiscountPct ?? 15,
                   });
 
                   return (
@@ -665,9 +706,9 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
                           <option value="B&W">B&W</option>
                         </select>
                       </td>
-                      <td className="px-3 py-2.5 text-slate-700 font-semibold">₹{figures.effectiveRate}</td>
-                      <td className="px-3 py-2.5 font-semibold text-slate-800">₹{figures.grossAmount.toLocaleString('en-IN')}</td>
-                      <td className="px-3 py-2.5 font-extrabold text-blue-700">₹{figures.netPayable.toLocaleString('en-IN')}</td>
+                      <td className="px-3 py-2.5 text-slate-700 font-semibold">{isStaff ? 'Restricted' : `₹${figures.effectiveRate}`}</td>
+                      <td className="px-3 py-2.5 font-semibold text-slate-800">{isStaff ? 'Restricted' : `₹${figures.grossAmount.toLocaleString('en-IN')}`}</td>
+                      <td className="px-3 py-2.5 font-extrabold text-blue-700">{isStaff ? 'Restricted' : `₹${figures.netPayable.toLocaleString('en-IN')}`}</td>
                     </tr>
                   );
                 })}
@@ -693,7 +734,9 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
                 printType: conf.printType,
                 colorPremiumPct: paper.rateCard?.colorPremiumPct,
                 frontPagePremiumPct: paper.rateCard?.frontPagePremiumPct,
-                agencyDiscountPct: paper.defaultAgencyDiscountPct,
+                backPagePremiumPct: paper.rateCard?.backPagePremiumPct,
+                page3PremiumPct: paper.rateCard?.page3PremiumPct,
+                agencyDiscountPct: paper.defaultAgencyDiscountPct ?? 15,
               });
 
               return (
@@ -714,7 +757,7 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
                       />
                       <span className="font-bold text-slate-900">{paper.newspaperName}</span>
                     </div>
-                    <span className="font-extrabold text-blue-700">₹{figures.netPayable.toLocaleString('en-IN')}</span>
+                    <span className="font-extrabold text-blue-700">{isStaff ? 'Rates Masked' : `₹${figures.netPayable.toLocaleString('en-IN')}`}</span>
                   </div>
 
                   <div className="text-[11px] text-slate-500">{paper.edition} ({paper.language})</div>

@@ -6,6 +6,7 @@ import { attendance, attendanceSelfies, users, agencySettings } from '@/lib/db/s
 import { eq, desc, and, lt } from 'drizzle-orm';
 import { getCurrentUser } from '@/lib/auth';
 import { computeWorkHoursIST, getISTDateAndTime } from '@/lib/timezone';
+import { requireModuleEnabled } from '@/lib/module-guard';
 
 function calculateDistanceMeters(lat1: number, lon1: number, lat2: number, lon2: number) {
   const R = 6371e3; // Earth radius in meters
@@ -39,6 +40,8 @@ export async function GET(req: Request) {
     if (!currentUser) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    const disabled = await requireModuleEnabled('enableAttendance', 'Biometric Attendance');
+    if (disabled) return disabled;
 
     const { searchParams } = new URL(req.url);
     const istNow = getISTDateAndTime();
@@ -109,6 +112,8 @@ export async function POST(req: Request) {
     if (!currentUser) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    const disabled = await requireModuleEnabled('enableAttendance', 'Biometric Attendance');
+    if (disabled) return disabled;
 
     const body = await req.json();
     const action = body.action || 'punch_in';

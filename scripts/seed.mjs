@@ -76,7 +76,6 @@ db.exec(`
     edition TEXT NOT NULL,
     district TEXT,
     language TEXT NOT NULL DEFAULT 'Hindi',
-    bookingEmail TEXT,
     booking_email TEXT NOT NULL,
     cc_emails TEXT,
     contact_number TEXT,
@@ -106,22 +105,18 @@ db.exec(`
     wo_number TEXT NOT NULL UNIQUE,
     department_name TEXT NOT NULL,
     subject TEXT NOT NULL,
-    targetDate TEXT,
-    target_date TEXT,
-    widthCm REAL,
-    width_cm REAL,
-    heightCm REAL,
-    height_cm REAL,
-    totalSizeSqCm REAL,
-    total_size_sq_cm REAL,
-    govtGrossBudget REAL DEFAULT 0.0,
+    target_date TEXT NOT NULL,
+    width_cm REAL NOT NULL,
+    height_cm REAL NOT NULL,
+    total_size_sq_cm REAL NOT NULL,
     govt_gross_budget REAL DEFAULT 0.0,
     original_pdf_url TEXT,
+    govt_inward_diary_number TEXT,
+    govt_inward_diary_date TEXT,
     status TEXT DEFAULT 'draft',
     notes TEXT,
     created_by_user_id INTEGER,
-    created_at TEXT NOT NULL DEFAULT (datetime('now')),
-    createdAt TEXT
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
 
   CREATE TABLE creatives (

@@ -44,6 +44,74 @@ export async function GET() {
     }
     const realNetProfit = grossAgencyMargin - totalConfidential;
 
+    // Live Monthly Financial Aggregation from actual Run Orders + Work Orders
+    const woDateMap = new Map<number, string>();
+    for (const wo of allWos) {
+      woDateMap.set(wo.id, wo.targetDate || wo.createdAt || '');
+    }
+
+    const monthBucketMap = new Map<string, { month: string; govtBilling: number; paperPayout: number; profit: number }>();
+    const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    for (const ro of allRos) {
+      const dateStr = woDateMap.get(ro.workOrderId) || ro.createdAt || '';
+      const ymMatch = dateStr.match(/^(\d{4})-(\d{2})/);
+      const key = ymMatch ? `${ymMatch[1]}-${ymMatch[2]}` : 'Other';
+      const label = ymMatch ? `${MONTH_NAMES[Number(ymMatch[2]) - 1] || ymMatch[2]} '${ymMatch[1].slice(2)}` : 'Other';
+      const cur = monthBucketMap.get(key) || { month: label, govtBilling: 0, paperPayout: 0, profit: 0 };
+      cur.govtBilling += ro.grossAmount || 0;
+      cur.paperPayout += ro.netPayable || 0;
+      cur.profit += (ro.grossAmount || 0) - (ro.netPayable || 0);
+      monthBucketMap.set(key, cur);
+    }
+    const monthlyData =
+      user.role === 'staff'
+        ? []
+        : Array.from(monthBucketMap.entries())
+            .sort((a, b) => a[0].localeCompare(b[0]))
+            .slice(-6)
+            .map(([, val]) => ({
+              month: val.month,
+              govtBilling: Math.round(val.govtBilling),
+              paperPayout: Math.round(val.paperPayout),
+              profit: Math.round(val.profit),
+            }));
+
+    // Live Media Share Aggregation across Run Orders
+    const paperNameMap = new Map<number, string>();
+    for (const p of allPapers) {
+      paperNameMap.set(p.id, p.newspaperName);
+    }
+    const shareCounts = new Map<string, number>();
+    let shareTotal = 0;
+    for (const ro of allRos) {
+      const name = paperNameMap.get(ro.newspaperId) || 'Newspaper';
+      const weight = user.role === 'staff' ? 1 : ro.grossAmount || 1;
+      shareCounts.set(name, (shareCounts.get(name) || 0) + weight);
+      shareTotal += weight;
+    }
+    const PALETTE = ['#3b82f6', '#8b5cf6', '#06b6d4', '#10b981', '#f59e0b'];
+    const sortedShares = Array.from(shareCounts.entries()).sort((a, b) => b[1] - a[1]);
+    const topFour = sortedShares.slice(0, 4);
+    const othersWeight = sortedShares.slice(4).reduce((s, x) => s + x[1], 0);
+    const rawPie = othersWeight > 0 ? [...topFour, ['Others', othersWeight] as [string, number]] : topFour;
+    const newspaperShareData =
+      shareTotal > 0
+        ? rawPie.map(([name, w], idx) => ({
+            name,
+            value: Math.max(1, Math.round((w / shareTotal) * 100)),
+            color: PALETTE[idx % PALETTE.length],
+          }))
+        : [];
+
+    const isStaff = user.role === 'staff';
+    const sortedRecentWos = [...allWos]
+      .sort((a, b) => b.id - a.id)
+      .slice(0, 5)
+      .map((wo) => ({
+        ...wo,
+        govtGrossBudget: isStaff ? null : wo.govtGrossBudget,
+      }));
+
     // Role-specific stats payload
     return NextResponse.json({
       role: user.role,
@@ -70,7 +138,11 @@ export async function GET() {
         totalNewspaperNet,
         grossAgencyMargin,
       } : null,
-      recentWorkOrders: allWos.slice(0, 5),
+      charts: {
+        monthlyData,
+        newspaperShareData,
+      },
+      recentWorkOrders: sortedRecentWos,
     });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });

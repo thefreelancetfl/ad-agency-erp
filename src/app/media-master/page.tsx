@@ -10,6 +10,8 @@ import {
   Download,
   X,
   FileSpreadsheet,
+  Pencil,
+  Trash2,
 } from 'lucide-react';
 import Papa from 'papaparse';
 
@@ -19,6 +21,10 @@ export default function MediaMasterPage() {
   const [search, setSearch] = useState('');
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [userRole, setUserRole] = useState<string>('');
+  const isStaff = userRole === 'staff';
+  const canDelete = userRole === 'super_admin' || userRole === 'operations_manager';
 
   const [form, setForm] = useState({
     newspaperName: '',
@@ -41,9 +47,13 @@ export default function MediaMasterPage() {
 
   const fetchNewspapers = async () => {
     try {
-      const res = await fetch('/api/media');
+      const [res, meRes] = await Promise.all([
+        fetch('/api/media'),
+        fetch('/api/auth/me').then((r) => r.json()).catch(() => ({ user: null })),
+      ]);
       const data = await res.json();
       setNewspapers(data.newspapers || []);
+      if (meRes?.user?.role) setUserRole(meRes.user.role);
     } catch (err) {
       console.error(err);
     } finally {
@@ -55,18 +65,70 @@ export default function MediaMasterPage() {
     fetchNewspapers();
   }, []);
 
+  const resetForm = () => {
+    setEditingId(null);
+    setForm({
+      newspaperName: '',
+      davpCode: '',
+      stateCode: 'MP',
+      edition: '',
+      district: '',
+      language: 'Hindi',
+      bookingEmail: '',
+      contactNumber: '',
+      contactPerson: '',
+      baseRateSqCm: 120,
+      colorPremiumPct: 25,
+      frontPagePremiumPct: 50,
+      defaultAgencyDiscountPct: 15,
+    });
+  };
+
+  const handleOpenEdit = (paper: any) => {
+    setEditingId(paper.id);
+    setForm({
+      newspaperName: paper.newspaperName || '',
+      davpCode: paper.davpCode || '',
+      stateCode: paper.stateCode || 'MP',
+      edition: paper.edition || '',
+      district: paper.district || '',
+      language: paper.language || 'Hindi',
+      bookingEmail: paper.bookingEmail || '',
+      contactNumber: paper.contactNumber || '',
+      contactPerson: paper.contactPerson || '',
+      baseRateSqCm: paper.rateCard?.baseRateSqCm ?? 120,
+      colorPremiumPct: paper.rateCard?.colorPremiumPct ?? 25,
+      frontPagePremiumPct: paper.rateCard?.frontPagePremiumPct ?? 50,
+      defaultAgencyDiscountPct: paper.defaultAgencyDiscountPct ?? 15,
+    });
+    setIsAddOpen(true);
+  };
+
+  const handleArchivePaper = async (paper: any) => {
+    if (!confirm(`Archive "${paper.newspaperName}" (${paper.edition}) from active media list?`)) return;
+    try {
+      const res = await fetch(`/api/media?id=${paper.id}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Archive failed');
+      fetchNewspapers();
+    } catch (err: any) {
+      alert(err.message);
+    }
+  };
+
   const handleCreatePaper = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
       const res = await fetch('/api/media', {
-        method: 'POST',
+        method: editingId ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
+        body: JSON.stringify(editingId ? { ...form, id: editingId } : form),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
 
       setIsAddOpen(false);
+      resetForm();
       fetchNewspapers();
     } catch (err: any) {
       alert(err.message);
@@ -99,7 +161,7 @@ export default function MediaMasterPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
 
-      alert(`Imported ${data.inserted} newspapers successfully.`);
+      alert(`Imported ${data.importedCount ?? 0} new newspapers and updated ${data.updatedCount ?? 0} existing records.`);
       setIsImportOpen(false);
       setImportData([]);
       setImportStatus('');
@@ -111,9 +173,10 @@ export default function MediaMasterPage() {
 
   const filtered = newspapers.filter(
     (n) =>
-      n.newspaperName?.toLowerCase().includes(search.toLowerCase()) ||
-      n.davpCode?.toLowerCase().includes(search.toLowerCase()) ||
-      n.edition?.toLowerCase().includes(search.toLowerCase())
+      n.isActive !== 0 &&
+      (n.newspaperName?.toLowerCase().includes(search.toLowerCase()) ||
+        n.davpCode?.toLowerCase().includes(search.toLowerCase()) ||
+        n.edition?.toLowerCase().includes(search.toLowerCase()))
   );
 
   return (
@@ -144,7 +207,10 @@ export default function MediaMasterPage() {
               <span>Import CSV</span>
             </button>
             <button
-              onClick={() => setIsAddOpen(true)}
+              onClick={() => {
+                resetForm();
+                setIsAddOpen(true);
+              }}
               className="neo-btn-primary inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold shadow-md transition cursor-pointer"
             >
               <PlusCircle className="h-3.5 w-3.5" />
@@ -178,16 +244,17 @@ export default function MediaMasterPage() {
                 <th className="px-4 py-3">Phone</th>
                 <th className="px-4 py-3">Base Rate (₹)</th>
                 <th className="px-4 py-3">Discount</th>
+                <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-slate-400">Loading newspapers...</td>
+                  <td colSpan={9} className="px-4 py-8 text-center text-slate-400">Loading newspapers...</td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-slate-400">No newspapers found.</td>
+                  <td colSpan={9} className="px-4 py-8 text-center text-slate-400">No newspapers found.</td>
                 </tr>
               ) : (
                 filtered.map((p) => (
@@ -203,10 +270,38 @@ export default function MediaMasterPage() {
                     <td className="px-4 py-3 text-slate-600 font-mono text-[11px]">{p.bookingEmail}</td>
                     <td className="px-4 py-3 text-slate-700 font-medium">{p.contactNumber || '—'}</td>
                     <td className="px-4 py-3 font-bold text-slate-900">
-                      ₹{p.rateCard?.baseRateSqCm || 120} <span className="text-[10px] font-normal text-slate-400">/sq cm</span>
+                      {isStaff || p.rateCard == null ? (
+                        <span className="text-[10px] text-slate-400 font-semibold">Restricted</span>
+                      ) : (
+                        <>
+                          ₹{p.rateCard?.baseRateSqCm || 120} <span className="text-[10px] font-normal text-slate-400">/sq cm</span>
+                        </>
+                      )}
                     </td>
                     <td className="px-4 py-3 font-bold text-emerald-700">
-                      {p.defaultAgencyDiscountPct || 15}%
+                      {isStaff || p.defaultAgencyDiscountPct == null ? 'Masked' : `${p.defaultAgencyDiscountPct}%`}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEdit(p)}
+                          className="p-1.5 rounded-lg border border-slate-200 hover:bg-blue-50 text-blue-600 cursor-pointer"
+                          title="Edit Publication"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        {canDelete && (
+                          <button
+                            type="button"
+                            onClick={() => handleArchivePaper(p)}
+                            className="p-1.5 rounded-lg border border-slate-200 hover:bg-rose-50 text-rose-600 cursor-pointer"
+                            title="Archive Publication"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -235,8 +330,30 @@ export default function MediaMasterPage() {
                 <div className="text-[11px] text-slate-500 font-medium">{p.edition}</div>
 
                 <div className="flex items-center justify-between text-[11px] pt-2 border-t border-slate-100">
-                  <span className="text-slate-600 font-bold">₹{p.rateCard?.baseRateSqCm || 120}/sq cm</span>
-                  <span className="text-emerald-700 font-bold">{p.defaultAgencyDiscountPct || 15}% Commission</span>
+                  <span className="text-slate-600 font-bold">
+                    {isStaff || p.rateCard == null ? 'Rates Restricted' : `₹${p.rateCard?.baseRateSqCm || 120}/sq cm`}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-emerald-700 font-bold">
+                      {isStaff || p.defaultAgencyDiscountPct == null ? 'Masked' : `${p.defaultAgencyDiscountPct}%`}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenEdit(p)}
+                      className="p-1.5 rounded-lg border border-slate-200 bg-white text-blue-600 cursor-pointer"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                    {canDelete && (
+                      <button
+                        type="button"
+                        onClick={() => handleArchivePaper(p)}
+                        className="p-1.5 rounded-lg border border-slate-200 bg-white text-rose-600 cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             ))
@@ -254,7 +371,7 @@ export default function MediaMasterPage() {
                     <span className="macos-dot macos-dot-yellow" />
                     <span className="macos-dot macos-dot-green" />
                   </div>
-                  <span className="font-bold text-xs text-slate-900">Add New Newspaper</span>
+                  <span className="font-bold text-xs text-slate-900">{editingId ? 'Edit Newspaper & Rates' : 'Add New Newspaper'}</span>
                 </div>
                 <button onClick={() => setIsAddOpen(false)} className="text-slate-400 hover:text-slate-600 cursor-pointer">
                   <X className="h-4 w-4" />
@@ -337,16 +454,18 @@ export default function MediaMasterPage() {
                     />
                   </div>
 
-                  <div>
-                    <label className="block font-semibold text-slate-700 mb-1">Base Rate (₹/sq cm) *</label>
-                    <input
-                      type="number"
-                      required
-                      value={form.baseRateSqCm}
-                      onChange={(e) => setForm({ ...form, baseRateSqCm: Number(e.target.value) })}
-                      className="neo-recessed-well w-full p-2 font-bold"
-                    />
-                  </div>
+                  {!isStaff && (
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1">Base Rate (₹/sq cm) *</label>
+                      <input
+                        type="number"
+                        required
+                        value={form.baseRateSqCm}
+                        onChange={(e) => setForm({ ...form, baseRateSqCm: Number(e.target.value) })}
+                        className="neo-recessed-well w-full p-2 font-bold"
+                      />
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
@@ -361,7 +480,7 @@ export default function MediaMasterPage() {
                     type="submit"
                     className="neo-btn-primary px-4 py-2 text-xs font-bold shadow-xs cursor-pointer"
                   >
-                    Save Newspaper
+                    {editingId ? 'Update Publication' : 'Save Newspaper'}
                   </button>
                 </div>
               </form>

@@ -6,7 +6,7 @@
     "dev": "next dev -p 7001",
     "build": "next build",
     "start": "next start -p 7001",
-    "lint": "next lint",
+    "lint": "eslint .",
     "db:push": "drizzle-kit push",
     "db:seed": "node scripts/seed.mjs"
   },
@@ -31,6 +31,7 @@
   "devDependencies": {
     "@cloudflare/next-on-pages": "^1.13.16",
     "@cloudflare/workers-types": "^4.20260702.1",
+    "@eslint/eslintrc": "^3.3.7",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/bcryptjs": "^2.4.6",
     "@types/better-sqlite3": "^9.6.0",
@@ -40,6 +41,8 @@
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.7.0",
     "drizzle-kit": "^0.31.11",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^15.5.2",
     "postcss": "^8.5.33",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3",

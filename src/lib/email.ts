@@ -13,6 +13,7 @@ export interface SendEmailOptions {
     filename: string;
     content?: string;
     path?: string;
+    mimeType?: string;
   }>;
 }
 
@@ -157,6 +158,17 @@ export async function sendEmail(options: SendEmailOptions): Promise<SendEmailRes
               ...(ccList && ccList.length > 0 ? { cc: ccList } : {}),
               subject: options.subject,
               htmlbody: options.html,
+              ...(options.attachments && options.attachments.some((a) => a.content)
+                ? {
+                    attachments: options.attachments
+                      .filter((a) => Boolean(a.content))
+                      .map((a) => ({
+                        name: a.filename,
+                        content: a.content,
+                        mime_type: a.mimeType || 'application/pdf',
+                      })),
+                  }
+                : {}),
             }),
           });
           const data = await res.json().catch(() => ({}));
@@ -209,6 +221,7 @@ export async function sendEmail(options: SendEmailOptions): Promise<SendEmailRes
             subject: options.subject,
             html: options.html,
             fromName: options.fromName || 'National Media Advertising Agency',
+            ...(options.attachments && options.attachments.length > 0 ? { attachments: options.attachments } : {}),
           }),
         });
 
@@ -255,6 +268,13 @@ export async function sendEmail(options: SendEmailOptions): Promise<SendEmailRes
       };
       if (options.cc && options.cc.trim()) {
         payload.cc = options.cc.split(',').map((s) => s.trim()).filter(Boolean);
+      }
+      if (options.attachments && options.attachments.length > 0) {
+        payload.attachments = options.attachments.map((a) => ({
+          filename: a.filename,
+          ...(a.content ? { content: a.content } : {}),
+          ...(a.path ? { path: a.path } : {}),
+        }));
       }
 
       const res = await fetch('https://api.resend.com/emails', {

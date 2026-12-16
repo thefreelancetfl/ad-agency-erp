@@ -33,14 +33,19 @@ export async function GET(
       return NextResponse.json({ error: 'Selfie not found' }, { status: 404 });
     }
 
-    // RBAC check: staff can only view their own attendance selfies
+    // RBAC check: only MD, Branch Manager, or the selfie owner can view an attendance selfie
     const attRows = await db
       .select({ userId: attendance.userId })
       .from(attendance)
       .where(eq(attendance.punchInSelfieUrl, `/api/attendance/selfie/${selfieId}`))
       .limit(1);
 
-    if (attRows[0] && currentUser.role === 'staff' && attRows[0].userId !== currentUser.id) {
+    if (attRows.length === 0) {
+      return NextResponse.json({ error: 'Selfie not found' }, { status: 404 });
+    }
+
+    const canViewAll = currentUser.role === 'super_admin' || currentUser.role === 'operations_manager';
+    if (!canViewAll && attRows[0].userId !== currentUser.id) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 

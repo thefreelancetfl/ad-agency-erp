@@ -7,6 +7,7 @@ import { eq, desc } from 'drizzle-orm';
 import { getCurrentUser } from '@/lib/auth';
 import { getISTDateAndTime } from '@/lib/timezone';
 import bcrypt from 'bcryptjs';
+import { requireModuleEnabled } from '@/lib/module-guard';
 
 export async function GET() {
   try {
@@ -14,6 +15,8 @@ export async function GET() {
     if (!currentUser || currentUser.role !== 'super_admin') {
       return NextResponse.json({ error: 'Unauthorized: Only Super Admin / Managing Director can access the Team Directory & Roles.' }, { status: 403 });
     }
+    const disabled = await requireModuleEnabled('enableUserManagement', 'Team & Users Management');
+    if (disabled) return disabled;
 
     const list = await db.select({
       id: users.id,

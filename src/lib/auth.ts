@@ -1,6 +1,5 @@
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
-import { NextRequest } from 'next/server';
 
 function getJwtSecret(): Uint8Array {
   const envSecret = process.env.JWT_SECRET;
@@ -54,7 +53,42 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
     const cookieStore = await cookies();
     const token = cookieStore.get('auth_session')?.value;
     if (!token) return null;
-    return await verifySessionToken(token);
+    const sessionUser = await verifySessionToken(token);
+    if (!sessionUser || !sessionUser.id) return null;
+
+    // Verify user is still active in DB and reflect any real-time role/name changes
+    try {
+      const [{ db }, { users }, { eq }] = await Promise.all([
+        import('@/lib/db'),
+        import('@/lib/db/schema'),
+        import('drizzle-orm'),
+      ]);
+      const dbUsers = await db
+        .select({
+          id: users.id,
+          name: users.name,
+          email: users.email,
+          role: users.role,
+          isActive: users.isActive,
+        })
+        .from(users)
+        .where(eq(users.id, sessionUser.id))
+        .limit(1);
+
+      const dbUser = dbUsers[0];
+      if (!dbUser || dbUser.isActive !== 1) {
+        return null;
+      }
+
+      return {
+        id: dbUser.id,
+        name: dbUser.name,
+        email: dbUser.email,
+        role: dbUser.role as UserRole,
+      };
+    } catch {
+      return sessionUser;
+    }
   } catch {
     return null;
   }

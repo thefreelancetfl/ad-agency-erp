@@ -812,6 +812,28 @@ export default function AttendancePage() {
                     <span>Out: {a.punchOutTime || 'Active'}</span>
                     <span>{a.isInsideGeofence === 1 ? 'Office Zone' : 'Field'}</span>
                   </div>
+                  {isManager && (a.status !== 'Rejected' || a.status === 'Field_Pending') && (
+                    <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
+                      {a.status === 'Field_Pending' && (
+                        <button
+                          type="button"
+                          onClick={() => handleAdminReview(a.id, 'approve')}
+                          className="flex-1 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-bold cursor-pointer"
+                        >
+                          Approve
+                        </button>
+                      )}
+                      {a.status !== 'Rejected' && (
+                        <button
+                          type="button"
+                          onClick={() => handleAdminReview(a.id, 'reject')}
+                          className="flex-1 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold cursor-pointer"
+                        >
+                          Reject
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               );
             })}

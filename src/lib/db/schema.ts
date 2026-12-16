@@ -291,3 +291,15 @@ export const attendanceSelfies = sqliteTable('attendance_selfies', {
   expiresAt: text('expires_at').notNull(),
   createdAt: text('created_at').notNull(),
 });
+
+// 15. Uploaded Files (Sanction PDFs, Creatives, Tear Sheets when R2 is unbound)
+export const uploadedFiles = sqliteTable('uploaded_files', {
+  id: text('id').primaryKey(),
+  subDir: text('sub_dir').default('general'),
+  fileName: text('file_name').notNull(),
+  mimeType: text('mime_type').notNull(),
+  sizeBytes: integer('size_bytes').notNull(),
+  base64Data: text('base64_data').notNull(),
+  uploadedByUserId: integer('uploaded_by_user_id'),
+  createdAt: text('created_at').notNull(),
+});

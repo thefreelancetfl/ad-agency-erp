@@ -5,6 +5,7 @@ import { db } from '@/lib/db';
 import { workOrders, creatives, runOrders, mediaMaster } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 import { getCurrentUser } from '@/lib/auth';
+import { requireModuleEnabled } from '@/lib/module-guard';
 
 export async function GET(
   _req: Request,
@@ -15,6 +16,8 @@ export async function GET(
     if (!currentUser) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    const disabled = await requireModuleEnabled('enableWorkOrders', 'Work Orders');
+    if (disabled) return disabled;
 
     const { id } = await params;
     const woId = Number(id);
@@ -27,10 +30,12 @@ export async function GET(
       return NextResponse.json({ error: 'Work order not found.' }, { status: 404 });
     }
 
-    const wo = woList[0];
+    const isStaff = currentUser.role === 'staff';
+    const rawWo = woList[0];
+    const wo = isStaff ? { ...rawWo, govtGrossBudget: null } : rawWo;
     const woCreatives = await db.select().from(creatives).where(eq(creatives.workOrderId, woId));
 
-    const woRos = await db
+    const woRosRaw = await db
       .select({
         id: runOrders.id,
         roNumber: runOrders.roNumber,
@@ -59,6 +64,19 @@ export async function GET(
       .leftJoin(mediaMaster, eq(runOrders.newspaperId, mediaMaster.id))
       .where(eq(runOrders.workOrderId, woId));
 
+    const woRos = isStaff
+      ? woRosRaw.map((ro) => ({
+          ...ro,
+          baseRate: null,
+          premiumPct: null,
+          effectiveRate: null,
+          grossAmount: null,
+          agencyDiscountPct: null,
+          discountAmount: null,
+          netPayable: null,
+        }))
+      : woRosRaw;
+
     return NextResponse.json({
       workOrder: wo,
       creatives: woCreatives,
@@ -79,6 +97,8 @@ export async function PUT(
     if (!currentUser) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    const disabled = await requireModuleEnabled('enableWorkOrders', 'Work Orders');
+    if (disabled) return disabled;
     if (currentUser.role !== 'super_admin' && currentUser.role !== 'operations_manager' && currentUser.role !== 'staff') {
       return NextResponse.json({ error: 'Forbidden: Role cannot modify work orders.' }, { status: 403 });
     }
@@ -99,7 +119,8 @@ export async function PUT(
     if (typeof body.widthCm === 'number' && Number.isFinite(body.widthCm)) updateData.widthCm = body.widthCm;
     if (typeof body.heightCm === 'number' && Number.isFinite(body.heightCm)) updateData.heightCm = body.heightCm;
     if (typeof body.totalSizeSqCm === 'number' && Number.isFinite(body.totalSizeSqCm)) updateData.totalSizeSqCm = body.totalSizeSqCm;
-    if (typeof body.releaseWindow === 'string') updateData.releaseWindow = body.releaseWindow;
+    if (typeof body.govtInwardDiaryNumber === 'string' && body.govtInwardDiaryNumber.trim()) updateData.govtInwardDiaryNumber = body.govtInwardDiaryNumber.trim();
+    if (typeof body.govtInwardDiaryDate === 'string' && body.govtInwardDiaryDate.trim()) updateData.govtInwardDiaryDate = body.govtInwardDiaryDate.trim();
     if (typeof body.status === 'string') updateData.status = body.status;
     if (typeof body.originalPdfUrl === 'string' && body.originalPdfUrl.trim()) {
       updateData.originalPdfUrl = body.originalPdfUrl.trim();

@@ -5,6 +5,7 @@ import { db } from '@/lib/db';
 import { proofAndBilling, runOrders, mediaMaster, workOrders } from '@/lib/db/schema';
 import { eq, desc } from 'drizzle-orm';
 import { getCurrentUser } from '@/lib/auth';
+import { requireModuleEnabled } from '@/lib/module-guard';
 
 /**
  * Operational Print & Physical Voucher Tracker endpoint.
@@ -17,6 +18,8 @@ export async function GET() {
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    const disabled = await requireModuleEnabled('enableStaffTracker', 'Staff Follow-up Tracker');
+    if (disabled) return disabled;
 
     const list = await db
       .select({
@@ -67,6 +70,8 @@ export async function POST(req: Request) {
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    const disabled = await requireModuleEnabled('enableStaffTracker', 'Staff Follow-up Tracker');
+    if (disabled) return disabled;
 
     const body = await req.json();
     const targetId = Number(body.id);
@@ -74,17 +79,39 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Valid tracker record ID is required.' }, { status: 400 });
     }
 
+    const existingRows = await db
+      .select({ paymentStatus: proofAndBilling.paymentStatus })
+      .from(proofAndBilling)
+      .where(eq(proofAndBilling.id, targetId))
+      .limit(1);
+
+    const currentPayStatus = existingRows[0]?.paymentStatus || 'Pending';
+
     const updateData: Record<string, unknown> = {
       updatedAt: new Date().toISOString(),
     };
     if (body.isPublished !== undefined) updateData.isPublished = body.isPublished ? 1 : 0;
     if (body.publishedDate !== undefined) updateData.publishedDate = body.publishedDate;
-    if (body.isFullNewspaperReceived !== undefined) updateData.isFullNewspaperReceived = body.isFullNewspaperReceived ? 1 : 0;
+    if (body.isFullNewspaperReceived !== undefined) {
+      updateData.isFullNewspaperReceived = body.isFullNewspaperReceived ? 1 : 0;
+      if (body.isFullNewspaperReceived && currentPayStatus === 'Pending') {
+        updateData.paymentStatus = 'Verified';
+      }
+    }
     if (body.voucherCopiesCount !== undefined) updateData.voucherCopiesCount = Number(body.voucherCopiesCount);
     if (body.voucherArchiveRef !== undefined) updateData.voucherArchiveRef = body.voucherArchiveRef;
     if (body.tearSheetUrl !== undefined) updateData.tearSheetUrl = body.tearSheetUrl;
     if (body.newspaperBillNumber !== undefined) updateData.newspaperBillNumber = body.newspaperBillNumber;
     if (body.newspaperBillDate !== undefined) updateData.newspaperBillDate = body.newspaperBillDate;
+    if (
+      user.role !== 'staff' &&
+      body.newspaperBillAmount !== undefined &&
+      body.newspaperBillAmount !== '' &&
+      Number.isFinite(Number(body.newspaperBillAmount)) &&
+      Number(body.newspaperBillAmount) > 0
+    ) {
+      updateData.newspaperBillAmount = Number(body.newspaperBillAmount);
+    }
 
     await db.update(proofAndBilling).set(updateData).where(eq(proofAndBilling.id, targetId));
 

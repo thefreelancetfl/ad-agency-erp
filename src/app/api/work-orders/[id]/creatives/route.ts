@@ -27,9 +27,11 @@ export async function POST(
     const body = await req.json();
     const rawFileUrl = typeof body.fileUrl === 'string' ? body.fileUrl.trim() : '';
 
-    // Enforce genuine uploaded Data URL or valid HTTPS URL (no dummy sample paths)
+    // Enforce genuine uploaded Data URL, internal /api/uploads/ link, or valid HTTPS URL (no dummy sample paths)
     const isValidUpload =
-      (rawFileUrl.startsWith('data:') || rawFileUrl.startsWith('https://')) &&
+      (rawFileUrl.startsWith('data:') ||
+        rawFileUrl.startsWith('/api/uploads/') ||
+        rawFileUrl.startsWith('https://')) &&
       !rawFileUrl.includes('/uploads/creatives/sample.pdf');
 
     if (!isValidUpload) {

@@ -871,7 +871,7 @@ export default function SettingsPage() {
               </button>
             </div>
 
-            <div className="border border-slate-200 dark:border-slate-700 rounded-2xl overflow-hidden bg-white dark:bg-slate-800">
+            <div className="border border-slate-200 dark:border-slate-700 rounded-2xl overflow-x-auto bg-white dark:bg-slate-800">
               <table className="w-full text-[11px] text-left">
                 <thead className="bg-slate-50 dark:bg-slate-900/50 text-slate-500 font-bold border-b border-slate-100 dark:border-slate-700">
                   <tr>

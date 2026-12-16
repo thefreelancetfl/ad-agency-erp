@@ -1,6 +1,6 @@
 import { db } from '@/lib/db';
 import { loginSecurityLogs } from '@/lib/db/schema';
-import { eq, desc, and, gte } from 'drizzle-orm';
+import { eq, desc, and, gte, or } from 'drizzle-orm';
 
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_WINDOW_MINUTES = 15;
@@ -15,6 +15,11 @@ export interface SecurityCheckResult {
 }
 
 export function getClientIp(req: Request): string {
+  // Cloudflare sets authoritative cf-connecting-ip which cannot be spoofed by clients
+  const cfIp = req.headers.get('cf-connecting-ip');
+  if (cfIp && cfIp.trim()) {
+    return cfIp.trim();
+  }
   const forwarded = req.headers.get('x-forwarded-for');
   if (forwarded) {
     return forwarded.split(',')[0].trim();
@@ -61,22 +66,22 @@ export async function checkLoginSecurity(
   // 3. Brute Force Protection (Check failed attempts in lockout window)
   const windowStart = new Date(Date.now() - LOCKOUT_WINDOW_MINUTES * 60 * 1000).toISOString();
 
-  // Fetch failed attempts in the window for this IP or email
-  const recentLogs = await db
+  // Fetch failed attempts in the window directly filtered for this IP or email
+  const identityFilter = email?.trim()
+    ? or(eq(loginSecurityLogs.ipAddress, ipAddress), eq(loginSecurityLogs.email, email.trim().toLowerCase()))
+    : eq(loginSecurityLogs.ipAddress, ipAddress);
+
+  const failedMatches = await db
     .select()
     .from(loginSecurityLogs)
     .where(
       and(
         gte(loginSecurityLogs.attemptTime, windowStart),
-        eq(loginSecurityLogs.status, 'FAILED_PASSWORD')
+        eq(loginSecurityLogs.status, 'FAILED_PASSWORD'),
+        identityFilter
       )
     )
-    .orderBy(desc(loginSecurityLogs.id))
-    .limit(50);
-
-  const failedMatches = recentLogs.filter(
-    (l) => l.ipAddress === ipAddress || (email && l.email?.toLowerCase() === email.toLowerCase())
-  );
+    .orderBy(desc(loginSecurityLogs.id));
 
   const failedCount = failedMatches.length;
 

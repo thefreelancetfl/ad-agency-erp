@@ -7,6 +7,10 @@ export interface RoPdfData {
   agencyPhone: string;
   agencyEmail: string;
   agencyGst: string;
+  logoUrl?: string;
+  letterheadHeaderUrl?: string;
+  letterheadFooterUrl?: string;
+  letterheadWatermarkUrl?: string;
   roNumber: string;
   date: string;
   newspaperName: string;
@@ -35,24 +39,54 @@ export function generateRoPdf(data: RoPdfData): jsPDF {
     format: 'a4',
   });
 
-  // Header / Letterhead
-  doc.setFillColor(30, 58, 138); // Deep Blue
-  doc.rect(0, 0, 210, 10, 'F');
+  if (data.letterheadWatermarkUrl && data.letterheadWatermarkUrl.startsWith('data:image/')) {
+    try {
+      doc.addImage(data.letterheadWatermarkUrl, 'PNG', 0, 0, 210, 297);
+    } catch {
+      // ignore invalid watermark
+    }
+  }
 
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(18);
-  doc.setTextColor(30, 58, 138);
-  doc.text(data.agencyName, 14, 22);
+  let headerBottomY = 37;
+  if (data.letterheadHeaderUrl && data.letterheadHeaderUrl.startsWith('data:image/')) {
+    try {
+      doc.addImage(data.letterheadHeaderUrl, 'PNG', 0, 0, 210, 32);
+      headerBottomY = 35;
+    } catch {
+      // fallback below
+    }
+  }
 
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9);
-  doc.setTextColor(71, 85, 105);
-  doc.text(data.agencyAddress, 14, 28);
-  doc.text(`Phone: ${data.agencyPhone} | Email: ${data.agencyEmail} | GSTIN: ${data.agencyGst}`, 14, 33);
+  if (headerBottomY === 37) {
+    // Header / Letterhead
+    doc.setFillColor(30, 58, 138); // Deep Blue
+    doc.rect(0, 0, 210, 10, 'F');
+
+    let indentX = 14;
+    if (data.logoUrl && data.logoUrl.startsWith('data:image/')) {
+      try {
+        doc.addImage(data.logoUrl, 'PNG', 14, 13, 15, 15);
+        indentX = 33;
+      } catch {
+        // ignore invalid logo
+      }
+    }
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(18);
+    doc.setTextColor(30, 58, 138);
+    doc.text(data.agencyName, indentX, 22);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.setTextColor(71, 85, 105);
+    doc.text(data.agencyAddress, indentX, 28);
+    doc.text(`Phone: ${data.agencyPhone} | Email: ${data.agencyEmail} | GSTIN: ${data.agencyGst}`, indentX, 33);
+  }
 
   doc.setDrawColor(203, 213, 225);
   doc.setLineWidth(0.5);
-  doc.line(14, 37, 196, 37);
+  doc.line(14, headerBottomY, 196, headerBottomY);
 
   // Title Badge
   doc.setFillColor(241, 245, 249);
@@ -233,24 +267,24 @@ export function generatePayslipPdf(data: PayslipPdfData): jsPDF {
     ],
   });
 
-  // Earnings vs Deductions Table
+  // Earnings vs Deductions Table (use ASCII "Rs." because Helvetica standard font lacks U+20B9 Rupee glyph)
   const lastY = (doc as any).lastAutoTable.finalY + 4;
   autoTable(doc, {
     startY: lastY,
     theme: 'grid',
-    head: [['EARNINGS', 'AMOUNT (₹)', 'DEDUCTIONS', 'AMOUNT (₹)']],
+    head: [['EARNINGS', 'AMOUNT (Rs.)', 'DEDUCTIONS', 'AMOUNT (Rs.)']],
     headStyles: { fillColor: [30, 58, 138], textColor: 255, fontStyle: 'bold', fontSize: 9 },
     bodyStyles: { fontSize: 8.5, cellPadding: 2.5 },
     body: [
-      ['Basic Salary (50%)', `₹${data.basicSalary.toLocaleString('en-IN')}`, 'Provident Fund (PF 12%)', `₹${data.pfDeduction.toLocaleString('en-IN')}`],
-      ['House Rent Allowance (HRA)', `₹${data.hra.toLocaleString('en-IN')}`, 'TDS / Income Tax', `₹${data.tdsDeduction.toLocaleString('en-IN')}`],
-      ['Conveyance Allowance', `₹${data.conveyance.toLocaleString('en-IN')}`, 'ESI / Insurance', `₹${data.esiDeduction.toLocaleString('en-IN')}`],
-      ['Special Allowance', `₹${data.specialAllowance.toLocaleString('en-IN')}`, 'Unpaid Leave Deductions', `₹${data.leavesDeduction.toLocaleString('en-IN')}`],
+      ['Basic Salary (50%)', `Rs. ${data.basicSalary.toLocaleString('en-IN')}`, 'Provident Fund (PF 12%)', `Rs. ${data.pfDeduction.toLocaleString('en-IN')}`],
+      ['House Rent Allowance (HRA)', `Rs. ${data.hra.toLocaleString('en-IN')}`, 'TDS / Income Tax', `Rs. ${data.tdsDeduction.toLocaleString('en-IN')}`],
+      ['Conveyance Allowance', `Rs. ${data.conveyance.toLocaleString('en-IN')}`, 'ESI / Insurance', `Rs. ${data.esiDeduction.toLocaleString('en-IN')}`],
+      ['Special Allowance', `Rs. ${data.specialAllowance.toLocaleString('en-IN')}`, 'Unpaid Leave Deductions', `Rs. ${data.leavesDeduction.toLocaleString('en-IN')}`],
       [
         { content: 'TOTAL GROSS SALARY', styles: { fontStyle: 'bold', fillColor: [248, 250, 252] } },
-        { content: `₹${data.totalGross.toLocaleString('en-IN')}`, styles: { fontStyle: 'bold', fillColor: [248, 250, 252] } },
+        { content: `Rs. ${data.totalGross.toLocaleString('en-IN')}`, styles: { fontStyle: 'bold', fillColor: [248, 250, 252] } },
         { content: 'TOTAL DEDUCTIONS', styles: { fontStyle: 'bold', fillColor: [248, 250, 252] } },
-        { content: `₹${(data.pfDeduction + data.tdsDeduction + data.esiDeduction + data.leavesDeduction).toLocaleString('en-IN')}`, styles: { fontStyle: 'bold', fillColor: [248, 250, 252] } },
+        { content: `Rs. ${(data.pfDeduction + data.tdsDeduction + data.esiDeduction + data.leavesDeduction).toLocaleString('en-IN')}`, styles: { fontStyle: 'bold', fillColor: [248, 250, 252] } },
       ],
     ],
   });
@@ -268,7 +302,7 @@ export function generatePayslipPdf(data: PayslipPdfData): jsPDF {
 
   doc.setFontSize(12);
   doc.setTextColor(4, 120, 87);
-  doc.text(`₹${data.netPayable.toLocaleString('en-IN')}`, 192, netY + 9.5, { align: 'right' });
+  doc.text(`Rs. ${data.netPayable.toLocaleString('en-IN')}`, 192, netY + 9.5, { align: 'right' });
 
   // Signatures
   const sigY = netY + 35;

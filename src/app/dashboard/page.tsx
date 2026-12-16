@@ -46,21 +46,8 @@ export default function DashboardHome() {
       .finally(() => setLoading(false));
   }, []);
 
-  const monthlyData = [
-    { month: 'Jul', govtBilling: 420000, paperPayout: 357000, profit: 63000 },
-    { month: 'Aug', govtBilling: 510000, paperPayout: 433500, profit: 76500 },
-    { month: 'Sep', govtBilling: 680000, paperPayout: 578000, profit: 102000 },
-    { month: 'Oct', govtBilling: 790000, paperPayout: 671500, profit: 118500 },
-    { month: 'Nov', govtBilling: 890000, paperPayout: 756500, profit: 133500 },
-  ];
-
-  const newspaperShareData = [
-    { name: 'Dainik Bhaskar', value: 38, color: '#3b82f6' },
-    { name: 'Patrika', value: 26, color: '#8b5cf6' },
-    { name: 'Times of India', value: 18, color: '#06b6d4' },
-    { name: 'Nai Dunia', value: 12, color: '#10b981' },
-    { name: 'Others', value: 6, color: '#f59e0b' },
-  ];
+  const monthlyData: any[] = data?.charts?.monthlyData || [];
+  const newspaperShareData: any[] = data?.charts?.newspaperShareData || [];
 
   return (
     <DashboardLayout>
@@ -269,19 +256,30 @@ export default function DashboardHome() {
             </div>
 
             <div className="h-56 w-full pt-4">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={monthlyData} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
-                  <XAxis dataKey="month" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 9, fill: '#64748b' }} axisLine={false} tickLine={false} tickFormatter={(v) => `₹${v / 1000}k`} />
-                  <Tooltip
-                    contentStyle={{ borderRadius: '16px', fontSize: '11px', border: '1px solid rgba(255,255,255,0.9)', boxShadow: '0 10px 25px rgba(0,0,0,0.08)', background: 'rgba(255,255,255,0.95)' }}
-                    formatter={(v: any) => [`₹${Number(v).toLocaleString('en-IN')}`, '']}
-                  />
-                  <Bar dataKey="govtBilling" name="Govt Billing" fill="#0f172a" radius={[6, 6, 0, 0]} />
-                  <Bar dataKey="paperPayout" name="Paper Payout" fill="#94a3b8" radius={[6, 6, 0, 0]} />
-                  <Bar dataKey="profit" name="Agency Net Profit" fill="#10b981" radius={[6, 6, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+              {data?.role === 'staff' ? (
+                <div className="h-full flex flex-col items-center justify-center text-center text-xs text-slate-400">
+                  <Lock className="h-6 w-6 text-slate-300 mb-2" />
+                  <p className="font-semibold text-slate-500">Financial revenue analytics are restricted to Management & Finance.</p>
+                </div>
+              ) : monthlyData.length === 0 ? (
+                <div className="h-full flex items-center justify-center text-xs text-slate-400 font-medium">
+                  No monthly Release Order revenue recorded yet.
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={monthlyData} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
+                    <XAxis dataKey="month" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fontSize: 9, fill: '#64748b' }} axisLine={false} tickLine={false} tickFormatter={(v) => `₹${Math.round(v / 1000)}k`} />
+                    <Tooltip
+                      contentStyle={{ borderRadius: '16px', fontSize: '11px', border: '1px solid rgba(255,255,255,0.9)', boxShadow: '0 10px 25px rgba(0,0,0,0.08)', background: 'rgba(255,255,255,0.95)' }}
+                      formatter={(v: any) => [`₹${Number(v).toLocaleString('en-IN')}`, '']}
+                    />
+                    <Bar dataKey="govtBilling" name="Govt Billing" fill="#0f172a" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="paperPayout" name="Paper Payout" fill="#94a3b8" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="profit" name="Agency Net Profit" fill="#10b981" radius={[6, 6, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
             </div>
           </div>
 
