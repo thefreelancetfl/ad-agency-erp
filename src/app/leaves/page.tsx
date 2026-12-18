@@ -2,6 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import DashboardLayout from '@/components/DashboardLayout';
+import { useToast } from '@/components/ToastProvider';
+import { SkeletonTable, SkeletonCards } from '@/components/Skeleton';
 import {
   Calendar as CalendarIcon,
   PlusCircle,
@@ -25,6 +27,7 @@ const LEAVE_TYPES = [
 ];
 
 export default function LeavesPage() {
+  const { toast } = useToast();
   const [leavesList, setLeavesList] = useState<any[]>([]);
   const [currentUser, setCurrentUser] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
@@ -60,7 +63,7 @@ export default function LeavesPage() {
   const handleApply = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.reason.trim()) {
-      alert('Please state the reason for leave.');
+      toast.warning('Please state the reason for leave.');
       return;
     }
 
@@ -77,6 +80,7 @@ export default function LeavesPage() {
       if (!res.ok) throw new Error(data.error || 'Failed to submit leave');
 
       setSuccessMsg('Leave application submitted successfully! Your manager has been notified.');
+      toast.success('Leave application submitted!');
       setIsModalOpen(false);
       setForm({
         leaveType: 'Casual Leave (CL)',
@@ -86,7 +90,7 @@ export default function LeavesPage() {
       });
       await fetchLeaves();
     } catch (err: any) {
-      alert(err.message);
+      toast.error(err.message);
     } finally {
       setSubmitting(false);
     }
@@ -109,9 +113,10 @@ export default function LeavesPage() {
       const d = await res.json();
       if (!res.ok) throw new Error(d.error || 'Action failed');
       setSuccessMsg(`Leave request marked as ${status}.`);
+      toast.success(`Leave request marked as ${status}.`);
       await fetchLeaves();
     } catch (err: any) {
-      alert(err.message);
+      toast.error(err.message);
     }
   };
 
@@ -306,7 +311,9 @@ export default function LeavesPage() {
               <tbody className="divide-y divide-slate-100">
                 {loading ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-slate-400 text-xs">Loading leave history...</td>
+                    <td colSpan={6} className="p-4">
+                      <SkeletonTable rows={4} cols={6} />
+                    </td>
                   </tr>
                 ) : filteredLeaves.length === 0 ? (
                   <tr>
@@ -348,7 +355,9 @@ export default function LeavesPage() {
 
           {/* Mobile View */}
           <div className="md:hidden space-y-2.5">
-            {filteredLeaves.map((l) => (
+            {loading ? (
+              <SkeletonCards count={2} />
+            ) : filteredLeaves.map((l) => (
               <div key={l.id} className="neo-glass-card p-3.5 space-y-2 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-slate-900">{l.userName}</span>

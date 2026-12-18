@@ -428,12 +428,45 @@ html.dark .sidebar-acrylic .text-slate-400 {
 
 html.dark .neo-glass-card .bg-slate-50,
 html.dark .apple-depth-card .bg-slate-50,
-html.dark .sidebar-acrylic .bg-slate-50 {
-  background-color: rgba(30, 41, 59, 0.5) !important;
+html.dark .sidebar-acrylic .bg-slate-50,
+html.dark .neo-glass-card .bg-slate-50\/80,
+html.dark .apple-depth-card .bg-slate-50\/80,
+html.dark .neo-glass-card .bg-slate-50\/60,
+html.dark .apple-depth-card .bg-slate-50\/60 {
+  background-color: rgba(30, 41, 59, 0.55) !important;
+}
+
+html.dark .neo-glass-card .bg-white,
+html.dark .apple-depth-card .bg-white,
+html.dark .neo-glass-card .bg-white\/95,
+html.dark .apple-depth-card .bg-white\/95,
+html.dark .neo-glass-card .bg-white\/80,
+html.dark .apple-depth-card .bg-white\/80 {
+  background-color: rgba(15, 23, 42, 0.85) !important;
+  color: #f8fafc;
+}
+
+html.dark .neo-glass-card .bg-slate-100,
+html.dark .apple-depth-card .bg-slate-100,
+html.dark .neo-glass-card .bg-slate-100\/60,
+html.dark .apple-depth-card .bg-slate-100\/60 {
+  background-color: rgba(30, 41, 59, 0.75) !important;
 }
 
 html.dark .neo-glass-card .border-slate-100,
 html.dark .apple-depth-card .border-slate-100,
-html.dark .sidebar-acrylic .border-slate-100 {
-  border-color: rgba(255, 255, 255, 0.08) !important;
+html.dark .sidebar-acrylic .border-slate-100,
+html.dark .neo-glass-card .border-slate-200,
+html.dark .apple-depth-card .border-slate-200,
+html.dark .neo-glass-card .border-slate-200\/80,
+html.dark .apple-depth-card .border-slate-200\/80 {
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+html.dark table thead tr {
+  background-color: rgba(15, 23, 42, 0.75) !important;
+}
+
+html.dark table tbody tr:hover {
+  background-color: rgba(30, 41, 59, 0.45) !important;
 }

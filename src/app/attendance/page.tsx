@@ -2,6 +2,8 @@
 
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import DashboardLayout from '@/components/DashboardLayout';
+import { useToast } from '@/components/ToastProvider';
+import { SkeletonTable, SkeletonCards } from '@/components/Skeleton';
 import {
   Camera,
   MapPin,
@@ -25,6 +27,7 @@ interface OfficeConfig {
 }
 
 export default function AttendancePage() {
+  const { toast, confirmAction } = useToast();
   const [attendanceList, setAttendanceList] = useState<any[]>([]);
   const [myToday, setMyToday] = useState<any | null>(null);
   const [currentUser, setCurrentUser] = useState<any | null>(null);
@@ -333,7 +336,13 @@ export default function AttendancePage() {
   };
 
   const handlePunchOut = async () => {
-    if (!confirm('Are you sure you want to Punch Out and end your workday?')) return;
+    const confirmed = await confirmAction({
+      title: 'End Workday?',
+      message: 'Are you sure you want to Punch Out and end your workday?',
+      confirmText: 'Punch Out',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
     setPunching(true);
     setErrorMsg('');
     try {
@@ -346,9 +355,11 @@ export default function AttendancePage() {
       if (!res.ok) throw new Error(d.error || 'Punch out failed');
 
       setSuccessMsg(d.message);
+      toast.success(d.message);
       await fetchAttendance();
     } catch (err: any) {
       setErrorMsg(err.message);
+      toast.error(err.message);
     } finally {
       setPunching(false);
     }
@@ -676,8 +687,8 @@ export default function AttendancePage() {
               <tbody className="divide-y divide-slate-100">
                 {loading ? (
                   <tr>
-                    <td colSpan={isManager ? 8 : 7} className="px-4 py-8 text-center text-slate-400 text-xs">
-                      Loading today&apos;s roster...
+                    <td colSpan={isManager ? 8 : 7} className="p-4">
+                      <SkeletonTable rows={4} cols={isManager ? 8 : 7} />
                     </td>
                   </tr>
                 ) : attendanceList.length === 0 ? (
@@ -781,7 +792,9 @@ export default function AttendancePage() {
 
           {/* Mobile View */}
           <div className="md:hidden space-y-2.5">
-            {attendanceList.map((a) => {
+            {loading ? (
+              <SkeletonCards count={2} />
+            ) : attendanceList.map((a) => {
               const selfieSrc = a.punchInSelfieUrl;
               const isBroken = !selfieSrc || brokenSelfies[a.id];
               return (
@@ -847,7 +860,7 @@ export default function AttendancePage() {
           onClick={() => setSelectedSelfie(null)}
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm cursor-pointer"
         >
-          <div className="neo-glass-card p-4 max-w-sm w-full bg-white text-center space-y-3" onClick={(e) => e.stopPropagation()}>
+          <div className="neo-glass-card p-4 max-w-sm w-full bg-white dark:bg-slate-900 dark:text-slate-100 text-center space-y-3" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-slate-900">Biometric Selfie Stamp</span>
               <button onClick={() => setSelectedSelfie(null)} className="p-1 rounded-lg hover:bg-slate-100">

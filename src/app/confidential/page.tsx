@@ -2,6 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import DashboardLayout from '@/components/DashboardLayout';
+import { useToast } from '@/components/ToastProvider';
+import { SkeletonTable, SkeletonCards } from '@/components/Skeleton';
 import {
   Lock,
   PlusCircle,
@@ -17,6 +19,7 @@ import {
 import { getISTDateAndTime } from '@/lib/timezone';
 
 export default function ConfidentialPage() {
+  const { toast } = useToast();
   const [data, setData] = useState<any>(null);
   const [workOrders, setWorkOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -63,7 +66,7 @@ export default function ConfidentialPage() {
   const handleAddExpense = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.workOrderId || !form.amount) {
-      alert('Please select a work order and enter the amount.');
+      toast.warning('Please select a work order and enter the amount.');
       return;
     }
 
@@ -78,7 +81,7 @@ export default function ConfidentialPage() {
       const resData = await res.json();
       if (!res.ok) throw new Error(resData.error);
 
-      alert('Encrypted and recorded securely with AES-256.');
+      toast.success('Encrypted and recorded securely with AES-256.');
       setForm({
         workOrderId: workOrders[0]?.id ? String(workOrders[0].id) : '',
         expenseTitle: 'Govt Department Coordination & Liaison',
@@ -89,7 +92,7 @@ export default function ConfidentialPage() {
       });
       fetchData();
     } catch (err: any) {
-      alert(err.message);
+      toast.error(err.message);
     } finally {
       setSaving(false);
     }
@@ -311,7 +314,9 @@ export default function ConfidentialPage() {
               <tbody className="divide-y divide-slate-100">
                 {loading ? (
                   <tr>
-                    <td colSpan={5} className="px-4 py-8 text-center text-slate-400">Decrypting ledger...</td>
+                    <td colSpan={5} className="p-4">
+                      <SkeletonTable rows={4} cols={5} />
+                    </td>
                   </tr>
                 ) : data?.expenses?.length === 0 ? (
                   <tr>
@@ -337,7 +342,7 @@ export default function ConfidentialPage() {
           {/* Mobile Ledger Cards */}
           <div className="md:hidden p-3 space-y-2.5">
             {loading ? (
-              <div className="py-6 text-center text-xs text-slate-400">Decrypting ledger...</div>
+              <SkeletonCards count={2} />
             ) : data?.expenses?.length === 0 ? (
               <div className="py-6 text-center text-xs text-slate-400">No confidential expenses recorded yet.</div>
             ) : (

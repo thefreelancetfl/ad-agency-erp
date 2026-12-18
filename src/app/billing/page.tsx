@@ -2,6 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import DashboardLayout from '@/components/DashboardLayout';
+import { useToast } from '@/components/ToastProvider';
+import { SkeletonTable, SkeletonCards } from '@/components/Skeleton';
 import {
   Receipt,
   Download,
@@ -26,6 +28,7 @@ import { generateRoPdf } from '@/lib/pdfGenerator';
 import { getISTDateAndTime } from '@/lib/timezone';
 
 export default function BillingPage() {
+  const { toast } = useToast();
   const [workOrders, setWorkOrders] = useState<any[]>([]);
   const [selectedWoId, setSelectedWoId] = useState<number | null>(null);
   const [billingRecords, setBillingRecords] = useState<any[]>([]);
@@ -120,7 +123,7 @@ export default function BillingPage() {
       });
       doc.save(`RO_${ro.roNumber}_${(ro.newspaperName || 'Paper').replace(/\s+/g, '_')}.pdf`);
     } catch (err: any) {
-      alert('Error downloading RO: ' + err.message);
+      toast.error('Error downloading RO: ' + err.message);
     }
   };
 
@@ -159,9 +162,10 @@ export default function BillingPage() {
         throw new Error(d.error || 'Failed to record diary details');
       }
       setDiarySavedMsg('Government Inward Diary Number & Date recorded and synced with Work Order.');
+      toast.success('Government Inward Diary Number & Date recorded.');
       fetchData();
     } catch (err: any) {
-      alert(err.message);
+      toast.error(err.message);
     } finally {
       setSavingDiary(false);
     }
@@ -233,10 +237,13 @@ export default function BillingPage() {
       });
 
       if (res.ok) {
-        alert('Objection log saved.');
+        toast.success('Objection log saved.');
         setActiveObjectionRecord(null);
         setObjectionRemarks('');
         fetchData();
+      } else {
+        const d = await res.json().catch(() => ({}));
+        toast.error(d.error || 'Failed to save objection');
       }
     } catch (err) {
       console.error(err);
@@ -674,7 +681,9 @@ export default function BillingPage() {
               <tbody className="divide-y divide-slate-100">
                 {loading ? (
                   <tr>
-                    <td colSpan={7} className="px-4 py-8 text-center text-slate-400">Loading releases...</td>
+                    <td colSpan={7} className="p-4">
+                      <SkeletonTable rows={4} cols={7} />
+                    </td>
                   </tr>
                 ) : activeRecords.length === 0 ? (
                   <tr>
@@ -739,7 +748,7 @@ export default function BillingPage() {
           {/* Mobile Individual Depth Cards (Zero Horizontal Scroll!) */}
           <div className="md:hidden space-y-3">
             {loading ? (
-              <div className="neo-glass-card p-6 text-center text-slate-400 text-xs">Loading...</div>
+              <SkeletonCards count={2} />
             ) : activeRecords.length === 0 ? (
               <div className="neo-glass-card p-6 text-center text-slate-400 text-xs">No releases found for this order.</div>
             ) : (

@@ -2,6 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import DashboardLayout from '@/components/DashboardLayout';
+import { useToast } from '@/components/ToastProvider';
+import { SkeletonTable, SkeletonCards } from '@/components/Skeleton';
 import {
   Send,
   ShieldCheck,
@@ -20,6 +22,7 @@ import { generateRoPdf } from '@/lib/pdfGenerator';
 import { getISTDateAndTime } from '@/lib/timezone';
 
 export default function MakerCheckerPage() {
+  const { toast } = useToast();
   const [ros, setRos] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
@@ -71,7 +74,7 @@ export default function MakerCheckerPage() {
   const handleDownloadSelectedRos = async () => {
     const selectedRos = ros.filter((r) => selectedIds.includes(r.id));
     if (selectedRos.length === 0) {
-      alert('Please select at least one RO to download.');
+      toast.warning('Please select at least one RO to download.');
       return;
     }
 
@@ -124,8 +127,9 @@ export default function MakerCheckerPage() {
       }
 
       setSuccessMsg(`✓ Successfully generated and downloaded ${selectedRos.length} Release Order PDFs!`);
+      toast.success(`Downloaded ${selectedRos.length} Release Order PDFs!`);
     } catch (err: any) {
-      alert('Error downloading ROs: ' + err.message);
+      toast.error('Error downloading ROs: ' + err.message);
     } finally {
       setDownloadingRos(false);
     }
@@ -165,9 +169,10 @@ export default function MakerCheckerPage() {
       if (!res.ok) throw new Error(data.error);
 
       setSuccessMsg(data.message);
+      toast.success(data.message || 'Release orders dispatched!');
       await fetchRos();
     } catch (err: any) {
-      alert(err.message);
+      toast.error(err.message);
     } finally {
       setDispatching(false);
     }
@@ -260,7 +265,9 @@ export default function MakerCheckerPage() {
               <tbody className="divide-y divide-slate-100">
                 {loading ? (
                   <tr>
-                    <td colSpan={8} className="px-4 py-8 text-center text-slate-400 font-medium">Loading release orders...</td>
+                    <td colSpan={8} className="p-4">
+                      <SkeletonTable rows={4} cols={8} />
+                    </td>
                   </tr>
                 ) : ros.length === 0 ? (
                   <tr>
@@ -316,7 +323,7 @@ export default function MakerCheckerPage() {
           {/* Mobile Individual Depth Cards (ref_4, ref_8) */}
           <div className="md:hidden space-y-3">
             {loading ? (
-              <div className="neo-glass-card p-6 text-center text-slate-400 text-xs font-medium">Loading release orders...</div>
+              <SkeletonCards count={2} />
             ) : ros.length === 0 ? (
               <div className="neo-glass-card p-6 text-center text-slate-400 text-xs font-medium">No release orders waiting for dispatch.</div>
             ) : (
@@ -371,7 +378,7 @@ export default function MakerCheckerPage() {
         {/* Custom Apple-Style Dispatch Confirmation Modal (Fix for Audit Finding #5) */}
         {confirmModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
-            <div className="neo-glass-card max-w-sm w-full p-5 space-y-4 shadow-2xl bg-white border border-white">
+            <div className="neo-glass-card max-w-sm w-full p-5 space-y-4 shadow-2xl bg-white dark:bg-slate-900 border border-white dark:border-slate-700/80 dark:text-slate-100">
               <div className="flex items-center gap-3">
                 <div className="h-10 w-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
                   <Send className="h-5 w-5" />
@@ -417,7 +424,7 @@ export default function MakerCheckerPage() {
         {/* Email Preview Modal */}
         {previewRo && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
-            <div className="neo-glass-card max-w-md w-full p-5 space-y-3.5 shadow-2xl bg-white border border-white">
+            <div className="neo-glass-card max-w-md w-full p-5 space-y-3.5 shadow-2xl bg-white dark:bg-slate-900 border border-white dark:border-slate-700/80 dark:text-slate-100">
               <div className="flex items-center justify-between border-b pb-2.5">
                 <div className="flex items-center gap-2">
                   <span className="macos-dot macos-dot-red" />

@@ -2,6 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import DashboardLayout from '@/components/DashboardLayout';
+import { useToast } from '@/components/ToastProvider';
+import { SkeletonTable, SkeletonCards } from '@/components/Skeleton';
 import {
   Users as UsersIcon,
   UserPlus,
@@ -36,6 +38,7 @@ const BRANCHES = [
 ];
 
 export default function UsersManagementPage() {
+  const { toast } = useToast();
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [usersList, setUsersList] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -141,10 +144,11 @@ export default function UsersManagementPage() {
         if (!res.ok) throw new Error(d.error || 'Failed to add user');
         setSuccessMsg('New team member added successfully!');
       }
+      toast.success(editingUser ? 'Team member updated!' : 'New team member added!');
       setIsModalOpen(false);
       await fetchUsers();
     } catch (err: any) {
-      alert(err.message);
+      toast.error(err.message);
     } finally {
       setSaving(false);
     }
@@ -339,7 +343,9 @@ export default function UsersManagementPage() {
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-slate-400 text-xs">Loading team directory...</td>
+                  <td colSpan={7} className="p-4">
+                    <SkeletonTable rows={4} cols={7} />
+                  </td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
@@ -396,7 +402,7 @@ export default function UsersManagementPage() {
         {/* Mobile View: Distinct VisionOS Glass Cards */}
         <div className="md:hidden space-y-3">
           {loading ? (
-            <div className="neo-glass-card p-6 text-center text-slate-400 text-xs">Loading team...</div>
+            <SkeletonCards count={2} />
           ) : filtered.length === 0 ? (
             <div className="neo-glass-card p-6 text-center text-slate-400 text-xs">No team members found.</div>
           ) : (

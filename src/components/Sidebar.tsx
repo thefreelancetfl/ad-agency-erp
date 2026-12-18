@@ -401,16 +401,16 @@ export default function Sidebar({ userRole, currentUser = null, isOpen = false, 
             </div>
           )}
 
-          {/* Port & Cloudflare Status */}
-          <div className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500/10 via-indigo-500/10 to-transparent border border-emerald-500/20 flex items-center justify-between text-[10px]">
+          {/* Agency Brand Status */}
+          <div className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-transparent border border-indigo-500/20 flex items-center justify-between text-[10px]">
             <div className="flex items-center gap-1.5 min-w-0">
               <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
               <span className="font-extrabold text-slate-800 dark:text-slate-200 truncate">
-                Cloudflare Edge Live
+                {branding.brandName}
               </span>
             </div>
-            <span className="text-[9px] font-black text-emerald-700 dark:text-emerald-400 uppercase bg-emerald-100/70 dark:bg-emerald-950 px-1.5 py-0.5 rounded">
-              Online
+            <span className="text-[9px] font-black text-indigo-700 dark:text-indigo-300 uppercase bg-indigo-100/70 dark:bg-indigo-950 px-1.5 py-0.5 rounded shrink-0">
+              Agency Portal
             </span>
           </div>
         </div>

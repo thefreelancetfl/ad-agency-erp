@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import DashboardLayout from '@/components/DashboardLayout';
+import { useToast } from '@/components/ToastProvider';
 import {
   PhoneCall,
   CheckCircle,
@@ -16,9 +17,11 @@ import {
   Upload,
   Image as ImageIcon,
 } from 'lucide-react';
+import { SkeletonTable, SkeletonCards } from '@/components/Skeleton';
 import { getISTDateAndTime } from '@/lib/timezone';
 
 export default function StaffTrackerPage() {
+  const { toast } = useToast();
   const [ros, setRos] = useState<any[]>([]);
   const [userRole, setUserRole] = useState('staff');
   const [loading, setLoading] = useState(true);
@@ -121,9 +124,12 @@ export default function StaffTrackerPage() {
       });
 
       if (res.ok) {
-        alert('Full physical newspaper voucher & bill successfully recorded.');
+        toast.success('Full physical newspaper voucher & bill successfully recorded.');
         setActiveRo(null);
         fetchData();
+      } else {
+        const d = await res.json().catch(() => ({}));
+        toast.error(d.error || 'Failed to save voucher');
       }
     } catch (err) {
       console.error(err);
@@ -190,7 +196,9 @@ export default function StaffTrackerPage() {
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-slate-400">Loading records...</td>
+                  <td colSpan={7} className="p-4">
+                    <SkeletonTable rows={4} cols={7} />
+                  </td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
@@ -300,7 +308,7 @@ export default function StaffTrackerPage() {
         {/* Mobile View: Distinct VisionOS Glass Cards (Zero Horizontal Scroll!) */}
         <div className="md:hidden space-y-3">
           {loading ? (
-            <div className="neo-glass-card p-6 text-center text-slate-400 text-xs">Loading records...</div>
+            <SkeletonCards count={3} />
           ) : filtered.length === 0 ? (
             <div className="neo-glass-card p-6 text-center text-slate-400 text-xs">No records found.</div>
           ) : (
@@ -466,8 +474,9 @@ export default function StaffTrackerPage() {
                             const upData = await upRes.json();
                             if (!upRes.ok || !upData?.url) throw new Error(upData.error || 'Upload failed');
                             setTearSheetUrl(upData.url);
+                            toast.success('Tearsheet uploaded successfully!');
                           } catch (err: any) {
-                            alert(err.message || 'Tearsheet upload failed');
+                            toast.error(err.message || 'Tearsheet upload failed');
                           } finally {
                             setUploadingTearSheet(false);
                           }

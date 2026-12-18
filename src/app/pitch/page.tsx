@@ -118,11 +118,11 @@ const SLIDES: SlideMeta[] = [
       'Launch under your own agency identity, turn any of the 12 modules ON or OFF anytime, and let teams switch seamlessly between English and Hindi.',
   },
   {
-    shortTitle: 'Live Demo',
+    shortTitle: 'Go Live',
     kicker: 'Launch & Onboarding',
     title: 'Experience Your Agency Command Center Live Today',
     subtitle:
-      'Test-drive all 4 staff perspectives in one click right now, or launch your custom white-label workspace within minutes.',
+      'Role-isolated portals for MD, Branch Manager, Media Manager, and Accountant — ready to deploy under your custom agency brand in minutes.',
   },
 ];
 
@@ -807,7 +807,7 @@ export default function PitchDeckPage() {
             </div>
           )}
 
-          {/* SLIDE 12: LIVE INTERACTIVE DEMO & ONBOARDING */}
+          {/* SLIDE 12: LAUNCH & ONBOARDING */}
           {idx === 11 && (
             <div className="space-y-5">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -831,9 +831,9 @@ export default function PitchDeckPage() {
 
               <div className="p-5 rounded-2xl bg-gradient-to-r from-indigo-600/30 via-purple-600/25 to-pink-600/25 border border-white/20 flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <div className="text-base font-black text-white">Ready to Explore Live or Sign In?</div>
+                  <div className="text-base font-black text-white">Ready to Launch Your Agency Command Center?</div>
                   <div className="text-xs text-slate-200 mt-0.5">
-                    Test-drive MD, Branch Manager, Media Manager &amp; Accountant portals right now.
+                    Sign in to access your dedicated MD, Branch Manager, Media Manager &amp; Accountant workspace.
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2.5">

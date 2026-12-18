@@ -2,6 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import DashboardLayout from '@/components/DashboardLayout';
+import { useToast } from '@/components/ToastProvider';
+import { SkeletonTable, SkeletonCards } from '@/components/Skeleton';
 import {
   Building2,
   Upload,
@@ -16,6 +18,7 @@ import {
 import Papa from 'papaparse';
 
 export default function MediaMasterPage() {
+  const { toast, confirmAction } = useToast();
   const [newspapers, setNewspapers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -105,14 +108,21 @@ export default function MediaMasterPage() {
   };
 
   const handleArchivePaper = async (paper: any) => {
-    if (!confirm(`Archive "${paper.newspaperName}" (${paper.edition}) from active media list?`)) return;
+    const ok = await confirmAction({
+      title: 'Archive Publication',
+      message: `Archive "${paper.newspaperName}" (${paper.edition}) from active media list?`,
+      confirmText: 'Archive',
+      tone: 'danger',
+    });
+    if (!ok) return;
     try {
       const res = await fetch(`/api/media?id=${paper.id}`, { method: 'DELETE' });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Archive failed');
+      toast.success(`"${paper.newspaperName}" archived.`);
       fetchNewspapers();
     } catch (err: any) {
-      alert(err.message);
+      toast.error(err.message);
     }
   };
 
@@ -127,11 +137,12 @@ export default function MediaMasterPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
 
+      toast.success(editingId ? 'Publication updated.' : 'Publication added.');
       setIsAddOpen(false);
       resetForm();
       fetchNewspapers();
     } catch (err: any) {
-      alert(err.message);
+      toast.error(err.message);
     }
   };
 
@@ -161,7 +172,7 @@ export default function MediaMasterPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
 
-      alert(`Imported ${data.importedCount ?? 0} new newspapers and updated ${data.updatedCount ?? 0} existing records.`);
+      toast.success(`Imported ${data.importedCount ?? 0} new newspapers and updated ${data.updatedCount ?? 0} existing records.`);
       setIsImportOpen(false);
       setImportData([]);
       setImportStatus('');
@@ -250,7 +261,9 @@ export default function MediaMasterPage() {
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={9} className="px-4 py-8 text-center text-slate-400">Loading newspapers...</td>
+                  <td colSpan={9} className="p-4">
+                    <SkeletonTable rows={5} cols={9} />
+                  </td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
@@ -313,7 +326,7 @@ export default function MediaMasterPage() {
         {/* Mobile View: Individual VisionOS Glass Cards */}
         <div className="md:hidden space-y-3">
           {loading ? (
-            <div className="neo-glass-card p-6 text-center text-slate-400 text-xs">Loading newspapers...</div>
+            <SkeletonCards count={3} />
           ) : filtered.length === 0 ? (
             <div className="neo-glass-card p-6 text-center text-slate-400 text-xs">No newspapers found.</div>
           ) : (

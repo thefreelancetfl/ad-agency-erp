@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import DashboardLayout from '@/components/DashboardLayout';
+import { useToast } from '@/components/ToastProvider';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Trash2, AlertCircle, FileDown, Plus, LayoutGrid, Sparkles, UploadCloud, FileText, FileSpreadsheet, ClipboardList } from 'lucide-react';
 import Link from 'next/link';
@@ -31,6 +32,7 @@ const DEPARTMENTS = [
 ];
 
 export default function NewWorkOrderPage() {
+  const { toast } = useToast();
   const router = useRouter();
 
   const [stateCode, setStateCode] = useState('MP');
@@ -329,7 +331,7 @@ export default function NewWorkOrderPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!woNumber.trim()) {
-      alert('Please enter the Government Work Order Number.');
+      toast.warning('Please enter the Government Work Order Number.');
       return;
     }
 

@@ -2,6 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import DashboardLayout from '@/components/DashboardLayout';
+import { useToast } from '@/components/ToastProvider';
+import { SkeletonTable, SkeletonCards } from '@/components/Skeleton';
 import {
   DollarSign,
   Download,
@@ -46,6 +48,7 @@ const MONTHS = buildRollingMonths();
 const DEFAULT_IST_MONTH = getCurrentISTMonthLabel();
 
 export default function PayrollPage() {
+  const { toast } = useToast();
   const [salariesList, setSalariesList] = useState<any[]>([]);
   const [currentUser, setCurrentUser] = useState<any | null>(null);
   const [agencySettings, setAgencySettings] = useState<any | null>(null);
@@ -88,9 +91,10 @@ export default function PayrollPage() {
       const d = await res.json();
       if (!res.ok) throw new Error(d.error || 'Failed to generate payroll');
       setSuccessMsg(d.message);
+      toast.success(d.message || 'Payroll generated!');
       await fetchPayroll();
     } catch (err: any) {
-      alert(err.message);
+      toast.error(err.message);
     } finally {
       setGenerating(false);
     }
@@ -112,9 +116,10 @@ export default function PayrollPage() {
       const d = await res.json();
       if (!res.ok) throw new Error(d.error || 'Failed to update salary status');
       setSuccessMsg(`Salary marked as paid for ${s.userName}.`);
+      toast.success(`Salary marked as paid for ${s.userName}.`);
       await fetchPayroll();
     } catch (err: any) {
-      alert(err.message);
+      toast.error(err.message);
     }
   };
 
@@ -267,7 +272,9 @@ export default function PayrollPage() {
               <tbody className="divide-y divide-slate-100">
                 {loading ? (
                   <tr>
-                    <td colSpan={8} className="px-4 py-8 text-center text-slate-400 text-xs">Loading payroll...</td>
+                    <td colSpan={8} className="p-4">
+                      <SkeletonTable rows={4} cols={8} />
+                    </td>
                   </tr>
                 ) : salariesList.length === 0 ? (
                   <tr>
@@ -333,7 +340,9 @@ export default function PayrollPage() {
 
           {/* Mobile View */}
           <div className="md:hidden space-y-2.5">
-            {salariesList.map((s) => (
+            {loading ? (
+              <SkeletonCards count={2} />
+            ) : salariesList.map((s) => (
               <div key={s.id} className="neo-glass-card p-3.5 space-y-2 text-xs">
                 <div className="flex items-center justify-between">
                   <div>

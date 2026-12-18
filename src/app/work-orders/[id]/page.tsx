@@ -2,6 +2,8 @@
 
 import React, { useEffect, useState, use } from 'react';
 import DashboardLayout from '@/components/DashboardLayout';
+import { useToast } from '@/components/ToastProvider';
+import { SkeletonCards, SkeletonTable } from '@/components/Skeleton';
 import Link from 'next/link';
 import {
   ArrowLeft,
@@ -24,6 +26,7 @@ import { calculateRoFigures } from '@/lib/calculations';
 import { generateRoPdf } from '@/lib/pdfGenerator';
 
 export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { toast } = useToast();
   const resolvedParams = use(params);
   const woId = resolvedParams.id;
 
@@ -71,8 +74,9 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
       const data = await res.json();
       if (!res.ok || !data?.url) throw new Error(data.error || 'Upload failed');
       setUploadFileDataUrl(data.url);
+      toast.success('Creative artwork uploaded.');
     } catch (err: any) {
-      alert(err.message || 'Failed to upload file');
+      toast.error(err.message || 'Failed to upload file');
       setUploadFileName('');
       setUploadFileDataUrl('');
     } finally {
@@ -83,7 +87,7 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
   const handleUploadLateCreative = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!uploadFileDataUrl || !uploadFileName.trim()) {
-      alert('Please choose a real creative file to upload.');
+      toast.warning('Please choose a real creative file to upload.');
       return;
     }
     setUploadingCreative(true);
@@ -103,12 +107,13 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to link creative');
       setCreativeMsg('Late creative artwork successfully uploaded & linked to this Work Order!');
+      toast.success('Creative artwork linked cleanly!');
       setUploadFileName('');
       setUploadFileDataUrl('');
       setUploadFileSize(0);
       await fetchData();
     } catch (err: any) {
-      alert(err.message);
+      toast.error(err.message);
     } finally {
       setUploadingCreative(false);
     }
@@ -186,7 +191,7 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
       }));
 
     if (selectedItems.length === 0) {
-      alert('Select at least one newspaper.');
+      toast.warning('Select at least one newspaper.');
       return;
     }
 
@@ -207,9 +212,10 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
       if (!res.ok) throw new Error(data.error || 'Failed to generate ROs');
 
       setSuccessMsg(data.message);
+      toast.success(data.message || 'Release Orders generated!');
       await fetchData();
     } catch (err: any) {
-      alert(err.message);
+      toast.error(err.message);
     } finally {
       setGenerating(false);
     }
@@ -254,7 +260,10 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
   if (loading) {
     return (
       <DashboardLayout>
-        <div className="py-12 text-center text-slate-400 text-xs">Loading order...</div>
+        <div className="space-y-4">
+          <SkeletonCards count={4} />
+          <SkeletonTable rows={5} cols={6} />
+        </div>
       </DashboardLayout>
     );
   }
@@ -385,9 +394,10 @@ export default function WorkOrderDetailPage({ params }: { params: Promise<{ id: 
                       }),
                     });
                     setSuccessMsg('Government Sanction file uploaded & linked cleanly.');
+                    toast.success('Government Sanction file uploaded & linked cleanly.');
                     fetchData();
                   } catch (err: any) {
-                    alert(err.message || 'Upload failed');
+                    toast.error(err.message || 'Upload failed');
                   }
                 }}
                 className="hidden"

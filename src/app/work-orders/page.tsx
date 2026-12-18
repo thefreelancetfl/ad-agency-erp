@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import DashboardLayout from '@/components/DashboardLayout';
+import { SkeletonTable, SkeletonCards } from '@/components/Skeleton';
 import Link from 'next/link';
 import { PlusCircle, Search, FileDown, ArrowUpRight, Calendar, Layers } from 'lucide-react';
 
@@ -84,7 +85,9 @@ export default function WorkOrdersListPage() {
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={9} className="px-4 py-8 text-center text-slate-400 text-xs">Loading orders...</td>
+                  <td colSpan={9} className="p-4">
+                    <SkeletonTable rows={4} cols={9} />
+                  </td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
@@ -139,7 +142,7 @@ export default function WorkOrdersListPage() {
         {/* Mobile View: Distinct VisionOS Glass Cards (Zero Horizontal Scroll!) */}
         <div className="md:hidden space-y-3">
           {loading ? (
-            <div className="neo-glass-card p-6 text-center text-slate-400 text-xs">Loading orders...</div>
+            <SkeletonCards count={3} />
           ) : filtered.length === 0 ? (
             <div className="neo-glass-card p-6 text-center text-slate-400 text-xs">No orders found.</div>
           ) : (

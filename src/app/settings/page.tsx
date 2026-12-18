@@ -38,6 +38,7 @@ import {
   Copy,
 } from 'lucide-react';
 import { useTheme } from '@/components/ThemeProvider';
+import { useToast } from '@/components/ToastProvider';
 import { COLOR_PALETTES, ColorPalette } from '@/lib/palettes';
 
 function ToggleSwitch({
@@ -71,6 +72,7 @@ function ToggleSwitch({
 
 export default function SettingsPage() {
   const { theme, toggleTheme, branding, refreshBranding } = useTheme();
+  const { toast } = useToast();
 
   const [form, setForm] = useState({
     agencyName: '',
@@ -285,8 +287,9 @@ export default function SettingsPage() {
 
       await refreshBranding();
       setMsg('All agency settings, brand assets & security configurations updated.');
+      toast.success('Agency settings saved!');
     } catch (err: any) {
-      alert(err.message);
+      toast.error(err.message);
     } finally {
       setSaving(false);
     }
